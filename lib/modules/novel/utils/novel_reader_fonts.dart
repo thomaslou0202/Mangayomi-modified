@@ -13,7 +13,7 @@ const novelReaderFontOptions = [
   NovelReaderFontOption('Atkinson Hyperlegible', 'AtkinsonHyperlegible'),
 ];
 
-/// Resolves a stored font key to the actual font family name flutter_html
+/// Resolves a stored font key to the actual font family name the reader
 /// should render with. OpenDyslexic is bundled as a local asset (declared
 /// in pubspec.yaml under the same family name), the others are resolved via
 /// google_fonts the same way the app-wide font picker already does.

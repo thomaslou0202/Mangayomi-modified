@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:html/parser.dart' as html_parser;
@@ -390,115 +389,27 @@ class NovelTtsService {
     _resetWordProgress();
   }
 
-  /// Returns the same HTML with `data-tts-index` on every readable block,
-  /// `data-tts-active="true"` on the active paragraph, and an inline
-  /// `<span data-tts-word="true">` around the word at [wordStart]..[wordEnd]
-  /// within the active paragraph. Also returns the total block count.
-  (String, int) highlightHtml(
-    String htmlContent,
-    int activeIndex, {
-    int wordStart = -1,
-    int wordEnd = -1,
-  }) {
+  String? _indexedSource;
+  (String, int)? _indexed;
+
+  /// Returns the same HTML with `data-tts-index` on every readable block, and
+  /// the block count. The reader draws the spoken paragraph and word from
+  /// these indexes itself; marking them in the HTML meant re-parsing the
+  /// chapter, and re-paginating it, for every word spoken.
+  (String, int) indexHtml(String htmlContent) {
+    if (identical(htmlContent, _indexedSource)) return _indexed!;
     final doc = html_parser.parse(htmlContent);
     final body = doc.body;
-    if (body == null) return (htmlContent, 0);
-
-    final blocks = _getReadableBlocks(body);
-    if (blocks.isEmpty) return (htmlContent, 0);
-
-    for (int i = 0; i < blocks.length; i++) {
-      blocks[i].attributes['data-tts-index'] = '$i';
-      if (i == activeIndex) {
-        blocks[i].attributes['data-tts-active'] = 'true';
-        // Inject word-level highlight if offsets are valid.
-        if (wordStart >= 0 && wordEnd > wordStart) {
-          _highlightWordInElement(blocks[i], wordStart, wordEnd);
-        }
-      } else {
-        blocks[i].attributes.remove('data-tts-active');
+    var result = (htmlContent, 0);
+    if (body != null) {
+      final blocks = _getReadableBlocks(body);
+      for (int i = 0; i < blocks.length; i++) {
+        blocks[i].attributes['data-tts-index'] = '$i';
       }
+      if (blocks.isNotEmpty) result = (doc.outerHtml, blocks.length);
     }
-
-    return (doc.outerHtml, blocks.length);
-  }
-
-  /// Walk the text nodes of [element] and wrap the character range
-  /// [startOffset]..[endOffset] (in plain-text coordinates) with a
-  /// `<span data-tts-word="true">`.
-  void _highlightWordInElement(
-    dom.Element element,
-    int startOffset,
-    int endOffset,
-  ) {
-    final textNodes = <dom.Text>[];
-    _collectTextNodes(element, textNodes);
-
-    // Account for leading whitespace trimmed in extractParagraphs.
-    final fullText = element.text;
-    final trimmedText = fullText.trimLeft();
-    final leadingOffset = fullText.length - trimmedText.length;
-    final adjStart = startOffset + leadingOffset;
-    final adjEnd = endOffset + leadingOffset;
-
-    int currentOffset = 0;
-    for (final textNode in textNodes) {
-      final nodeText = textNode.text;
-      final nodeStart = currentOffset;
-      final nodeEnd = currentOffset + nodeText.length;
-
-      // Check whether the word range overlaps this text node.
-      if (adjStart < nodeEnd && adjEnd > nodeStart) {
-        final localStart = math.max(0, adjStart - nodeStart);
-        final localEnd = math.min(nodeText.length, adjEnd - nodeStart);
-
-        final before = nodeText.substring(0, localStart);
-        final word = nodeText.substring(localStart, localEnd);
-        final after = nodeText.substring(localEnd);
-
-        final parent = textNode.parent;
-        if (parent == null) {
-          currentOffset = nodeEnd;
-          continue;
-        }
-
-        final idx = parent.nodes.indexOf(textNode);
-        parent.nodes.removeAt(idx);
-
-        int insertAt = idx;
-        if (before.isNotEmpty) {
-          parent.nodes.insert(insertAt, dom.Text(before));
-          insertAt++;
-        }
-
-        final span = dom.Element.tag('span');
-        span.attributes['data-tts-word'] = 'true';
-        span.append(dom.Text(word));
-        parent.nodes.insert(insertAt, span);
-        insertAt++;
-
-        if (after.isNotEmpty) {
-          parent.nodes.insert(insertAt, dom.Text(after));
-        }
-
-        // If the word is fully within this node we're done;
-        // otherwise continue to wrap remaining nodes.
-        if (adjEnd <= nodeEnd) break;
-      }
-
-      currentOffset = nodeEnd;
-    }
-  }
-
-  /// Recursively collect all [dom.Text] nodes under [node] in DOM order.
-  void _collectTextNodes(dom.Node node, List<dom.Text> result) {
-    if (node is dom.Text) {
-      result.add(node);
-    } else {
-      for (final child in node.nodes.toList()) {
-        _collectTextNodes(child, result);
-      }
-    }
+    _indexedSource = htmlContent;
+    return _indexed = result;
   }
 
   List<dom.Element> _getReadableBlocks(dom.Element root) {

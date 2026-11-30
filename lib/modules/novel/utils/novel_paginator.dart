@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+import 'package:mangayomi/modules/novel/utils/novel_blocks.dart';
 
 /// Result of novel pagination containing pages, spreads, and mapping utilities.
 class NovelPaginationResult {
@@ -127,7 +128,7 @@ class NovelPaginator {
     final safeHeight = math.max(150.0, pageHeight - (padding * 2));
     final paragraphMargin = removeExtraSpacing ? 4.0 : 8.0;
 
-    // Safety buffer to ensure that flutter_html never overflows the viewport by even a fraction of a pixel.
+    // Safety buffer so a page never overflows the viewport by a fraction of a pixel.
     final maxContentHeight = math.max(50.0, safeHeight - 8.0);
 
     final document = html_parser.parse(htmlContent);
@@ -327,8 +328,10 @@ class NovelPaginator {
         return 0.0;
       }
 
-      final isHeading = tagName.startsWith('h') && tagName.length == 2;
-      final headingScale = isHeading ? 1.4 : 1.0;
+      final isHeading = RegExp(r'^h[1-6]$').hasMatch(tagName);
+      final headingScale = isHeading
+          ? novelHeadingScale(int.parse(tagName.substring(1)))
+          : 1.0;
       final textH = measureText(text, scale: headingScale);
       final blockMargin = isHeading ? (paragraphMargin * 1.5) : paragraphMargin;
       return textH + blockMargin;

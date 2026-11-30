@@ -546,14 +546,12 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                     valueListenable: ttsProgress,
                                     builder: (context, tts, _) {
                                       String htmlData = activeData.$1;
-                                      if (showTts && tts.paragraph >= 0) {
+                                      if (showTts) {
+                                        // Indexed once per chapter; the
+                                        // spoken paragraph and word are drawn
+                                        // from `tts`.
                                         final result = NovelTtsService.instance
-                                            .highlightHtml(
-                                              activeData.$1,
-                                              tts.paragraph,
-                                              wordStart: tts.wordStart,
-                                              wordEnd: tts.wordEnd,
-                                            );
+                                            .indexHtml(activeData.$1);
                                         htmlData = result.$1;
                                         ttsTotalBlocks = result.$2;
                                       }
