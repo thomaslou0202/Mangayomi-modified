@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -109,7 +110,7 @@ class ChapterRepository {
   Stream<List<Chapter>> watchByMangaId(int mangaId) => isar.chapters
       .where()
       .mangaIdEqualToAnyIsRead(mangaId)
-      .watch(fireImmediately: true)
+      .watchCoalesced()
       // The composite index groups read/unread rows. Keep the original primary
       // key order so a read-state change cannot reorder source chapters.
       .map(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -69,7 +70,7 @@ class HistoryRepository {
       .idIsNotNull()
       .and()
       .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType)))
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   // idIsNotNull() removed — every Isar document has a non-null id.
   // The itemType hash-index on History + the link traversal does the filtering.
@@ -86,7 +87,7 @@ class HistoryRepository {
               .nameContains(search, caseSensitive: false),
         ),
       )
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Future<List<Id>> getIdsByItemType(ItemType itemType) => isar.historys
       .filter()

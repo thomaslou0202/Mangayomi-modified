@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
@@ -23,19 +24,17 @@ class TrackRepository {
       .filter()
       .syncIdIsNotNull()
       .anyOf([false, null], (q, e) => q.refreshingEqualTo(e))
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
-  Stream<List<TrackPreference>> watchAllWithSyncId() => isar.trackPreferences
-      .filter()
-      .syncIdIsNotNull()
-      .watch(fireImmediately: true);
+  Stream<List<TrackPreference>> watchAllWithSyncId() =>
+      isar.trackPreferences.filter().syncIdIsNotNull().watchCoalesced();
 
   Stream<List<Track>> watchByItemTypeWithMangaId(ItemType itemType) => isar
       .tracks
       .filter()
       .itemTypeEqualTo(itemType)
       .mangaIdIsNotNull()
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Track>> watchByItemTypeAndSyncId(ItemType itemType, int syncId) =>
       isar.tracks
@@ -43,7 +42,7 @@ class TrackRepository {
           .idIsNotNull()
           .itemTypeEqualTo(itemType)
           .syncIdEqualTo(syncId)
-          .watch(fireImmediately: true);
+          .watchCoalesced();
 
   Stream<List<Track>> watchByMediaIdAndItemType(
     int mediaId,
@@ -53,7 +52,7 @@ class TrackRepository {
       .idIsNotNull()
       .mediaIdEqualTo(mediaId)
       .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Track>> watchBySyncIdAndMangaId(int? syncId, int mangaId) => isar
       .tracks
@@ -61,13 +60,13 @@ class TrackRepository {
       .idIsNotNull()
       .syncIdEqualTo(syncId)
       .mangaIdEqualTo(mangaId)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Track>> watchByMangaId(int mangaId) => isar.tracks
       .filter()
       .idIsNotNull()
       .mangaIdEqualTo(mangaId)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   List<Track> getAllByMangaIdItemType(int mangaId, ItemType itemType) => isar
       .tracks
@@ -85,7 +84,7 @@ class TrackRepository {
           .mediaIdEqualTo(mediaId)
           .or()
           .mediaIdEqualTo(altMediaId)
-          .watch(fireImmediately: true);
+          .watchCoalesced();
 
   TrackPreference? findPreferenceBySyncId(int? syncId) => isar.trackPreferences
       .filter()
@@ -138,8 +137,7 @@ class TrackRepository {
   Future<List<Track>> getAllAsync() =>
       isar.tracks.filter().idIsNotNull().findAll();
 
-  Stream<List<Track>> watchAll() =>
-      isar.tracks.where().watch(fireImmediately: true);
+  Stream<List<Track>> watchAll() => isar.tracks.where().watchCoalesced();
 
   List<TrackPreference> getAllPreferences() =>
       isar.trackPreferences.filter().syncIdIsNotNull().findAllSync();

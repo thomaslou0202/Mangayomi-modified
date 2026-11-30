@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -44,7 +45,7 @@ class UpdateRepository {
       .filter()
       .chapter((q) => q.manga((q) => q.itemTypeEqualTo(itemType)))
       .chapter((c) => c.not().isReadEqualTo(true))
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Future<List<Id>> getIdsByItemType(ItemType itemType) => isar.updates
       .filter()
@@ -81,12 +82,12 @@ class UpdateRepository {
         ),
       )
       .chapter((c) => c.not().isReadEqualTo(true))
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Update>> watchByMangaIds(List<int> mangaIds) => isar.updates
       .filter()
       .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   int countByMangaIds(List<int> mangaIds) => isar.updates
       .filter()

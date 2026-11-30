@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -22,11 +23,8 @@ class SettingsRepository {
 
   List<Settings> getAll() => isar.settings.filter().idIsNotNull().findAllSync();
 
-  Stream<Settings> watch() => isar.settings
-      .where()
-      .idEqualTo(227)
-      .watch(fireImmediately: true)
-      .map((l) => l.first);
+  Stream<Settings> watch() =>
+      isar.settings.where().idEqualTo(227).watchCoalesced().map((l) => l.first);
 
   // These writes are asynchronous transactions. The Settings row carries
   // per-title lists, so it grows with the library, and a synchronous commit

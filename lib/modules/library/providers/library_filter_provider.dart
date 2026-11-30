@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:mangayomi/modules/library/providers/library_summary_provider.dart';
 import 'package:mangayomi/services/library_chapter_summary.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -34,17 +35,20 @@ List<T> sortByUnreadCount<T>(
 /// Returns a [Set<int>] for O(1) lookup instead of per-chapter queries.
 @riverpod
 Stream<Set<int>> downloadedChapterIds(Ref ref) {
-  return downloadRepository.watchDownloaded().map(
-    (list) => list.map((d) => d.id).whereType<int>().toSet(),
-  );
+  // A new Set per emission re-filters the whole library; skip equal ones.
+  return downloadRepository
+      .watchDownloaded()
+      .map((list) => list.map((d) => d.id).whereType<int>().toSet())
+      .distinct(setEquals);
 }
 
 /// Pre-fetches all manga IDs that have at least one tracking entry reactively.
 @riverpod
 Stream<Set<int>> trackedMangaIds(Ref ref) {
-  return trackRepository.watchAll().map(
-    (tracks) => tracks.map((t) => t.mangaId).whereType<int>().toSet(),
-  );
+  return trackRepository
+      .watchAll()
+      .map((tracks) => tracks.map((t) => t.mangaId).whereType<int>().toSet())
+      .distinct(setEquals);
 }
 
 /// Filters and sorts a list of [Manga] based on library filter/sort settings.

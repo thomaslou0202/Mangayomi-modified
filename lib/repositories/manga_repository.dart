@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
@@ -113,7 +114,7 @@ class MangaRepository {
       .itemTypeEqualTo(itemType)
       .nameContains(search, caseSensitive: false)
       .idProperty()
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   /// What is in the database without being in the library, but for what
   /// the local tracker holds: that is kept on purpose, and is all the local
@@ -263,7 +264,7 @@ class MangaRepository {
       ], (q, status) => q.statusEqualTo(status))
       .smartUpdateDaysIsNotNull()
       .smartUpdateDaysGreaterThan(0)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Manga>> watchByLangNameSource(
     String? lang,
@@ -274,14 +275,14 @@ class MangaRepository {
       .langEqualTo(lang)
       .nameEqualTo(name)
       .sourceEqualTo(source)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Manga>> watchBySourceAndLang(String? source, String? lang) => isar
       .mangas
       .filter()
       .sourceEqualTo(source)
       .langEqualTo(lang)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Manga>> watchFavoritesByItemTypeAndName(
     ItemType itemType,
@@ -291,7 +292,7 @@ class MangaRepository {
       .itemTypeEqualTo(itemType)
       .nameEqualTo(name)
       .favoriteEqualTo(true)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<Manga?> watchById(int id) =>
       isar.mangas.watchObject(id, fireImmediately: true);
@@ -300,12 +301,12 @@ class MangaRepository {
   Stream<List<Manga>> watchFavorites(ItemType itemType, {int? categoryId}) {
     final base = isar.mangas.where().favoriteItemTypeEqualTo(true, itemType);
     return categoryId == null
-        ? base.watch(fireImmediately: true)
+        ? base.watchCoalesced()
         : base
               .filter()
               .categoriesIsNotEmpty()
               .categoriesElementEqualTo(categoryId)
-              .watch(fireImmediately: true);
+              .watchCoalesced();
   }
 
   // Same query isar_providers.dart already runs; relocated, not changed.
@@ -315,7 +316,7 @@ class MangaRepository {
         .favoriteItemTypeEqualTo(true, itemType)
         .filter()
         .group((q) => q.categoriesIsEmpty().or().categoriesIsNull())
-        .watch(fireImmediately: true);
+        .watchCoalesced();
   }
 
   // Local archives get fully wiped (via wipeManga); everything else just unfavorites.

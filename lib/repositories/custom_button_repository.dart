@@ -1,5 +1,6 @@
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 
@@ -7,11 +8,8 @@ class CustomButtonRepository {
   List<CustomButton> getAllSortedByPos() =>
       isar.customButtons.where().sortByPos().findAllSync();
 
-  Stream<List<CustomButton>> watchAllSortedByPos() => isar.customButtons
-      .filter()
-      .idIsNotNull()
-      .sortByPos()
-      .watch(fireImmediately: true);
+  Stream<List<CustomButton>> watchAllSortedByPos() =>
+      isar.customButtons.filter().idIsNotNull().sortByPos().watchCoalesced();
 
   List<CustomButton> getAll() =>
       isar.customButtons.filter().idIsNotNull().findAllSync();

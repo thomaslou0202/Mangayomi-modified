@@ -4,6 +4,7 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -50,7 +51,7 @@ class SourceRepository {
       .itemTypeIsAddedEqualTo(itemType, true)
       .filter()
       .isActiveEqualTo(true)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Source>> watchWithCodeByItemType(ItemType itemType) => isar
       .sources
@@ -58,7 +59,7 @@ class SourceRepository {
       .sourceCodeIsNotEmpty()
       .and()
       .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   bool isNotEmptyActiveByItemTypeLangName(
     ItemType itemType,
@@ -103,7 +104,7 @@ class SourceRepository {
       .nameContains(name, caseSensitive: false)
       .and()
       .isActiveEqualTo(true)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Source>> watchActiveExcludingHiddenItemTypes({
     required bool hideManga,
@@ -116,7 +117,7 @@ class SourceRepository {
       .optional(hideManga, (q) => q.not().itemTypeEqualTo(ItemType.manga))
       .optional(hideAnime, (q) => q.not().itemTypeEqualTo(ItemType.anime))
       .optional(hideNovel, (q) => q.not().itemTypeEqualTo(ItemType.novel))
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   List<Source> getPinnedByItemType(ItemType itemType) => isar.sources
       .filter()
@@ -139,17 +140,15 @@ class SourceRepository {
   List<Source> getByItemType(ItemType itemType) =>
       isar.sources.filter().itemTypeEqualTo(itemType).findAllSync();
 
-  Stream<List<Source>> watchByItemType(ItemType itemType) => isar.sources
-      .filter()
-      .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+  Stream<List<Source>> watchByItemType(ItemType itemType) =>
+      isar.sources.filter().itemTypeEqualTo(itemType).watchCoalesced();
 
   Stream<List<Source>> watchActiveByItemType(ItemType itemType) => isar.sources
       .where()
       .isActiveEqualTo(true)
       .filter()
       .itemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   // where().isActiveEqualTo() uses the isActive index for an efficient primary
   // scan; itemType and repo-visibility are secondary filters on the smaller set.
@@ -164,7 +163,7 @@ class SourceRepository {
           (q) => q.hiddenIsNull().or().hiddenEqualTo(false),
         ),
       )
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   // Stamps updatedAt for callers that just want to persist a mutated Source
   // they already hold, without setting the timestamp themselves.
@@ -221,9 +220,8 @@ class SourceRepository {
         }),
       );
 
-  Future<void> putAll(List<Source> sources) => dbWriteQueue.run(
-    () => isar.writeTxn(() => isar.sources.putAll(sources)),
-  );
+  Future<void> putAll(List<Source> sources) =>
+      dbWriteQueue.run(() => isar.writeTxn(() => isar.sources.putAll(sources)));
 
   Future<void> deleteAll(List<int> ids) =>
       dbWriteQueue.run(() => isar.writeTxn(() => isar.sources.deleteAll(ids)));

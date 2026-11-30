@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -21,7 +22,7 @@ class DownloadRepository {
   Download? getById(int id) => isar.downloads.getSync(id);
 
   Stream<List<Download>> watchByChapterId(int? chapterId) =>
-      isar.downloads.filter().idEqualTo(chapterId).watch(fireImmediately: true);
+      isar.downloads.filter().idEqualTo(chapterId).watchCoalesced();
 
   List<int> getDownloadedIdsAmong(List<int> chapterIds) => isar.downloads
       .where()
@@ -42,23 +43,21 @@ class DownloadRepository {
       .isDownloadEqualTo(true)
       .count();
 
-  Stream<List<Download>> watchDownloaded() => isar.downloads
-      .where()
-      .isDownloadEqualTo(true)
-      .watch(fireImmediately: true);
+  Stream<List<Download>> watchDownloaded() =>
+      isar.downloads.where().isDownloadEqualTo(true).watchCoalesced();
 
   Stream<List<Download>> watchPendingStarted() => isar.downloads
       .filter()
       .idIsNotNull()
       .isDownloadEqualTo(false)
       .isStartDownloadEqualTo(true)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Stream<List<Download>> watchPending() => isar.downloads
       .filter()
       .idIsNotNull()
       .isDownloadEqualTo(false)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Future<List<Download>> getPendingStarted() => isar.downloads
       .filter()
@@ -104,13 +103,11 @@ class DownloadRepository {
     });
   });
 
-  Future<void> save(Download download) => dbWriteQueue.run(
-    () => isar.writeTxn(() => isar.downloads.put(download)),
-  );
+  Future<void> save(Download download) =>
+      dbWriteQueue.run(() => isar.writeTxn(() => isar.downloads.put(download)));
 
-  Future<void> delete(int id) => dbWriteQueue.run(
-    () => isar.writeTxn(() => isar.downloads.delete(id)),
-  );
+  Future<void> delete(int id) =>
+      dbWriteQueue.run(() => isar.writeTxn(() => isar.downloads.delete(id)));
 
   Future<void> deleteAll(List<int> ids) => dbWriteQueue.run(
     () => isar.writeTxn(() => isar.downloads.deleteAll(ids)),

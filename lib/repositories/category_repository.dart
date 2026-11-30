@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/watch_coalesced.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
@@ -9,8 +10,7 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 class CategoryRepository {
   Category? findById(int id) => isar.categorys.getSync(id);
 
-  Stream<List<Category>> watchAll() =>
-      isar.categorys.where().watch(fireImmediately: true);
+  Stream<List<Category>> watchAll() => isar.categorys.where().watchCoalesced();
 
   List<Category> getAll() =>
       isar.categorys.filter().idIsNotNull().findAllSync();
@@ -40,18 +40,15 @@ class CategoryRepository {
   List<Category> getByItemType(ItemType itemType) =>
       isar.categorys.filter().forItemTypeEqualTo(itemType).findAllSync();
 
-  Stream<List<Category>> watchByItemTypeSimple(ItemType itemType) => isar
-      .categorys
-      .filter()
-      .forItemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+  Stream<List<Category>> watchByItemTypeSimple(ItemType itemType) =>
+      isar.categorys.filter().forItemTypeEqualTo(itemType).watchCoalesced();
 
   Stream<List<Category>> watchByItemType(ItemType itemType) => isar.categorys
       .filter()
       .idIsNotNull()
       .and()
       .forItemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .watchCoalesced();
 
   Future<void> setHidden(Category category, bool hidden) => dbWriteQueue.run(
     () {
