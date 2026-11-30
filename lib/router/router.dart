@@ -56,6 +56,7 @@ import 'package:mangayomi/modules/library/library_screen.dart';
 import 'package:mangayomi/modules/manga/detail/manga_detail_main.dart';
 import 'package:mangayomi/modules/manga/home/manga_home_screen.dart';
 import 'package:mangayomi/modules/manga/reader/reader_view.dart';
+import 'package:mangayomi/modules/manga/reader/utils/download_ahead.dart';
 import 'package:mangayomi/modules/more/about/about_screen.dart';
 import 'package:mangayomi/modules/more/about/error_reports_screen.dart';
 import 'package:mangayomi/modules/more/about/licenses_screen.dart';
@@ -247,7 +248,11 @@ class RouterNotifier extends ChangeNotifier {
     _genericRoute<int>(
       name: "novelReaderView",
       builder: (id) =>
-          NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id),
+          NovelReaderView(
+            key: ValueKey('novelReader-$id'),
+            chapterId: id,
+            onOpen: downloadAhead,
+          ),
     ),
     _genericRoute<ItemType>(
       name: "ExtensionLang",

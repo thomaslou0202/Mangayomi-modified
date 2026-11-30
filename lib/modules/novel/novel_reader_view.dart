@@ -52,7 +52,11 @@ import 'package:mangayomi/modules/reader_common/mixins/reader_auto_scroll.dart';
 
 class NovelReaderView extends ConsumerStatefulWidget {
   final int chapterId;
-  const NovelReaderView({super.key, required this.chapterId});
+
+  /// Runs once the chapter is open. The router passes the download-ahead
+  /// here, since this module may not import the download code.
+  final void Function(WidgetRef ref, Chapter chapter)? onOpen;
+  const NovelReaderView({super.key, required this.chapterId, this.onOpen});
 
   @override
   ConsumerState<NovelReaderView> createState() => _NovelReaderViewState();
@@ -60,6 +64,14 @@ class NovelReaderView extends ConsumerStatefulWidget {
 
 class _NovelReaderViewState extends ConsumerState<NovelReaderView> {
   late final Chapter chapter = chapterRepository.getById(widget.chapterId);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onOpen?.call(ref, chapter);
+    });
+  }
 
   @override
   void didChangeDependencies() {
