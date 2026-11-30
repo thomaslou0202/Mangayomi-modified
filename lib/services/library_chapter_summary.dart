@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show mapEquals;
+
 /// Small, immutable library view data. No lazy database links reach the UI.
 class LibraryChapterSummary {
   final int total;
@@ -24,6 +26,20 @@ class LibraryChapterSummary {
           (count, name) => count + (unreadByScanlator[name] ?? 0),
         );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is LibraryChapterSummary &&
+      other.total == total &&
+      other.unread == unread &&
+      other.bookmarked == bookmarked &&
+      other.downloaded == downloaded &&
+      other.latestUpload == latestUpload &&
+      mapEquals(other.unreadByScanlator, unreadByScanlator);
+
+  @override
+  int get hashCode =>
+      Object.hash(total, unread, bookmarked, downloaded, latestUpload);
 }
 
 /// Built once in the database isolate, reused across categories and tiles.

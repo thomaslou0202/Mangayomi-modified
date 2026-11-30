@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
@@ -15,6 +15,7 @@ final librarySummaryProvider = StreamProvider<Map<int, LibraryChapterSummary>>((
   final controller = StreamController<Map<int, LibraryChapterSummary>>();
   Timer? debounce;
   bool running = false, dirty = false, disposed = false;
+  Map<int, LibraryChapterSummary>? last;
   Future<void> refresh() async {
     if (running) {
       dirty = true;
@@ -26,7 +27,12 @@ final librarySummaryProvider = StreamProvider<Map<int, LibraryChapterSummary>>((
         dirty = false;
         final result = await DatabaseWorker.instance
             .run<Map<int, LibraryChapterSummary>>('summary');
-        if (!disposed) controller.add(result);
+        // Reading progress is written to chapters on every page turn without
+        // changing any count; re-emitting re-filtered the whole library.
+        if (!disposed && !mapEquals(result, last)) {
+          last = result;
+          controller.add(result);
+        }
       } while (dirty && !disposed);
     } catch (error, stack) {
       if (!disposed) controller.addError(error, stack);

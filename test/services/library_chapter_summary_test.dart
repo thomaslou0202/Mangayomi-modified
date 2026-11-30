@@ -66,4 +66,13 @@ void main() {
       ], entry.value);
     }
   });
+  test('equal summaries compare equal, so an unchanged rebuild is skipped', () {
+    LibraryChapterSummary make(int byGroup) => LibraryChapterSummary(
+      total: 3,
+      unread: 2,
+      unreadByScanlator: {'a': byGroup},
+    );
+    expect(make(2), make(2));
+    expect(make(2), isNot(make(1)));
+  });
 }
