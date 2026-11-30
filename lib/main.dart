@@ -379,6 +379,7 @@ class _MyAppState extends ConsumerState<MyApp>
       }
       // Lock the app when going to background (if lock is enabled), or note
       // when it left for a lock delay to count from.
+      if (_backgroundedAt == null) unawaited(handoffSync(ref, leaving: true));
       _backgroundedAt ??= DateTime.now();
       final lockEnabled = ref.read(appLockEnabledStateProvider);
       if (lockEnabled && ref.read(appLockDelayStateProvider) == 0) {
@@ -399,7 +400,7 @@ class _MyAppState extends ConsumerState<MyApp>
       // never run one. The interval check makes this a no-op the rest of the
       // time.
       unawaited(_autoUpdateLibrary());
-      unawaited(autoSyncIfDue(ref));
+      unawaited(handoffSync(ref, leaving: false));
     }
   }
 

@@ -29,6 +29,7 @@ import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/providers/sync_progress_provider.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/sync/sync_api_client.dart';
 import 'package:mangayomi/services/sync/sync_change_collector.dart';
@@ -450,8 +451,16 @@ class SyncServer extends _$SyncServer {
 
 /// Triggers auto sync if sync is enabled, user is logged in, autoSyncFrequency > 0,
 /// and enough time has elapsed since lastSync.
-Future<void> autoSyncIfDue(dynamic ref, {int syncId = 1}) async {
-  if (!ref.read(appUnlockedStateProvider)) return;
+///
+/// [minIntervalMs] replaces the auto sync frequency as the wait since the last
+/// sync; [ignoreLock] syncs even while the app is locked.
+Future<void> autoSyncIfDue(
+  dynamic ref, {
+  int syncId = 1,
+  int? minIntervalMs,
+  bool ignoreLock = false,
+}) async {
+  if (!ignoreLock && !ref.read(appUnlockedStateProvider)) return;
 
   final syncPrefs = ref.read(synchingProvider(syncId: syncId));
   if (!syncPrefs.syncOn) return;
@@ -464,7 +473,7 @@ Future<void> autoSyncIfDue(dynamic ref, {int syncId = 1}) async {
   final now = DateTime.now().millisecondsSinceEpoch;
   final lastSync = syncPrefs.lastSync ?? 0;
   final elapsedMs = now - lastSync;
-  if (elapsedMs < autoSyncFrequency * 1000) return;
+  if (elapsedMs < (minIntervalMs ?? autoSyncFrequency * 1000)) return;
 
   if (ref.read(syncProgressProvider(syncId: syncId)).active) return;
   if (ref.read(restoreSyncGuardProvider)) return;
@@ -472,6 +481,21 @@ Future<void> autoSyncIfDue(dynamic ref, {int syncId = 1}) async {
   await ref
       .read(syncServerProvider(syncId: syncId).notifier)
       .startSync(null, true);
+}
+
+/// Syncs as the app leaves or comes back to the screen, so where reading
+/// stopped on one device is already on the server when the other one opens.
+/// Waiting for the auto sync interval left the other device on old progress.
+Future<void> handoffSync(dynamic ref, {required bool leaving}) async {
+  if (leaving) {
+    // Readers save their position on `paused`, which comes after `hidden`.
+    await Future.delayed(const Duration(seconds: 1));
+    await dbWriteQueue.whenIdle();
+    // The app may have locked as it left; it was in use until now.
+    return autoSyncIfDue(ref, minIntervalMs: 0, ignoreLock: true);
+  }
+  // A desktop window resumes on every refocus; this keeps that to one pull.
+  return autoSyncIfDue(ref, minIntervalMs: 30 * 1000);
 }
 
 /// Rows one sync response carries, counted the way the server's totalCounts
