@@ -244,6 +244,8 @@ jobs:
           test/l10n/episode_count_test.dart
           test/services/sync/settings_merge_test.dart
           test/modules/novel/novel_blocks_test.dart
+          test/modules/novel/novel_tts_position_test.dart
+          test/utils/chapter_recognition_cjk_test.dart
           test/services/sync_settings_local_fields_test.dart
           test/modules/library/category_sort_test.dart
       - name: Prepare dedicated release signing key

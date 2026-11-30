@@ -12,11 +12,16 @@ class TtsPlayerBar extends ConsumerStatefulWidget {
   final VoidCallback onClose;
   final void Function(int paragraphIndex)? onParagraphChanged;
 
+  /// The paragraph to start reading from, given the paragraph count: where
+  /// the reader is, rather than always the chapter's first paragraph.
+  final int Function(int paragraphCount)? startIndexFor;
+
   const TtsPlayerBar({
     super.key,
     required this.htmlContent,
     required this.onClose,
     this.onParagraphChanged,
+    this.startIndexFor,
   });
 
   @override
@@ -64,7 +69,10 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
 
     final paragraphs = _tts.extractParagraphs(widget.htmlContent);
     setState(() => _totalParagraphs = paragraphs.length);
-    await _tts.speak(widget.htmlContent);
+    await _tts.speak(
+      widget.htmlContent,
+      startIndex: widget.startIndexFor?.call(paragraphs.length) ?? 0,
+    );
   }
 
   @override

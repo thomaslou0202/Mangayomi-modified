@@ -696,6 +696,12 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                         right: 0,
                         child: TtsPlayerBar(
                           htmlContent: currentHtmlContent!,
+                          startIndexFor: (count) => ttsStartIndex(
+                            count,
+                            continuous: _readerMode.isContinuous,
+                            doublePage:
+                                effectivePageMode == PageMode.doublePage,
+                          ),
                           onClose: () {
                             if (mounted) {
                               setState(() => showTts = false);

@@ -326,9 +326,10 @@ class NovelTtsService {
 
   Future<void> stop() async {
     _setState(TtsState.stopped);
+    // No index is emitted: the reader scrolls to every emitted paragraph, and
+    // announcing paragraph 0 on stop threw the reader back to the chapter start.
     _currentIndex = 0;
     _resetWordProgress();
-    _emitIndex(0);
     if (!_isSupported) {
       _paragraphs = [];
       return;

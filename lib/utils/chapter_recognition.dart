@@ -16,6 +16,13 @@ class ChapterRecognition {
     r"(?<=ch\.) *([0-9]+)(\.[0-9]+)?(\.?[a-z]+)?",
   );
   static final _bareNumber = RegExp(r"([0-9]+)(\.[0-9]+)?(\.?[a-z]+)?");
+  // "第十二話", "第一百零五章": Chinese and Japanese titles count in words.
+  static final _cjkOrdinal = RegExp(
+    r"第([零〇一二两兩三四五六七八九十百千万萬0-9]+)([章话話回集节節卷部季篇幕])",
+  );
+  static final _cjkVolume = RegExp(r"第[0-9]+[卷部篇]");
+  static final _cjkSeason = RegExp(r"第([0-9]+)季");
+  static final _fullWidthDigit = RegExp(r"[０-９]");
 
   // Dedup so a repeatedly-rebuilt chapter list doesn't spam the log file
   // with the same unrecognized name on every rebuild.
@@ -74,17 +81,33 @@ class ChapterRecognition {
         .trim()
         .replaceAll(',', '.')
         .replaceAll('-', '.')
-        .replaceAll(_unwantedWhiteSpace, '');
+        .replaceAll(_unwantedWhiteSpace, '')
+        .replaceAllMapped(
+          _fullWidthDigit,
+          (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
+        )
+        .replaceAllMapped(
+          _cjkOrdinal,
+          (m) => '第${_cjkNumber(m[1]!) ?? m[1]}${m[2]}',
+        );
 
     final season =
-        int.tryParse(_seasonKeyword.firstMatch(name)?.group(1) ?? '') ?? 0;
+        int.tryParse(
+          (_seasonKeyword.firstMatch(name) ?? _cjkSeason.firstMatch(name))
+                  ?.group(1) ??
+              '',
+        ) ??
+        0;
 
     final epMatch = _episodeKeyword.firstMatch(name);
     if (epMatch != null) {
       return (season, double.parse(epMatch.group(1)!));
     }
 
-    final stripped = name.replaceAll(_unwanted, '');
+    final stripped = name
+        .replaceAll(_unwanted, '')
+        .replaceAll(_cjkVolume, '')
+        .replaceAll(_cjkSeason, '');
     final ep = _extractNumber(stripped);
     if (ep == null && _loggedUnrecognized.add('$mangaTitle|$chapterName')) {
       AppLogger.log(
@@ -93,6 +116,34 @@ class ChapterRecognition {
       );
     }
     return (season, ep);
+  }
+
+  /// "一百零五" -> 105; digits pass through. Null for anything else.
+  static int? _cjkNumber(String text) {
+    final plain = int.tryParse(text);
+    if (plain != null) return plain;
+    const digits = {
+      '零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '兩': 2, '三': 3, //
+      '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9,
+    };
+    const units = {'十': 10, '百': 100, '千': 1000};
+    var total = 0, section = 0, digit = 0;
+    for (final char in text.split('')) {
+      final d = digits[char], unit = units[char];
+      if (d != null) {
+        digit = d;
+      } else if (unit != null) {
+        section += (digit == 0 ? 1 : digit) * unit;
+        digit = 0;
+      } else if (char == '万' || char == '萬') {
+        total += (section + digit) * 10000;
+        section = 0;
+        digit = 0;
+      } else {
+        return null;
+      }
+    }
+    return total + section + digit;
   }
 
   // Combines season + episode into a sortable number.

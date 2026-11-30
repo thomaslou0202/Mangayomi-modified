@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,6 +94,17 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
       );
     });
   }
+
+  int ttsStartIndex(
+    int paragraphCount, {
+    required bool continuous,
+    required bool doublePage,
+  }) => ttsStartParagraph(
+    paragraphCount,
+    pagination: continuous ? null : cachedPagination,
+    page: doublePage ? currentSpreadIndex * 2 : currentSpreadIndex,
+    progress: maxOffset > 0 ? (offset / maxOffset).clamp(0.0, 1.0) : 0.0,
+  );
 
   void updatePaginatedOffsetBeforeDispose(ReaderMode readerMode) {
     if (!readerMode.isContinuous &&
@@ -369,4 +381,27 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
       },
     );
   }
+}
+
+/// The paragraph TTS starts from: the first one on [page] when the chapter is
+/// paginated, otherwise the one at [progress] - the inverse of how TTS
+/// scrolls to a paragraph, so reading starts where the reader already is
+/// instead of at the chapter's first paragraph.
+int ttsStartParagraph(
+  int paragraphCount, {
+  NovelPaginationResult? pagination,
+  int page = 0,
+  double progress = 0,
+}) {
+  if (paragraphCount <= 0) return 0;
+  final pages = pagination?.blockToPageMap;
+  if (pages != null && pages.isNotEmpty) {
+    final onOrAfter = [
+      for (final e in pages.entries)
+        if (e.value >= page) e.key,
+    ];
+    if (onOrAfter.isEmpty) return paragraphCount - 1;
+    return onOrAfter.reduce(math.min).clamp(0, paragraphCount - 1);
+  }
+  return (progress * paragraphCount).floor().clamp(0, paragraphCount - 1);
 }
