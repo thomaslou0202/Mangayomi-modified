@@ -1,10 +1,10 @@
 // shiori-file: a code editor: its syntax colours and type are the editor's, not the app's
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shiori/shiori.dart';
-import 'package:json_view/json_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/lib.dart';
@@ -579,20 +579,14 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
       return Center(child: ShioriLoading(label: l10n.code_executing));
     }
     if (result != null) {
-      return Padding(
+      return SingleChildScrollView(
         padding: const EdgeInsets.all(ShioriSpace.s12),
-        child: JsonConfig(
-          data: JsonConfigData(
-            gap: 100,
-            style: const JsonStyleScheme(
-              quotation: JsonQuotation.same('"'),
-              openAtStart: false,
-              arrow: Icon(Symbols.arrow_forward_rounded, fill: 1),
-              depth: 4,
-            ),
-            color: const JsonColorScheme(),
-          ),
-          child: JsonView(json: result),
+        child: SelectableText(
+          const JsonEncoder.withIndent(
+            '  ',
+            _jsonFallback,
+          ).convert(result),
+          style: context.shiori.text.meta,
         ),
       );
     }
@@ -751,3 +745,6 @@ Widget _textEditing(
     ),
   );
 }
+
+/// Anything a source returns that JSON has no form for, shown as its text.
+Object? _jsonFallback(Object? value) => value.toString();

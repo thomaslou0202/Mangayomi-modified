@@ -1,12 +1,10 @@
-// ignore_for_file: implementation_imports
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:grouped_list/src/grouped_list_order.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
-export 'package:grouped_list/src/grouped_list_order.dart';
+// ignore: constant_identifier_names
+enum GroupedListOrder { ASC, DESC }
 
 @immutable
 class CustomSliverGroupedListView<T, E> extends StatefulWidget {
