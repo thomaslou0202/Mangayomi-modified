@@ -4,7 +4,6 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
 import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
@@ -85,17 +84,13 @@ class AnimeStreamController extends _$AnimeStreamController
               ((totalDuration.inSeconds * markEpisodeAsSeenType) / 100).ceil()
         : false;
     if (isWatch || save) {
-      final ep = episode;
-      ep.isRead = isWatch;
-      ep.lastPageRead = (duration.inMilliseconds).toString();
-      if (totalDuration != null && totalDuration > Duration.zero) {
-        ep.duration = totalDuration.inMilliseconds.toString();
-      }
-      ep.updatedAt = DateTime.now().millisecondsSinceEpoch;
-      chapterRepository.save(ep);
-      if (isWatch) {
-        episode.updateTrackChapterRead(ref);
-      }
+      commitProgress(
+        isRead: isWatch,
+        position: duration.inMilliseconds.toString(),
+        duration: totalDuration != null && totalDuration > Duration.zero
+            ? totalDuration.inMilliseconds.toString()
+            : null,
+      );
     }
   }
 

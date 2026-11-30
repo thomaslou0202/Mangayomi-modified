@@ -1096,8 +1096,8 @@ void main() {
       expect(db.chapters.getSync(10), isNull);
       expect(db.chapters.getSync(11)!.lastPageRead, '8');
       expect(db.downloads.getSync(11)!.isDownload, true);
-      final index = db.settings.getSync(227)!.chapterPageIndexList!.single;
-      expect((index.chapterId, index.index), (11, 7));
+      // The page lives on the chapter (checked above), not in Settings.
+      expect(db.settings.getSync(227)!.chapterPageIndexList ?? [], isEmpty);
       final history = db.historys.where().findFirstSync()!;
       history.chapter.loadSync();
       expect((history.chapterId, history.chapter.value?.id), (11, 11));

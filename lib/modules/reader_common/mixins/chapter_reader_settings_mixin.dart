@@ -28,6 +28,35 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
   @protected
   void onSettingsMutated() {}
 
+  /// The reader mode for a title that has none of its own.
+  @protected
+  ReaderMode get defaultReaderMode;
+
+  // ---------------------------------------------------------------------------
+  // Reader mode
+  // ---------------------------------------------------------------------------
+
+  ReaderMode getReaderMode() {
+    final personal = getIsarSetting().personalReaderModeList?.where(
+      (element) => element.mangaId == getManga().id,
+    );
+    return personal?.firstOrNull?.readerMode ?? defaultReaderMode;
+  }
+
+  void setReaderMode(ReaderMode newReaderMode) {
+    settingsRepository.save(
+      getIsarSetting()
+        ..personalReaderModeList = [
+          for (final personal in getIsarSetting().personalReaderModeList ?? [])
+            if (personal.mangaId != getManga().id) personal,
+          PersonalReaderMode()
+            ..mangaId = getManga().id
+            ..readerMode = newReaderMode,
+        ],
+    );
+    onSettingsMutated();
+  }
+
   // ---------------------------------------------------------------------------
   // Bookmarks
   // ---------------------------------------------------------------------------

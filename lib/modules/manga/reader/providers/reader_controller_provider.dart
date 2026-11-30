@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_reader_settings_mixin.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -65,41 +64,11 @@ class ReaderController extends _$ReaderController
   @override
   final bool incognitoMode = settingsRepository.current.incognitoMode!;
 
-  // ---------------------------------------------------------------------------
-  // Reader-specific settings
-  // ---------------------------------------------------------------------------
+  @override
+  ReaderMode get defaultReaderMode => ref.read(defaultReadingModeStateProvider);
 
-  ReaderMode getReaderMode() {
-    final personalReaderModeList =
-        getIsarSetting().personalReaderModeList ?? [];
-    final personalReaderMode = personalReaderModeList.where(
-      (element) => element.mangaId == getManga().id,
-    );
-    if (personalReaderMode.isNotEmpty) {
-      return personalReaderMode.first.readerMode;
-    }
-    return ref.read(defaultReadingModeStateProvider);
-  }
-
-  void setReaderMode(ReaderMode newReaderMode) {
-    _cachedIsContinuousLike = null;
-    List<PersonalReaderMode>? personalReaderModeLists = [];
-    for (var personalReaderMode
-        in getIsarSetting().personalReaderModeList ?? []) {
-      if (personalReaderMode.mangaId != getManga().id) {
-        personalReaderModeLists.add(personalReaderMode);
-      }
-    }
-    personalReaderModeLists.add(
-      PersonalReaderMode()
-        ..mangaId = getManga().id
-        ..readerMode = newReaderMode,
-    );
-    settingsRepository.save(
-      getIsarSetting()..personalReaderModeList = personalReaderModeLists,
-    );
-    onSettingsMutated();
-  }
+  @override
+  void onSettingsMutated() => _cachedIsContinuousLike = null;
 
   // ---------------------------------------------------------------------------
   // Page tracking
@@ -115,17 +84,20 @@ class ReaderController extends _$ReaderController
     return _cachedIsContinuousLike ??= getReaderMode().isVerticalContinuous;
   }
 
+  /// The page to reopen [chapter] at: the page number saved on the chapter,
+  /// which syncs, so another device resumes there too. Pages used to be kept
+  /// in a per-device list in Settings, rewriting the whole Settings row on
+  /// page turns; that list is read only for chapters saved before.
   int getPageIndex() {
-    if (incognitoMode) return 0;
-    final chapterPageIndexList = getIsarSetting().chapterPageIndexList ?? [];
-    final index = chapterPageIndexList.where(
-      (element) => element.chapterId == chapter.id,
-    );
-    return chapter.isRead!
-        ? 0
-        : index.isNotEmpty
-        ? index.first.index!
-        : 0;
+    if (incognitoMode || chapter.isRead!) return 0;
+    final page = int.tryParse(chapter.lastPageRead ?? '') ?? 0;
+    // "1" is also every chapter's default, so it does not override the list.
+    if (page > 1) return page - 1;
+    return getIsarSetting().chapterPageIndexList
+            ?.where((e) => e.chapterId == chapter.id)
+            .firstOrNull
+            ?.index ??
+        0;
   }
 
   int getPageLength(List pages) {
@@ -142,96 +114,53 @@ class ReaderController extends _$ReaderController
     final pageLength = getCachedPageLength(pageUrlsFallback);
     if (pageLength == 0 || (!save && newIndex == _lastSavedIndex)) return;
     _lastSavedIndex = newIndex;
-    final isContinuousLike = getCachedIsContinuousLike();
-    final isRead = isContinuousLike
+    final isRead = getCachedIsContinuousLike()
         ? (newIndex + 2) >= pageLength - 1
         : (newIndex + 2) >= pageLength;
-    if (isRead || save) {
-      void executeSave() {
-        if (chapter.isRead! || incognitoMode) return;
-        if (!ref.mounted) return;
-        final autoReadDuplChap = ref.read(
-          autoReadDuplicateChaptersStateProvider,
-        );
-        final now = DateTime.now().millisecondsSinceEpoch;
-        final List<Chapter> siblings = [];
-        if (isRead && autoReadDuplChap) {
-          final manga = chapter.manga.value;
-          if (manga != null) {
-            final chapterNumber = ChapterRecognition().parseChapterNumber(
-              manga.name!,
-              chapter.name!,
-            );
-            for (final c in manga.chapters) {
-              if (c.id == chapter.id || (c.isRead ?? false)) continue;
-              final n = ChapterRecognition().parseChapterNumber(
-                manga.name!,
-                c.name!,
-              );
-              if (n == chapterNumber) {
-                c.isRead = true;
-                c.lastPageRead = '1';
-                c.updatedAt = now;
-                siblings.add(c);
-              }
-            }
-          }
-        }
-        final chap = chapter;
-        final chapterId = chapter.id;
-        final keepPage = !isRead && newIndex > 0;
-        chap.isRead = isRead;
-        chap.lastPageRead = isRead ? '1' : (newIndex + 1).toString();
-        chap.updatedAt = now;
-        // An asynchronous transaction: the Settings row carries every
-        // chapter's saved page, so this commit grows with the library, and it
-        // runs on page turns. The row is read inside the transaction: writing
-        // back a copy taken before it waited its turn would undo whatever was
-        // saved in between (a library filter changed meanwhile, say).
-        chapterRepository.writeTransactionAsync(() async {
-          final settings =
-              await settingsRepository.currentAsync ?? getIsarSetting();
-          settings
-            ..chapterPageIndexList = [
-              for (final saved
-                  in settings.chapterPageIndexList ??
-                      const <ChapterPageIndex>[])
-                if (saved.chapterId != chapterId && (saved.index ?? 0) > 0)
-                  saved,
-              if (keepPage)
-                ChapterPageIndex()
-                  ..chapterId = chapterId
-                  ..index = newIndex,
-            ]
-            ..updatedAt = now;
-          await settingsRepository.putAsync(settings);
-          await chapterRepository.putAsync(chap);
-          if (siblings.isNotEmpty) {
-            await chapterRepository.putAllAsync(siblings);
-          }
-        });
-        onSettingsMutated();
-        if (isRead) {
-          chapter.updateTrackChapterRead(ref);
-          if (ref.read(deleteDownloadAfterReadingStateProvider)) {
-            chapterToDeleteAfterReading(
-              getManga().getChapterListForReading(),
-              chapter,
-              slot: ref.read(deleteAfterReadingSlotStateProvider),
-              deleteBookmarked: ref.read(
-                deleteBookmarkedAfterReadingStateProvider,
-              ),
-            )?.deleteDownloadedFiles();
-          }
-        }
-      }
+    if (!isRead && !save) return;
+    void executeSave() {
+      if (chapter.isRead! || incognitoMode || !ref.mounted) return;
+      commitProgress(
+        isRead: isRead,
+        position: isRead ? '1' : (newIndex + 1).toString(),
+      );
+      _forgetLegacyPage();
+    }
 
-      if (save) {
-        executeSave();
-      } else {
-        Future.microtask(executeSave);
-      }
+    if (save) {
+      executeSave();
+    } else {
+      Future.microtask(executeSave);
+    }
+  }
+
+  /// Drops [chapter]'s entry from the old per-device page list once its page
+  /// is on the chapter, so a stale entry cannot win over page 1 later.
+  void _forgetLegacyPage() {
+    final id = chapter.id;
+    if (!(getIsarSetting().chapterPageIndexList?.any(
+          (e) => e.chapterId == id,
+        ) ??
+        false)) {
       return;
     }
+    settingsRepository.updateLocalState(
+      (s) => s.chapterPageIndexList = [
+        for (final saved
+            in s.chapterPageIndexList ?? const <ChapterPageIndex>[])
+          if (saved.chapterId != id) saved,
+      ],
+    );
+  }
+
+  @override
+  void onChapterRead() {
+    if (!ref.read(deleteDownloadAfterReadingStateProvider)) return;
+    chapterToDeleteAfterReading(
+      getManga().getChapterListForReading(),
+      chapter,
+      slot: ref.read(deleteAfterReadingSlotStateProvider),
+      deleteBookmarked: ref.read(deleteBookmarkedAfterReadingStateProvider),
+    )?.deleteDownloadedFiles();
   }
 }

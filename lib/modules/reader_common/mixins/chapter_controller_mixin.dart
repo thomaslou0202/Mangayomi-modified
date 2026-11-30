@@ -1,11 +1,16 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/chapter_recognition.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 /// Shared navigation and history logic used by [ReaderController],
@@ -24,6 +29,9 @@ mixin ChapterControllerMixin {
 
   /// The current chapter or episode.
   Chapter get chapter;
+
+  /// The notifier's own [Ref].
+  Ref get ref;
 
   // ---------------------------------------------------------------------------
   // Basic helpers
@@ -93,6 +101,71 @@ mixin ChapterControllerMixin {
 
   List<Chapter> _fallbackChapters() =>
       getManga().isLinovelib ? [chapter] : getManga().chapters.toList();
+
+  // ---------------------------------------------------------------------------
+  // Progress
+  // ---------------------------------------------------------------------------
+
+  /// Records progress on [chapter]: the one place manga pages, novel scroll
+  /// positions and episode playback positions are saved, so finishing a
+  /// chapter does the same in every reader - marking same-numbered duplicates
+  /// read (when that setting is on) and updating trackers. Each reader used to
+  /// do its own subset: novels updated neither.
+  ///
+  /// [position] is the reader's own encoding of where it is (a page number, a
+  /// scroll fraction, milliseconds). No-op in incognito mode.
+  void commitProgress({
+    required bool isRead,
+    required String position,
+    String? duration,
+  }) {
+    if (incognitoMode) return;
+    final current = chapter;
+    final newlyRead = isRead && !(current.isRead ?? false);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    current
+      ..isRead = (current.isRead ?? false) || isRead
+      ..lastPageRead = position
+      ..updatedAt = now;
+    if (duration != null) current.duration = duration;
+    final duplicates =
+        newlyRead && ref.read(autoReadDuplicateChaptersStateProvider)
+        ? _unreadDuplicates(now)
+        : const <Chapter>[];
+    chapterRepository.writeTransactionAsync(() async {
+      await chapterRepository.putAsync(current);
+      if (duplicates.isNotEmpty) {
+        await chapterRepository.putAllAsync(duplicates);
+      }
+    });
+    if (newlyRead) {
+      current.updateTrackChapterRead(ref);
+      onChapterRead();
+    }
+  }
+
+  /// Called once when [chapter] becomes read through [commitProgress].
+  @protected
+  void onChapterRead() {}
+
+  /// Unread chapters carrying [chapter]'s number (another scanlator's copy),
+  /// marked read as of [now].
+  List<Chapter> _unreadDuplicates(int now) {
+    final manga = chapter.manga.value;
+    if (manga == null) return const [];
+    final recognition = ChapterRecognition();
+    final number = recognition.parseChapterNumber(manga.name!, chapter.name!);
+    return [
+      for (final c in manga.chapters)
+        if (c.id != chapter.id &&
+            !(c.isRead ?? false) &&
+            recognition.parseChapterNumber(manga.name!, c.name!) == number)
+          c
+            ..isRead = true
+            ..lastPageRead = '1'
+            ..updatedAt = now,
+    ];
+  }
 
   // ---------------------------------------------------------------------------
   // History

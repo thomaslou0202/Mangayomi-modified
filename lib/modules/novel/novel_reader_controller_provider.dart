@@ -24,53 +24,18 @@ class NovelReaderController extends _$NovelReaderController
   @override
   final bool incognitoMode = settingsRepository.current.incognitoMode!;
 
-  // ---------------------------------------------------------------------------
-  // Reader mode
-  // ---------------------------------------------------------------------------
-
-  ReaderMode getReaderMode() {
-    final personalReaderModeList =
-        getIsarSetting().personalReaderModeList ?? [];
-    final personalReaderMode = personalReaderModeList.where(
-      (element) => element.mangaId == getManga().id,
-    );
-    if (personalReaderMode.isNotEmpty) {
-      return personalReaderMode.first.readerMode;
-    }
-    return ReaderMode.verticalContinuous;
-  }
-
-  void setReaderMode(ReaderMode newReaderMode) {
-    List<PersonalReaderMode>? personalReaderModeLists = [];
-    for (var personalReaderMode
-        in getIsarSetting().personalReaderModeList ?? []) {
-      if (personalReaderMode.mangaId != getManga().id) {
-        personalReaderModeLists.add(personalReaderMode);
-      }
-    }
-    personalReaderModeLists.add(
-      PersonalReaderMode()
-        ..mangaId = getManga().id
-        ..readerMode = newReaderMode,
-    );
-    settingsRepository.save(
-      getIsarSetting()..personalReaderModeList = personalReaderModeLists,
-    );
-    onSettingsMutated();
-  }
+  @override
+  ReaderMode get defaultReaderMode => ReaderMode.verticalContinuous;
 
   // ---------------------------------------------------------------------------
   // Scroll-position tracking
   // ---------------------------------------------------------------------------
 
   void setChapterOffset(double newOffset, double maxOffset, bool save) {
-    if (incognitoMode) return;
-    final isRead = (newOffset / (maxOffset != 0 ? maxOffset : 1)) >= 0.9;
+    final progress = maxOffset != 0 ? newOffset / maxOffset : 0.0;
+    final isRead = progress >= 0.9;
     if (isRead || save) {
-      final ch = chapter;
-      ch.isRead = (ch.isRead ?? false) || isRead;
-      ch.lastPageRead = (maxOffset != 0 ? newOffset / maxOffset : 0).toString();
-      chapterRepository.save(ch);
+      commitProgress(isRead: isRead, position: progress.toString());
     }
   }
 }
