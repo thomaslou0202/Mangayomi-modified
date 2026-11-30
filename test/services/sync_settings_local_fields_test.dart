@@ -69,7 +69,8 @@ void main() {
 
       expect(applied, isTrue);
       final saved = (await database.settings.get(227))!;
-      expect(saved.updatedAt, 200);
+      // Taking the pulled row's time would upload what just arrived.
+      expect(saved.updatedAt, 100);
       expect(saved.incognitoMode, isTrue, reason: 'other settings still sync');
       expect(saved.libraryFilterNovelUnreadType, 1);
       expect(saved.sortLibraryNovel?.index, 3);

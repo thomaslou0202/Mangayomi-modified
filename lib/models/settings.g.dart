@@ -1222,145 +1222,150 @@ const SettingsSchema = CollectionSchema(
       name: r'subtitlesOnByDefault',
       type: IsarType.bool,
     ),
-    r'tappingInversion': PropertySchema(
+    r'syncKeyStampsJson': PropertySchema(
       id: 229,
+      name: r'syncKeyStampsJson',
+      type: IsarType.string,
+    ),
+    r'tappingInversion': PropertySchema(
+      id: 230,
       name: r'tappingInversion',
       type: IsarType.long,
     ),
     r'themeIsDark': PropertySchema(
-      id: 230,
+      id: 231,
       name: r'themeIsDark',
       type: IsarType.bool,
     ),
     r'tintSurfacesWithPalette': PropertySchema(
-      id: 231,
+      id: 232,
       name: r'tintSurfacesWithPalette',
       type: IsarType.bool,
     ),
     r'ttsLanguage': PropertySchema(
-      id: 232,
+      id: 233,
       name: r'ttsLanguage',
       type: IsarType.string,
     ),
     r'ttsPitch': PropertySchema(
-      id: 233,
+      id: 234,
       name: r'ttsPitch',
       type: IsarType.double,
     ),
     r'ttsSpeechRate': PropertySchema(
-      id: 234,
+      id: 235,
       name: r'ttsSpeechRate',
       type: IsarType.double,
     ),
     r'ttsVoice': PropertySchema(
-      id: 235,
+      id: 236,
       name: r'ttsVoice',
       type: IsarType.string,
     ),
     r'tvAnimeOnlyOverride': PropertySchema(
-      id: 236,
+      id: 237,
       name: r'tvAnimeOnlyOverride',
       type: IsarType.bool,
     ),
     r'tvHomeGenreRows': PropertySchema(
-      id: 237,
+      id: 238,
       name: r'tvHomeGenreRows',
       type: IsarType.bool,
     ),
     r'tvHomeStyle': PropertySchema(
-      id: 238,
+      id: 239,
       name: r'tvHomeStyle',
       type: IsarType.bool,
     ),
     r'tvPlayerStyle': PropertySchema(
-      id: 239,
+      id: 240,
       name: r'tvPlayerStyle',
       type: IsarType.bool,
     ),
     r'updateErrorsList': PropertySchema(
-      id: 240,
+      id: 241,
       name: r'updateErrorsList',
       type: IsarType.objectList,
 
       target: r'UpdateError',
     ),
     r'updateProgressAfterReading': PropertySchema(
-      id: 241,
+      id: 242,
       name: r'updateProgressAfterReading',
       type: IsarType.bool,
     ),
     r'updatedAt': PropertySchema(
-      id: 242,
+      id: 243,
       name: r'updatedAt',
       type: IsarType.long,
     ),
     r'updatesLastSeenAt': PropertySchema(
-      id: 243,
+      id: 244,
       name: r'updatesLastSeenAt',
       type: IsarType.long,
     ),
     r'useFloatingNavigationBar': PropertySchema(
-      id: 244,
+      id: 245,
       name: r'useFloatingNavigationBar',
       type: IsarType.bool,
     ),
     r'useLibass': PropertySchema(
-      id: 245,
+      id: 246,
       name: r'useLibass',
       type: IsarType.bool,
     ),
     r'useMpvConfig': PropertySchema(
-      id: 246,
+      id: 247,
       name: r'useMpvConfig',
       type: IsarType.bool,
     ),
     r'usePageTapZones': PropertySchema(
-      id: 247,
+      id: 248,
       name: r'usePageTapZones',
       type: IsarType.bool,
     ),
     r'useYUV420P': PropertySchema(
-      id: 248,
+      id: 249,
       name: r'useYUV420P',
       type: IsarType.bool,
     ),
     r'userAgent': PropertySchema(
-      id: 249,
+      id: 250,
       name: r'userAgent',
       type: IsarType.string,
     ),
     r'volumeBoostCap': PropertySchema(
-      id: 250,
+      id: 251,
       name: r'volumeBoostCap',
       type: IsarType.long,
     ),
     r'volumeKeysInverted': PropertySchema(
-      id: 251,
+      id: 252,
       name: r'volumeKeysInverted',
       type: IsarType.bool,
     ),
     r'volumeKeysPaging': PropertySchema(
-      id: 252,
+      id: 253,
       name: r'volumeKeysPaging',
       type: IsarType.bool,
     ),
     r'webtoonDisableZoomOut': PropertySchema(
-      id: 253,
+      id: 254,
       name: r'webtoonDisableZoomOut',
       type: IsarType.bool,
     ),
     r'webtoonDoubleTapZoomEnabled': PropertySchema(
-      id: 254,
+      id: 255,
       name: r'webtoonDoubleTapZoomEnabled',
       type: IsarType.bool,
     ),
     r'webtoonSidePadding': PropertySchema(
-      id: 255,
+      id: 256,
       name: r'webtoonSidePadding',
       type: IsarType.long,
     ),
     r'zoomStartPosition': PropertySchema(
-      id: 256,
+      id: 257,
       name: r'zoomStartPosition',
       type: IsarType.long,
     ),
@@ -2002,6 +2007,12 @@ int _settingsEstimateSize(
     }
   }
   {
+    final value = object.syncKeyStampsJson;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.ttsLanguage;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -2397,39 +2408,40 @@ void _settingsSerialize(
   writer.writeBool(offsets[226], object.splitWidePages);
   writer.writeLong(offsets[227], object.startDatebackup);
   writer.writeBool(offsets[228], object.subtitlesOnByDefault);
-  writer.writeLong(offsets[229], object.tappingInversion);
-  writer.writeBool(offsets[230], object.themeIsDark);
-  writer.writeBool(offsets[231], object.tintSurfacesWithPalette);
-  writer.writeString(offsets[232], object.ttsLanguage);
-  writer.writeDouble(offsets[233], object.ttsPitch);
-  writer.writeDouble(offsets[234], object.ttsSpeechRate);
-  writer.writeString(offsets[235], object.ttsVoice);
-  writer.writeBool(offsets[236], object.tvAnimeOnlyOverride);
-  writer.writeBool(offsets[237], object.tvHomeGenreRows);
-  writer.writeBool(offsets[238], object.tvHomeStyle);
-  writer.writeBool(offsets[239], object.tvPlayerStyle);
+  writer.writeString(offsets[229], object.syncKeyStampsJson);
+  writer.writeLong(offsets[230], object.tappingInversion);
+  writer.writeBool(offsets[231], object.themeIsDark);
+  writer.writeBool(offsets[232], object.tintSurfacesWithPalette);
+  writer.writeString(offsets[233], object.ttsLanguage);
+  writer.writeDouble(offsets[234], object.ttsPitch);
+  writer.writeDouble(offsets[235], object.ttsSpeechRate);
+  writer.writeString(offsets[236], object.ttsVoice);
+  writer.writeBool(offsets[237], object.tvAnimeOnlyOverride);
+  writer.writeBool(offsets[238], object.tvHomeGenreRows);
+  writer.writeBool(offsets[239], object.tvHomeStyle);
+  writer.writeBool(offsets[240], object.tvPlayerStyle);
   writer.writeObjectList<UpdateError>(
-    offsets[240],
+    offsets[241],
     allOffsets,
     UpdateErrorSchema.serialize,
     object.updateErrorsList,
   );
-  writer.writeBool(offsets[241], object.updateProgressAfterReading);
-  writer.writeLong(offsets[242], object.updatedAt);
-  writer.writeLong(offsets[243], object.updatesLastSeenAt);
-  writer.writeBool(offsets[244], object.useFloatingNavigationBar);
-  writer.writeBool(offsets[245], object.useLibass);
-  writer.writeBool(offsets[246], object.useMpvConfig);
-  writer.writeBool(offsets[247], object.usePageTapZones);
-  writer.writeBool(offsets[248], object.useYUV420P);
-  writer.writeString(offsets[249], object.userAgent);
-  writer.writeLong(offsets[250], object.volumeBoostCap);
-  writer.writeBool(offsets[251], object.volumeKeysInverted);
-  writer.writeBool(offsets[252], object.volumeKeysPaging);
-  writer.writeBool(offsets[253], object.webtoonDisableZoomOut);
-  writer.writeBool(offsets[254], object.webtoonDoubleTapZoomEnabled);
-  writer.writeLong(offsets[255], object.webtoonSidePadding);
-  writer.writeLong(offsets[256], object.zoomStartPosition);
+  writer.writeBool(offsets[242], object.updateProgressAfterReading);
+  writer.writeLong(offsets[243], object.updatedAt);
+  writer.writeLong(offsets[244], object.updatesLastSeenAt);
+  writer.writeBool(offsets[245], object.useFloatingNavigationBar);
+  writer.writeBool(offsets[246], object.useLibass);
+  writer.writeBool(offsets[247], object.useMpvConfig);
+  writer.writeBool(offsets[248], object.usePageTapZones);
+  writer.writeBool(offsets[249], object.useYUV420P);
+  writer.writeString(offsets[250], object.userAgent);
+  writer.writeLong(offsets[251], object.volumeBoostCap);
+  writer.writeBool(offsets[252], object.volumeKeysInverted);
+  writer.writeBool(offsets[253], object.volumeKeysPaging);
+  writer.writeBool(offsets[254], object.webtoonDisableZoomOut);
+  writer.writeBool(offsets[255], object.webtoonDoubleTapZoomEnabled);
+  writer.writeLong(offsets[256], object.webtoonSidePadding);
+  writer.writeLong(offsets[257], object.zoomStartPosition);
 }
 
 Settings _settingsDeserialize(
@@ -2686,6 +2698,7 @@ Settings _settingsDeserialize(
     ),
     novelFontFamily: reader.readStringOrNull(offsets[163]),
     novelFontSize: reader.readLongOrNull(offsets[164]),
+    novelGridSize: reader.readLongOrNull(offsets[165]),
     novelLibraryDownloadedChapters: reader.readBoolOrNull(offsets[166]),
     novelLibraryLocalSource: reader.readBoolOrNull(offsets[167]),
     novelLibraryShowCategoryTabs: reader.readBoolOrNull(offsets[168]),
@@ -2796,39 +2809,39 @@ Settings _settingsDeserialize(
     splitWidePages: reader.readBoolOrNull(offsets[226]),
     startDatebackup: reader.readLongOrNull(offsets[227]),
     subtitlesOnByDefault: reader.readBoolOrNull(offsets[228]),
-    tappingInversion: reader.readLongOrNull(offsets[229]),
-    themeIsDark: reader.readBoolOrNull(offsets[230]),
-    tintSurfacesWithPalette: reader.readBoolOrNull(offsets[231]),
-    ttsLanguage: reader.readStringOrNull(offsets[232]),
-    ttsPitch: reader.readDoubleOrNull(offsets[233]),
-    ttsSpeechRate: reader.readDoubleOrNull(offsets[234]),
-    ttsVoice: reader.readStringOrNull(offsets[235]),
-    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[236]),
-    tvHomeGenreRows: reader.readBoolOrNull(offsets[237]),
-    tvHomeStyle: reader.readBoolOrNull(offsets[238]),
-    tvPlayerStyle: reader.readBoolOrNull(offsets[239]),
+    tappingInversion: reader.readLongOrNull(offsets[230]),
+    themeIsDark: reader.readBoolOrNull(offsets[231]),
+    tintSurfacesWithPalette: reader.readBoolOrNull(offsets[232]),
+    ttsLanguage: reader.readStringOrNull(offsets[233]),
+    ttsPitch: reader.readDoubleOrNull(offsets[234]),
+    ttsSpeechRate: reader.readDoubleOrNull(offsets[235]),
+    ttsVoice: reader.readStringOrNull(offsets[236]),
+    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[237]),
+    tvHomeGenreRows: reader.readBoolOrNull(offsets[238]),
+    tvHomeStyle: reader.readBoolOrNull(offsets[239]),
+    tvPlayerStyle: reader.readBoolOrNull(offsets[240]),
     updateErrorsList: reader.readObjectList<UpdateError>(
-      offsets[240],
+      offsets[241],
       UpdateErrorSchema.deserialize,
       allOffsets,
       UpdateError(),
     ),
-    updateProgressAfterReading: reader.readBoolOrNull(offsets[241]),
-    updatedAt: reader.readLongOrNull(offsets[242]),
-    updatesLastSeenAt: reader.readLongOrNull(offsets[243]),
-    useFloatingNavigationBar: reader.readBoolOrNull(offsets[244]),
-    useLibass: reader.readBoolOrNull(offsets[245]),
-    useMpvConfig: reader.readBoolOrNull(offsets[246]),
-    usePageTapZones: reader.readBoolOrNull(offsets[247]),
-    useYUV420P: reader.readBoolOrNull(offsets[248]),
-    userAgent: reader.readStringOrNull(offsets[249]),
-    volumeBoostCap: reader.readLongOrNull(offsets[250]),
-    volumeKeysInverted: reader.readBoolOrNull(offsets[251]),
-    volumeKeysPaging: reader.readBoolOrNull(offsets[252]),
-    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[253]),
-    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[254]),
-    webtoonSidePadding: reader.readLongOrNull(offsets[255]),
-    zoomStartPosition: reader.readLongOrNull(offsets[256]),
+    updateProgressAfterReading: reader.readBoolOrNull(offsets[242]),
+    updatedAt: reader.readLongOrNull(offsets[243]),
+    updatesLastSeenAt: reader.readLongOrNull(offsets[244]),
+    useFloatingNavigationBar: reader.readBoolOrNull(offsets[245]),
+    useLibass: reader.readBoolOrNull(offsets[246]),
+    useMpvConfig: reader.readBoolOrNull(offsets[247]),
+    usePageTapZones: reader.readBoolOrNull(offsets[248]),
+    useYUV420P: reader.readBoolOrNull(offsets[249]),
+    userAgent: reader.readStringOrNull(offsets[250]),
+    volumeBoostCap: reader.readLongOrNull(offsets[251]),
+    volumeKeysInverted: reader.readBoolOrNull(offsets[252]),
+    volumeKeysPaging: reader.readBoolOrNull(offsets[253]),
+    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[254]),
+    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[255]),
+    webtoonSidePadding: reader.readLongOrNull(offsets[256]),
+    zoomStartPosition: reader.readLongOrNull(offsets[257]),
   );
   object.chapterFilterBookmarkedList = reader
       .readObjectList<ChapterFilterBookmarked>(
@@ -2859,7 +2872,7 @@ Settings _settingsDeserialize(
     L10nLocaleSchema.deserialize,
     allOffsets,
   );
-  object.novelGridSize = reader.readLongOrNull(offsets[165]);
+  object.syncKeyStampsJson = reader.readStringOrNull(offsets[229]);
   return object;
 }
 
@@ -3485,21 +3498,21 @@ P _settingsDeserializeProp<P>(
     case 228:
       return (reader.readBoolOrNull(offset)) as P;
     case 229:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 230:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 231:
       return (reader.readBoolOrNull(offset)) as P;
     case 232:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 233:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 234:
       return (reader.readDoubleOrNull(offset)) as P;
     case 235:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 236:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 237:
       return (reader.readBoolOrNull(offset)) as P;
     case 238:
@@ -3507,20 +3520,20 @@ P _settingsDeserializeProp<P>(
     case 239:
       return (reader.readBoolOrNull(offset)) as P;
     case 240:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 241:
       return (reader.readObjectList<UpdateError>(
         offset,
         UpdateErrorSchema.deserialize,
         allOffsets,
         UpdateError(),
       )) as P;
-    case 241:
-      return (reader.readBoolOrNull(offset)) as P;
     case 242:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 243:
       return (reader.readLongOrNull(offset)) as P;
     case 244:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 245:
       return (reader.readBoolOrNull(offset)) as P;
     case 246:
@@ -3530,11 +3543,11 @@ P _settingsDeserializeProp<P>(
     case 248:
       return (reader.readBoolOrNull(offset)) as P;
     case 249:
-      return (reader.readStringOrNull(offset)) as P;
-    case 250:
-      return (reader.readLongOrNull(offset)) as P;
-    case 251:
       return (reader.readBoolOrNull(offset)) as P;
+    case 250:
+      return (reader.readStringOrNull(offset)) as P;
+    case 251:
+      return (reader.readLongOrNull(offset)) as P;
     case 252:
       return (reader.readBoolOrNull(offset)) as P;
     case 253:
@@ -3542,8 +3555,10 @@ P _settingsDeserializeProp<P>(
     case 254:
       return (reader.readBoolOrNull(offset)) as P;
     case 255:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 256:
+      return (reader.readLongOrNull(offset)) as P;
+    case 257:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -19659,6 +19674,165 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'syncKeyStampsJson'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'syncKeyStampsJson'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'syncKeyStampsJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'syncKeyStampsJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'syncKeyStampsJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'syncKeyStampsJson',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'syncKeyStampsJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'syncKeyStampsJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'syncKeyStampsJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'syncKeyStampsJson',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'syncKeyStampsJson', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  syncKeyStampsJsonIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'syncKeyStampsJson', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   tappingInversionIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -24059,6 +24233,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySyncKeyStampsJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'syncKeyStampsJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySyncKeyStampsJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'syncKeyStampsJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByTappingInversion() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'tappingInversion', Sort.asc);
@@ -26918,6 +27104,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySyncKeyStampsJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'syncKeyStampsJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySyncKeyStampsJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'syncKeyStampsJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByTappingInversion() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'tappingInversion', Sort.asc);
@@ -28648,6 +28846,17 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySyncKeyStampsJson({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'syncKeyStampsJson',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByTappingInversion() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'tappingInversion');
@@ -30349,6 +30558,13 @@ extension SettingsQueryProperty
   subtitlesOnByDefaultProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'subtitlesOnByDefault');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations>
+  syncKeyStampsJsonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'syncKeyStampsJson');
     });
   }
 

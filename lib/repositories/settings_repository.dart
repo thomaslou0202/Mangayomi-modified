@@ -39,11 +39,25 @@ class SettingsRepository {
       // control into a null-check crash. Recreate the singleton row with its
       // model defaults and apply the requested change in the same transaction.
       final s = await _readForWrite() ?? Settings();
+      final before = s.toJson();
       mutate(s);
-      s.updatedAt = DateTime.now().millisecondsSinceEpoch;
+      _stamp(before, s);
       await isar.settings.put(s);
     }),
   );
+
+  // Stamps the synced keys this write changed, so a sync merges them one by
+  // one instead of the newest whole row winning.
+  void _stamp(Map<String, dynamic> before, Settings s) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    s.updatedAt = now;
+    s.syncKeyStampsJson = stampChangedSettings(
+      before,
+      s.toJson(),
+      s.syncKeyStampsJson,
+      now,
+    );
+  }
 
   Future<Settings?> _readForWrite() async {
     try {
@@ -70,7 +84,16 @@ class SettingsRepository {
   // provider's cached param) rather than wanting a freshly-fetched one.
   Future<void> save(Settings s) => dbWriteQueue.run(
     () => isar.writeTxn(() async {
-      s.updatedAt = DateTime.now().millisecondsSinceEpoch;
+      final stored = await _readForWrite();
+      if (stored == null) {
+        // Nothing to diff against: stamping every key would make this
+        // device's defaults win every other device's settings.
+        s.updatedAt = DateTime.now().millisecondsSinceEpoch;
+      } else {
+        // The caller's copy may hold stale stamps; the stored row's are current.
+        s.syncKeyStampsJson = stored.syncKeyStampsJson;
+        _stamp(stored.toJson(), s);
+      }
       await isar.settings.put(s);
     }),
   );

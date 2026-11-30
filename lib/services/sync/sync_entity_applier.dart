@@ -23,6 +23,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/services/sync/settings_merge.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -344,20 +345,33 @@ class SyncEntityApplier {
     }
   }
 
-  /// Returns true if the incoming settings were newer than the local copy
-  /// and therefore actually applied.
+  /// Merges the pulled settings key by key. Returns true if a pulled value
+  /// replaced one of this device's.
   bool _applySettings(Map<String, dynamic> wire) {
-    final incomingUpdatedAt = wire['updatedAt'] as int;
-    final oldSettings = settingsRepository.current;
-    if ((oldSettings.updatedAt ?? 0) >= incomingUpdatedAt) return false;
+    final old = settingsRepository.current;
     final data = Map<String, dynamic>.from(wire['data'] as Map);
-    data['updatedAt'] = incomingUpdatedAt;
-    final settings = Settings.fromJson(data);
-    settingsRepository.putSync(
-      _preserveDeviceLocalSettings(settings, oldSettings)
-        ..cookiesList = oldSettings.cookiesList,
+    final stamps = (data.remove(settingsStampsWireKey) as Map?)?.map(
+      (k, v) => MapEntry(k as String, (v as num).toInt()),
     );
-    return true;
+    final merge = mergeSettings(
+      local: old.toJson(),
+      localStampsJson: old.syncKeyStampsJson,
+      localUpdatedAt: old.updatedAt ?? 0,
+      remote: data,
+      remoteStamps: stamps,
+      remoteUpdatedAt: wire['updatedAt'] as int,
+      now: DateTime.now().millisecondsSinceEpoch,
+    );
+    if (merge == null) return false;
+    // Device-local keys come back unchanged from this device's own toJson().
+    settingsRepository.putSync(
+      Settings.fromJson(merge.json)
+        ..id = old.id
+        ..cookiesList = old.cookiesList
+        ..updatedAt = merge.updatedAt
+        ..syncKeyStampsJson = merge.stampsJson,
+    );
+    return merge.remoteWon;
   }
 
   // Deleted on the server by another device (or an admin). Deletes the same
@@ -389,98 +403,6 @@ class SyncEntityApplier {
       if (row != null) updateRepository.deleteSync(row.id!);
     }
   }
-}
-
-Settings _preserveDeviceLocalSettings(Settings incoming, Settings current) {
-  return incoming
-    ..id = current.id
-    ..localFolders = current.localFolders
-    ..namedLocalFolders = current.namedLocalFolders
-    ..downloadLocalFolderName = current.downloadLocalFolderName
-    ..askDownloadDestination = current.askDownloadDestination
-    ..androidProxyServer = current.androidProxyServer
-    ..jrePath = current.jrePath
-    ..extensionServerPath = current.extensionServerPath
-    ..updatesLastSeenAt = current.updatesLastSeenAt
-    // Paths and per-device state: a Windows download folder written into a
-    // phone's settings broke its downloads, and these lists are keyed by
-    // this device's local manga and chapter ids.
-    ..downloadLocation = current.downloadLocation
-    ..autoBackupLocation = current.autoBackupLocation
-    ..externalBrowser = current.externalBrowser
-    ..lastAutoLibraryUpdate = current.lastAutoLibraryUpdate
-    ..chapterPageIndexList = current.chapterPageIndexList
-    ..personalReaderModeList = current.personalReaderModeList
-    ..personalPageModeList = current.personalPageModeList
-    ..autoScrollPages = current.autoScrollPages
-    ..filterScanlatorList = current.filterScanlatorList
-    ..chapterNumberDisplayMangaIds = current.chapterNumberDisplayMangaIds
-    ..downloadQueueOrder = current.downloadQueueOrder
-    ..updateErrorsList = current.updateErrorsList
-    // Library filters, sorting and layout belong to the device. Settings sync
-    // as one row and the newest row wins - and reading on another device
-    // bumps it - so a phone's filters used to replace this device's on the
-    // next sync, which looked like filters resetting at random.
-    ..displayType = current.displayType
-    ..libraryFilterMangasDownloadType = current.libraryFilterMangasDownloadType
-    ..libraryFilterMangasUnreadType = current.libraryFilterMangasUnreadType
-    ..libraryFilterMangasStartedType = current.libraryFilterMangasStartedType
-    ..libraryFilterMangasBookMarkedType =
-        current.libraryFilterMangasBookMarkedType
-    ..libraryFilterMangasCompletedType =
-        current.libraryFilterMangasCompletedType
-    ..libraryFilterMangasTrackingType = current.libraryFilterMangasTrackingType
-    ..libraryFilterMangasSourceIds = current.libraryFilterMangasSourceIds
-    ..libraryShowCategoryTabs = current.libraryShowCategoryTabs
-    ..libraryDownloadedChapters = current.libraryDownloadedChapters
-    ..libraryShowLanguage = current.libraryShowLanguage
-    ..libraryShowNumbersOfItems = current.libraryShowNumbersOfItems
-    ..libraryShowContinueReadingButton =
-        current.libraryShowContinueReadingButton
-    ..libraryLocalSource = current.libraryLocalSource
-    ..sortLibraryManga = current.sortLibraryManga
-    ..animeDisplayType = current.animeDisplayType
-    ..libraryFilterAnimeDownloadType = current.libraryFilterAnimeDownloadType
-    ..libraryFilterAnimeUnreadType = current.libraryFilterAnimeUnreadType
-    ..libraryFilterAnimeStartedType = current.libraryFilterAnimeStartedType
-    ..libraryFilterAnimeBookMarkedType =
-        current.libraryFilterAnimeBookMarkedType
-    ..libraryFilterAnimeCompletedType = current.libraryFilterAnimeCompletedType
-    ..libraryFilterAnimeTrackingType = current.libraryFilterAnimeTrackingType
-    ..libraryFilterAnimeSourceIds = current.libraryFilterAnimeSourceIds
-    ..animeLibraryShowCategoryTabs = current.animeLibraryShowCategoryTabs
-    ..animeLibraryDownloadedChapters = current.animeLibraryDownloadedChapters
-    ..animeLibraryShowLanguage = current.animeLibraryShowLanguage
-    ..animeLibraryShowNumbersOfItems = current.animeLibraryShowNumbersOfItems
-    ..animeLibraryShowContinueReadingButton =
-        current.animeLibraryShowContinueReadingButton
-    ..animeLibraryLocalSource = current.animeLibraryLocalSource
-    ..sortLibraryAnime = current.sortLibraryAnime
-    ..novelDisplayType = current.novelDisplayType
-    ..libraryFilterNovelDownloadType = current.libraryFilterNovelDownloadType
-    ..libraryFilterNovelUnreadType = current.libraryFilterNovelUnreadType
-    ..libraryFilterNovelStartedType = current.libraryFilterNovelStartedType
-    ..libraryFilterNovelBookMarkedType =
-        current.libraryFilterNovelBookMarkedType
-    ..libraryFilterNovelCompletedType = current.libraryFilterNovelCompletedType
-    ..libraryFilterNovelTrackingType = current.libraryFilterNovelTrackingType
-    ..libraryFilterNovelSourceIds = current.libraryFilterNovelSourceIds
-    ..novelLibraryShowCategoryTabs = current.novelLibraryShowCategoryTabs
-    ..novelLibraryDownloadedChapters = current.novelLibraryDownloadedChapters
-    ..novelLibraryShowLanguage = current.novelLibraryShowLanguage
-    ..novelLibraryShowNumbersOfItems = current.novelLibraryShowNumbersOfItems
-    ..novelLibraryShowContinueReadingButton =
-        current.novelLibraryShowContinueReadingButton
-    ..novelLibraryLocalSource = current.novelLibraryLocalSource
-    ..sortLibraryNovel = current.sortLibraryNovel
-    // Keyed by this device's local category ids.
-    ..sortLibraryCategoryList = current.sortLibraryCategoryList
-    // Per-title chapter sorting and filters are keyed by this device's local
-    // manga ids, which mean other titles on another device.
-    ..sortChapterList = current.sortChapterList
-    ..chapterFilterDownloadedList = current.chapterFilterDownloadedList
-    ..chapterFilterUnreadList = current.chapterFilterUnreadList
-    ..chapterFilterBookmarkedList = current.chapterFilterBookmarkedList;
 }
 
 class _MangaChapterRemaps {

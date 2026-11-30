@@ -21,37 +21,8 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
+import 'package:mangayomi/services/sync/settings_merge.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
-
-// Local reader-only settings that make no sense on another device (paths,
-// device-specific proxy/JRE locations). Stripped before upload, and
-// preserved (not overwritten) when applying a pulled settings blob - see
-// SyncEntityApplier._preserveDeviceLocalSettings.
-const _deviceLocalSettingsKeys = {
-  'localFolders',
-  'namedLocalFolders',
-  'downloadLocalFolderName',
-  'askDownloadDestination',
-  'androidProxyServer',
-  'jrePath',
-  'extensionServerPath',
-  'updatesLastSeenAt',
-  // Device paths and lists keyed by local manga/chapter ids (see
-  // _preserveDeviceLocalSettings).
-  'downloadLocation',
-  'autoBackupLocation',
-  'externalBrowser',
-  'lastAutoLibraryUpdate',
-  'chapterPageIndexList',
-  'personalReaderModeList',
-  'personalPageModeList',
-  'autoScrollPages',
-  'filterScanlatorList',
-  'chapterNumberDisplayMangaIds',
-  'downloadQueueOrder',
-  'updateErrorsList',
-  'sortLibraryCategoryList',
-};
 
 // Per-snapshot memoization avoids a manga lookup for every chapter/history row.
 final _mangaClientIds = <int, int?>{};
@@ -117,7 +88,7 @@ class ChangedRows {
     Map<String, dynamic>? settingsWire;
     final current = settingsRepository.current;
     if ((current.updatedAt ?? 0) >= since) {
-      settingsWire = _settingsToWire(current);
+      settingsWire = _settingsToWire(current, pushedAt: collectedAt);
     }
 
     return ChangedRows._(
@@ -377,16 +348,15 @@ int? _chapterClientIdByLocalId(int localId) => _chapterClientIds.putIfAbsent(
   () => chapterRepository.findByIdSync(localId)?.clientId,
 );
 
+// The server returns its settings row to devices whose checkpoint is at or
+// before the row's updatedAt. Sent with the time it changed, an edit uploaded
+// later than another device's last sync was never pulled there; sent with the
+// upload time, it is. Per-key stamps still decide which value wins.
 Map<String, dynamic> _settingsToWire(
   Settings settings, {
   int? forcedUpdatedAt,
-}) {
-  final json = settings.toJson();
-  json['updatedAt'] = forcedUpdatedAt ?? json['updatedAt'] ?? 0;
-  // Session cookies are device/login-specific, never worth syncing.
-  json['cookiesList'] = [];
-  for (final key in _deviceLocalSettingsKeys) {
-    json.remove(key);
-  }
-  return {'data': json, 'updatedAt': json['updatedAt']};
-}
+  int pushedAt = 0,
+}) => {
+  'data': settingsToWireData(settings, forcedUpdatedAt: forcedUpdatedAt),
+  'updatedAt': forcedUpdatedAt ?? max(settings.updatedAt ?? 0, pushedAt),
+};

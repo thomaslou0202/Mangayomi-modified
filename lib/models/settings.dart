@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:collection/collection.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/utils/constant.dart';
@@ -9,6 +12,12 @@ class Settings {
   Id? id;
 
   int? updatedAt;
+
+  /// When each synced setting last changed on this device or arrived from
+  /// another, as JSON `{key: epochMs}` - see [stampChangedSettings]. Settings
+  /// used to sync as one row where the newest row won, so reading on one device
+  /// replaced a theme just changed on another.
+  String? syncKeyStampsJson;
 
   @enumerated
   late DisplayType displayType;
@@ -666,6 +675,7 @@ class Settings {
     this.mangaHomeDisplayType = DisplayType.comfortableGrid,
     this.mangaGridSize,
     this.animeGridSize,
+    this.novelGridSize,
     this.disableSectionType = SectionType.all,
     this.useLibass = true,
     this.hwdecMode = "auto",
@@ -1003,6 +1013,8 @@ class Settings {
             DisplayType.comfortableGrid.index];
     mangaGridSize = json['mangaGridSize'];
     animeGridSize = json['animeGridSize'];
+    novelGridSize = json['novelGridSize'];
+    fullScreenReader = json['fullScreenReader'];
     disableSectionType =
         SectionType.values[json['disableSectionType'] ?? SectionType.all.index];
     useLibass = json['useLibass'];
@@ -1338,6 +1350,7 @@ class Settings {
     'mangaHomeDisplayType': mangaHomeDisplayType.index,
     'mangaGridSize': mangaGridSize,
     'animeGridSize': animeGridSize,
+    'novelGridSize': novelGridSize,
     'disableSectionType': disableSectionType.index,
     'useLibass': useLibass,
     'hwdecMode': hwdecMode,
@@ -2035,3 +2048,112 @@ enum ColorFilterBlendMode {
 }
 
 enum ChapterSwipeAction { toggleBookmark, toggleRead, download, disabled }
+
+/// Settings that belong to this device: paths, logins, per-device state, and
+/// lists keyed by this device's local manga, chapter and category ids. They
+/// are never uploaded, never overwritten by a pull, and carry no sync stamp.
+/// A new device-specific field only needs adding here.
+const deviceLocalSettingsKeys = <String>{
+  'id',
+  'updatedAt',
+  'cookiesList',
+  'localFolders',
+  'namedLocalFolders',
+  'downloadLocalFolderName',
+  'askDownloadDestination',
+  'androidProxyServer',
+  'jrePath',
+  'extensionServerPath',
+  'updatesLastSeenAt',
+  'downloadLocation',
+  'autoBackupLocation',
+  'externalBrowser',
+  'lastAutoLibraryUpdate',
+  'chapterPageIndexList',
+  'personalReaderModeList',
+  'personalPageModeList',
+  'autoScrollPages',
+  'filterScanlatorList',
+  'chapterNumberDisplayMangaIds',
+  'downloadQueueOrder',
+  'updateErrorsList',
+  // Library filters, sorting and layout belong to the device.
+  'displayType',
+  'libraryFilterMangasDownloadType',
+  'libraryFilterMangasUnreadType',
+  'libraryFilterMangasStartedType',
+  'libraryFilterMangasBookMarkedType',
+  'libraryFilterMangasCompletedType',
+  'libraryFilterMangasTrackingType',
+  'libraryFilterMangasSourceIds',
+  'libraryShowCategoryTabs',
+  'libraryDownloadedChapters',
+  'libraryShowLanguage',
+  'libraryShowNumbersOfItems',
+  'libraryShowContinueReadingButton',
+  'libraryLocalSource',
+  'sortLibraryManga',
+  'animeDisplayType',
+  'libraryFilterAnimeDownloadType',
+  'libraryFilterAnimeUnreadType',
+  'libraryFilterAnimeStartedType',
+  'libraryFilterAnimeBookMarkedType',
+  'libraryFilterAnimeCompletedType',
+  'libraryFilterAnimeTrackingType',
+  'libraryFilterAnimeSourceIds',
+  'animeLibraryShowCategoryTabs',
+  'animeLibraryDownloadedChapters',
+  'animeLibraryShowLanguage',
+  'animeLibraryShowNumbersOfItems',
+  'animeLibraryShowContinueReadingButton',
+  'animeLibraryLocalSource',
+  'sortLibraryAnime',
+  'novelDisplayType',
+  'libraryFilterNovelDownloadType',
+  'libraryFilterNovelUnreadType',
+  'libraryFilterNovelStartedType',
+  'libraryFilterNovelBookMarkedType',
+  'libraryFilterNovelCompletedType',
+  'libraryFilterNovelTrackingType',
+  'libraryFilterNovelSourceIds',
+  'novelLibraryShowCategoryTabs',
+  'novelLibraryDownloadedChapters',
+  'novelLibraryShowLanguage',
+  'novelLibraryShowNumbersOfItems',
+  'novelLibraryShowContinueReadingButton',
+  'novelLibraryLocalSource',
+  'sortLibraryNovel',
+  'sortLibraryCategoryList',
+  // Per-title chapter sorting and filters, keyed by local manga ids.
+  'sortChapterList',
+  'chapterFilterDownloadedList',
+  'chapterFilterUnreadList',
+  'chapterFilterBookmarkedList',
+};
+
+Map<String, int> decodeSettingStamps(String? json) => json == null
+    ? {}
+    : (jsonDecode(json) as Map).map((k, v) => MapEntry(k as String, v as int));
+
+/// Stamps every synced key whose value differs between [before] and [after]
+/// (both `Settings.toJson()`) with [now]; returns the new stamps JSON.
+// shortcut: two full toJson() per settings write, which grows with the
+// per-title lists; give settings per-key storage if writes show in profiles.
+String? stampChangedSettings(
+  Map<String, dynamic> before,
+  Map<String, dynamic> after,
+  String? stampsJson,
+  int now,
+) {
+  const eq = DeepCollectionEquality();
+  final stamps = decodeSettingStamps(stampsJson);
+  var changed = false;
+  for (final key in {...before.keys, ...after.keys}) {
+    if (deviceLocalSettingsKeys.contains(key)) continue;
+    if (!eq.equals(before[key], after[key])) {
+      stamps[key] = now;
+      changed = true;
+    }
+  }
+  return changed ? jsonEncode(stamps) : stampsJson;
+}
