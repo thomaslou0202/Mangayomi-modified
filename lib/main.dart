@@ -312,6 +312,8 @@ class _MyAppState extends ConsumerState<MyApp>
     customDns = ref.read(customDnsStateProvider);
     _initDeepLinks();
     _setupMpvConfig();
+    _router = ref.read(routerProvider)
+      ..routerDelegate.addListener(_onRouteChanged);
 
     // Tracker refresh and the local-library filesystem scan compete with the
     // first paint for network/CPU; run them shortly after the UI is up.
@@ -346,6 +348,22 @@ class _MyAppState extends ConsumerState<MyApp>
             .clearCache(showToast: false);
       }
     });
+  }
+
+  late final GoRouter _router;
+  bool _inReader = false;
+
+  // Closing a reader in a window that stays open fires no lifecycle change,
+  // so its progress waited for the next auto sync before other devices saw it.
+  void _onRouteChanged() {
+    final path = _router.routerDelegate.currentConfiguration.uri.path;
+    final inReader = const {
+      '/mangaReaderView',
+      '/novelReaderView',
+      '/animePlayerView',
+    }.contains(path);
+    if (_inReader && !inReader) unawaited(handoffSync(ref, leaving: true));
+    _inReader = inReader;
   }
 
   /// When the app last left the screen, for the lock delay.
@@ -547,6 +565,7 @@ class _MyAppState extends ConsumerState<MyApp>
     DownloadWork.instance.dispose();
     FlutterForegroundTask.removeTaskDataCallback(BackgroundWork.handleAction);
     WidgetsBinding.instance.removeObserver(this);
+    _router.routerDelegate.removeListener(_onRouteChanged);
     if (!isMobile) {
       windowManager.removeListener(this);
       WindowGeometry.save();
