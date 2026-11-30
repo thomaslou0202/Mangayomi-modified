@@ -53,8 +53,9 @@ import 'package:mangayomi/modules/reader_common/mixins/reader_auto_scroll.dart';
 class NovelReaderView extends ConsumerStatefulWidget {
   final int chapterId;
 
-  /// Runs once the chapter is open. The router passes the download-ahead
-  /// here, since this module may not import the download code.
+  /// Runs as each chapter opens, continuous scrolling included. The router
+  /// passes the download-ahead here, since this module may not import the
+  /// download code.
   final void Function(WidgetRef ref, Chapter chapter)? onOpen;
   const NovelReaderView({super.key, required this.chapterId, this.onOpen});
 
@@ -64,14 +65,6 @@ class NovelReaderView extends ConsumerStatefulWidget {
 
 class _NovelReaderViewState extends ConsumerState<NovelReaderView> {
   late final Chapter chapter = chapterRepository.getById(widget.chapterId);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onOpen?.call(ref, chapter);
-    });
-  }
 
   @override
   void didChangeDependencies() {
@@ -95,15 +88,25 @@ class _NovelReaderViewState extends ConsumerState<NovelReaderView> {
   Widget build(BuildContext context) {
     final result = ref.watch(getHtmlContentProvider(chapter: chapter));
 
-    return NovelWebView(chapter: chapter, result: result);
+    return NovelWebView(
+      chapter: chapter,
+      result: result,
+      onOpen: widget.onOpen,
+    );
   }
 }
 
 class NovelWebView extends ConsumerStatefulWidget {
-  const NovelWebView({super.key, required this.chapter, required this.result});
+  const NovelWebView({
+    super.key,
+    required this.chapter,
+    required this.result,
+    this.onOpen,
+  });
 
   final Chapter chapter;
   final AsyncValue<(String, EpubNovel?)> result;
+  final void Function(WidgetRef ref, Chapter chapter)? onOpen;
 
   @override
   ConsumerState createState() {
@@ -276,6 +279,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
           ref.read(readerScreenBrightnessStateProvider),
         );
       }
+      if (mounted) widget.onOpen?.call(ref, chapter);
       scrollController.addListener(onScroll);
       final initFontSize = ref.read(novelFontSizeStateProvider);
       setState(() {
@@ -384,6 +388,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         currentHtmlContent = content.html;
       });
       _queueHistory(readerController, 0);
+      widget.onOpen?.call(ref, chapter);
       discordRpc?.showChapterDetails(ref, chapter);
     }
     offset = position.offset;

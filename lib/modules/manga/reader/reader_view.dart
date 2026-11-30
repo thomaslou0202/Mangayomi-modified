@@ -1272,6 +1272,7 @@ class _MangaChapterPageGalleryState
 
       _isBookmarked = _readerController.getChapterBookmarked();
     });
+    downloadAhead(ref, newChapter);
 
     // dispose() only closes the last controller, so this releases every chapter crossed during continuous scrolling.
     previousController.keepAliveLink?.close();
