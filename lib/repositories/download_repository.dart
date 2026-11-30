@@ -21,6 +21,11 @@ class DownloadRepository {
 
   Download? getById(int id) => isar.downloads.getSync(id);
 
+  Stream<void> watchAnyChange() => isar.downloads.watchLazy();
+
+  Future<List<int>> getDownloadedIds() =>
+      isar.downloads.filter().isDownloadEqualTo(true).idProperty().findAll();
+
   Stream<List<Download>> watchByChapterId(int? chapterId) =>
       isar.downloads.filter().idEqualTo(chapterId).watchCoalesced();
 

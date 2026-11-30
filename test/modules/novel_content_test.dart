@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/parser.dart';
-import 'package:mangayomi/modules/novel/utils/novel_content.dart';
+import 'package:mangayomi/services/novel_content.dart';
 
 void main() {
   test(

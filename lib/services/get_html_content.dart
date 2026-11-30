@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
+
 import 'dart:io';
 
 import 'package:mangayomi/src/rust/api/epub.dart';
@@ -9,7 +10,7 @@ import 'package:mangayomi/services/local_folders.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/utils.dart';
-import 'package:mangayomi/modules/novel/utils/novel_content.dart';
+import 'package:mangayomi/services/novel_content.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 part 'get_html_content.g.dart';

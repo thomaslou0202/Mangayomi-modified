@@ -43,7 +43,7 @@ List<String> _findImportViolations(
       final uri = _packageUri(file, match.group(1)!);
       for (final prefix in forbiddenPrefixes) {
         if (uri.startsWith(prefix)) {
-          violations.add('${p.normalize(file.path)} -> $uri');
+          violations.add('${p.split(file.path).join('/')} -> $uri');
         }
       }
     }
@@ -242,7 +242,12 @@ void main() {
         ]),
         ..._findImportViolations('lib/services', const [
           'package:mangayomi/repositories/db.dart',
-        ]).where((v) => !v.startsWith('lib/services/isolate_service.dart ->')),
+        ]).where(
+          (v) =>
+              !v.startsWith('lib/services/isolate_service.dart ->') &&
+              // Opens the database in its own isolate: bootstrap too.
+              !v.startsWith('lib/services/database_worker.dart ->'),
+        ),
       ];
       expect(
         violations,

@@ -3,7 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter/services.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart' as app;
+import 'package:mangayomi/repositories/db.dart' as app;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';

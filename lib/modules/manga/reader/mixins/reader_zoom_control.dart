@@ -27,6 +27,18 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
   int pageViewToActualIndexForZoom(int pageViewIndex);
   void handlePageNavigationFromZoom({required bool forward});
 
+  /// Un-zooms the page (and spread) being left, so it is not still zoomed in
+  /// when swiped back to.
+  void resetZoomOnLeave(int actualIndex, int pageViewIndex) {
+    if (!isCurrentPageZoomed) return;
+    pageControllers[actualIndex]?.resetScaleAndCenter();
+    if (!isDoublePageActiveForZoom) return;
+    final spread = doublePageControllers[pageViewIndex];
+    if (spread == null) return;
+    spread.scale = 1.0;
+    spread.position = Offset.zero;
+  }
+
   void disposeZoomControl() {
     panAnimator.dispose();
     for (final controller in pageControllers.values) {

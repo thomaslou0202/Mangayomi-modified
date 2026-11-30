@@ -107,6 +107,8 @@ class ChapterRepository {
   List<Chapter> getAllByMangaIdIndex(int? mangaId) =>
       isar.chapters.where().mangaIdEqualToAnyIsRead(mangaId).findAllSync();
 
+  Stream<void> watchAnyChange() => isar.chapters.watchLazy();
+
   Stream<List<Chapter>> watchByMangaId(int mangaId) => isar.chapters
       .where()
       .mangaIdEqualToAnyIsRead(mangaId)

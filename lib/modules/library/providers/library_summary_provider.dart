@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
-import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/database_worker.dart';
 import 'package:mangayomi/services/library_chapter_summary.dart';
 
@@ -53,11 +51,7 @@ final librarySummaryProvider = StreamProvider<Map<int, LibraryChapterSummary>>((
   List<int>? finishedDownloads;
   Timer? downloadsDebounce;
   Future<void> checkDownloads() async {
-    final ids = await isar.downloads
-        .filter()
-        .isDownloadEqualTo(true)
-        .idProperty()
-        .findAll();
+    final ids = await downloadRepository.getDownloadedIds();
     if (disposed) return;
     ids.sort();
     if (finishedDownloads != null && listEquals(ids, finishedDownloads)) {
@@ -67,8 +61,8 @@ final librarySummaryProvider = StreamProvider<Map<int, LibraryChapterSummary>>((
     changed();
   }
 
-  final chapters = isar.chapters.watchLazy().listen((_) => changed());
-  final downloads = isar.downloads.watchLazy().listen((_) {
+  final chapters = chapterRepository.watchAnyChange().listen((_) => changed());
+  final downloads = downloadRepository.watchAnyChange().listen((_) {
     downloadsDebounce?.cancel();
     downloadsDebounce = Timer(const Duration(milliseconds: 250), () {
       unawaited(checkDownloads().catchError((Object _) => changed()));

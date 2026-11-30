@@ -1012,7 +1012,7 @@ class _MangaChapterPageGalleryState
                     autoScroll: _autoScroll,
                     autoScrollPage: _autoScrollPage,
                     pageOffset: _pageOffset,
-                    onAutoPageScroll: _autoPagescroll,
+                    onAutoPageScroll: onAutoScrollChanged,
                     seriesName: _readerController.getManga().name ?? '',
                     onReaderModeChanged: (mode, widgetRef) {
                       widgetRef.read(_currentReaderMode.notifier).state = mode;
@@ -1207,7 +1207,7 @@ class _MangaChapterPageGalleryState
     if (!readerMode.isVerticalContinuous) {
       _autoScroll.value = false;
     }
-    _autoPagescroll();
+    onAutoScrollChanged();
     if (_readerController.getPageLength(_chapterUrlModel.pageUrls) == 1 &&
         (readerMode.isHorizontalPaged || readerMode == ReaderMode.vertical)) {
       _onPageChanged(0);
@@ -1220,16 +1220,7 @@ class _MangaChapterPageGalleryState
     final int prevActualIndex = pageViewToActualIndex(_currentIndex!);
 
     _updateChapterIfNeeded(actualIndex);
-    if (isCurrentPageZoomed) {
-      pageControllers[prevActualIndex]?.resetScaleAndCenter();
-      if (isDoublePageActive) {
-        final previousController = doublePageControllers[_currentIndex!];
-        if (previousController != null) {
-          previousController.scale = 1.0;
-          previousController.position = Offset.zero;
-        }
-      }
-    }
+    resetZoomOnLeave(prevActualIndex, _currentIndex!);
 
     final bool pageChanged = _currentIndex != index;
     _currentIndex = index;
@@ -1253,9 +1244,7 @@ class _MangaChapterPageGalleryState
   /// belonging to a different chapter.
   void _updateChapterIfNeeded(int actualIndex) {
     final newChapter = pages[actualIndex].chapter!;
-    if (_readerController.chapter.id == newChapter.id) return;
-
-    if (!mounted) return;
+    if (!mounted || _readerController.chapter.id == newChapter.id) return;
 
     final previousController = _readerController;
 
@@ -1303,12 +1292,8 @@ class _MangaChapterPageGalleryState
       pageOffset: _pageOffset,
       onSave: (enabled, offset) =>
           _readerController.setAutoScroll(enabled, offset),
-      onAutoPageScroll: _autoPagescroll,
+      onAutoPageScroll: onAutoScrollChanged,
     );
-  }
-
-  void _autoPagescroll() {
-    onAutoScrollChanged();
   }
 
   void _setReaderMode(
@@ -1324,7 +1309,7 @@ class _MangaChapterPageGalleryState
     if (!value.isVerticalContinuous) {
       _autoScroll.value = false;
     } else if (_autoScrollPage.value) {
-      _autoPagescroll();
+      onAutoScrollChanged();
       _autoScroll.value = true;
     }
 
