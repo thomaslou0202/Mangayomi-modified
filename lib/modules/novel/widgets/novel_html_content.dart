@@ -390,11 +390,16 @@ class _NovelTextState extends State<_NovelText> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      piece.span.ruby!,
-                      style: widget.style.copyWith(
-                        fontSize: rubySize,
-                        height: 1,
+                    // The column's baseline is its first child's: the
+                    // reading's, which dropped the annotated text below the
+                    // rest of the line.
+                    IgnoreBaseline(
+                      child: Text(
+                        piece.span.ruby!,
+                        style: widget.style.copyWith(
+                          fontSize: rubySize,
+                          height: 1,
+                        ),
                       ),
                     ),
                     Text(

@@ -129,4 +129,24 @@ void main() {
     expect(spoken, ['bold']);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('ruby text sits on the line, its reading above', (tester) async {
+    await tester.pumpWidget(_reader('<p>注音<ruby>漢字<rt>かんじ</rt></ruby>測試</p>'));
+    double baselineOf(Finder finder) {
+      final paragraph = tester.renderObject<RenderBox>(finder);
+      return tester.getTopLeft(finder).dy +
+          paragraph.getDryBaseline(
+            paragraph.constraints,
+            TextBaseline.alphabetic,
+          )!;
+    }
+
+    final line = find.byType(RichText).first;
+    expect(baselineOf(find.text('漢字')), closeTo(baselineOf(line), 1));
+    expect(
+      tester.getBottomLeft(find.text('かんじ')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('漢字')).dy + 0.5),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
