@@ -115,3 +115,7 @@ flutter run
 ## Disclaimer
 
 Mangayomi is not hosting any kind of content and the developer(s) of this application does not have any affiliation with the content providers that are freely available in the internet.
+
+## 自動開發
+
+本專案有每日自動開發排程，會從帶 `auto` 標籤的 issue 挑一個實作並開 PR。PR 需要人工審核後才會合併。
