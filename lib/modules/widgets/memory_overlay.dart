@@ -104,6 +104,10 @@ class MemoryOverlay extends StatelessWidget {
           style: style,
         ),
         Text(
+          context.l10n.memory_native_resources(latest.nativeResources),
+          style: style,
+        ),
+        Text(
           'full  ${(pressure * 100).toStringAsFixed(0)}% of '
           '${stats.samples} samples',
           style: style.copyWith(color: pressureColour),

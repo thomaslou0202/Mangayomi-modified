@@ -8631,6 +8631,12 @@ abstract class AppLocalizations {
   /// **'Full for {percentage}% of {samples} samples'**
   String memory_cache_pressure(String percentage, int samples);
 
+  /// No description provided for @memory_native_resources.
+  ///
+  /// In en, this message translates to:
+  /// **'Native resources {count}'**
+  String memory_native_resources(int count);
+
   /// No description provided for @memory_reset_hint.
   ///
   /// In en, this message translates to:

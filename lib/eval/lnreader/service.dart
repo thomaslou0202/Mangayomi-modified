@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
+import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/eval/lnreader/http.dart';
 import 'package:mangayomi/eval/lnreader/m_plugin.dart';
 import 'package:mangayomi/eval/model/filter.dart';
@@ -20,26 +21,10 @@ import 'js_htmlparser.dart';
 import 'js_libs.dart';
 import 'js_polyfills.dart';
 
-JavascriptRuntime getJavascriptRuntime({
-  Map<String, dynamic>? extraArgs = const {},
-}) {
-  JavascriptRuntime runtime;
-  runtime = QuickJsRuntime2(stackSize: 1024 * 1024 * 4);
-  runtime.enableHandlePromises();
-  return runtime;
-}
-
-/// Frees a runtime from [getJavascriptRuntime]: the QuickJS engine (native
-/// memory, several MB with a source loaded) and the message handlers the
-/// runtime registers in a static map, which hold on to the service and its
-/// source code. Services used to drop the runtime without this, and the
-/// worker makes a service per request, so the engines piled up.
-void disposeJsRuntime(JavascriptRuntime runtime) {
-  JavascriptRuntime.channelFunctionsRegistered.remove(
-    runtime.getEngineInstanceId(),
-  );
-  runtime.dispose();
-}
+// Kept importable from here: tests and older call sites reach the runtime
+// helpers through this file, which is where they used to live.
+export 'package:mangayomi/eval/js_runtime.dart'
+    show getJavascriptRuntime, disposeJsRuntime;
 
 class LNReaderExtensionService implements ExtensionService {
   late JavascriptRuntime runtime;

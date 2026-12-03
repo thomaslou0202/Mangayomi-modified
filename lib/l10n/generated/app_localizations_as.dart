@@ -4855,6 +4855,11 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String memory_native_resources(int count) {
+    return 'Native resources $count';
+  }
+
+  @override
   String get memory_reset_hint => 'Toggle off and on in settings to reset';
 
   @override

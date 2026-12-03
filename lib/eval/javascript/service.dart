@@ -1,7 +1,7 @@
 import 'dart:collection';
 import 'dart:convert';
 
-import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
 import 'package:mangayomi/eval/javascript/dom_selector.dart';
 import 'package:mangayomi/eval/javascript/js_errors.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
@@ -9,7 +9,7 @@ import 'package:mangayomi/eval/javascript/extractors.dart';
 import 'package:mangayomi/eval/javascript/http.dart';
 import 'package:mangayomi/eval/javascript/preferences.dart';
 import 'package:mangayomi/eval/javascript/utils.dart';
-import 'package:mangayomi/eval/lnreader/service.dart' show disposeJsRuntime;
+import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
