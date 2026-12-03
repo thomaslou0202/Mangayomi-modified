@@ -14,6 +14,23 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 class SourceRepository {
   Source? getById(int id) => isar.sources.getSync(id);
 
+  // Sources of one name and language, without reading every source (and its
+  // code) as getAllOrInstalled does.
+  List<Source> findAllByNameAndLang(
+    String name,
+    String lang, {
+    bool installedOnly = false,
+  }) {
+    var query = isar.sources
+        .filter()
+        .langEqualTo(lang)
+        .nameEqualTo(name, caseSensitive: false);
+    if (installedOnly) {
+      query = query.isActiveEqualTo(true).isAddedEqualTo(true);
+    }
+    return query.findAllSync();
+  }
+
   List<Source> getAll() => isar.sources.filter().idIsNotNull().findAllSync();
 
   Future<Source?> findByIdAsync(int id) => isar.sources.get(id);
