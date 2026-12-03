@@ -13,7 +13,6 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/update.dart';
-import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
@@ -218,7 +217,7 @@ class ChangedRows {
     });
   }
 
-  Future<void> clearUploaded(Synching notifier) async {
+  Future<void> clearUploaded() async {
     await changedPartRepository.clearAcknowledged(_deletionsToClear);
   }
 }
