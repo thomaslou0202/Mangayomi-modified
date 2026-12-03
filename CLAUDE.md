@@ -6,8 +6,9 @@ Mangayomi 客製版（`thomaslou0202/Mangayomi-modified`）：以上游 `kodjode
 
 ## 語言
 
-- 回覆使用者、commit 訊息（標題與內文）都用繁體中文；程式識別字、路徑照原樣。
+- 回覆使用者、中途思考過程、commit 訊息（標題與內文）都用繁體中文；程式識別字、路徑照原樣。
 - 每次回答開頭用'早安'開始
+- 如果沒開/caveman和/ponytail 自行打開
 - 程式碼註解維持英文，風格是說明「為什麼」，常連帶說明舊寫法出過什麼問題。
 
 ## 常用指令
@@ -55,3 +56,17 @@ flutter build windows --release --build-name=<版號> --build-number=<組建編�
 - **原生程式**：`rust/`（flutter_rust_bridge，產生到 `lib/src/rust/`：EPUB、RAR、Aidoku Wasm、rhttp）、`go/`（種子／串流伺服器，經 `lib/ffi/torrent_server_ffi.dart`）、`lib/ffi/image_decoder.cpp`。
 - **UI**：顏色、字型、間距、圓角、動畫一律讀 Shiori tokens（`context.shiori`），有 Shiori 元件就不用原生 Material 元件；必要的字面值加 `// shiori: <原因>`。圖示用 Material Symbols Rounded，圖示按鈕要有 tooltip。`test/core/design/design_literals_test.dart` 會檢查。
 - **多語系**：`lib/l10n/app_*.arb`，範本是 `app_en.arb`，繁體中文是 `app_zh_TW.arb`；新增字串要補齊繁體中文。
+
+## 自動開發排程（Claude 桌面 App 的排程任務）
+
+- 自動開發跑在 **indy（區網 Linux 伺服器）的 Docker 容器**裡，不在這台電腦上：indy 的 cron 每天 09:00 執行 `~/mangayomi-autodev/run.sh`，每次開一個用完即丟的容器（映像 `mangayomi-autodev`，Ubuntu 24.04，內建 Flutter 3.47.9、Claude Code、gh，限制 5GB 記憶體；`libisar.so` 預先放在 `/usr/local/lib`，因為 Isar 需要 glibc 2.38，而且平行測試同時下載它會 SIGBUS），在容器自己的 clone `/work/app-source` 工作，與這個資料夾無關。每次只處理一個 issue，開 PR、不合併，結果用 Discord webhook 回報到「mangayomi 開發」thread。這台電腦關機也照跑。
+- Windows 桌面 App 裡還留著一個已**停用**的排程任務「mangayomi 自動開發」（備援，不要重新啟用，否則兩邊會重複處理）。
+- 流程：從本倉庫挑帶 `auto` 標籤的 open issue（排除 `manual`、`blocked`、`needs-info`、`in-progress`，已有 `auto/issue-<N>` 分支或 PR 的也排除；`P1`→`P2`→`P3`→無標，同級取最舊）。已有 2 個以上 `auto/` 開頭的 open PR 就不開新工作。
+- 標籤：`auto` 排程會做；`manual`、`blocked` 排程跳過；`needs-info` 是排程做不下去時自己貼，並在 issue 留言問問題，回答後拿掉標籤才會重新被挑；`in-progress` 是處理中。
+- 排程在容器內的 worktree（分支 `auto/issue-<N>`，從 `origin/main` 開）工作。它只看得到 GitHub 上的內容：`origin/main` 不含本機未推送的修改，手動開發和自動 PR 改到同一處可能衝突。手動開發也不要用 `auto/` 開頭的分支名。
+- 排程的邊界：不建置安裝檔、不發行、不改版號與 `app-release.json`、不碰 `D:\Mangayomi\Windows`、`Android`、`signing`、不連書庫、不推 `main`、不合併。發行與本機安裝仍由人工依上面的流程做。
+- 排程的驗證只跑 `dart analyze`、架構測試與相關測試，並和乾淨的 `origin/main` 比對既有失敗；測試沒過會開成 draft PR。
+- indy 上 `~/mangayomi-autodev/` 的內容：`prompt.md`（完整 prompt，要改任務行為就改這個）、`run.sh`、`Dockerfile`、`logs/`（每次執行的紀錄）、`pub-cache/`（Flutter 依賴快取）、`secrets/`（GitHub fine-grained token、Claude OAuth token、Discord webhook，權限 600，不要印出或 commit）。GitHub token 只授權本倉庫，到期（建議 90 天）要重做並更新 `secrets/env`。
+- `pubspec.yaml` 的 `m_extension_server` 依賴（`kodjodevf/m_extension_server`）在 GitHub 上已不存在，容器靠 indy 上複製過去的 pub 快取才能 `pub get --enforce-lockfile`。這份快取不能刪；改了依賴版本（`pubspec.lock` 的 git 項目）時，要把這台電腦 `%LOCALAPPDATA%\Pub\Cache\git` 重新複製到 indy 的 `~/mangayomi-autodev/pub-cache/git`。長期要換掉或自行 fork 這個依賴。
+- 容器只做 `dart analyze` 與測試，無法建置 Windows／Android；發行與本機安裝仍由人工做。
+- 手動要做 issue 時：先看 issue 有沒有 `in-progress` 或 `auto/issue-<N>` 分支，避免和排程做重複的事；要自己做的 issue 貼 `manual`。
