@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
@@ -18,7 +19,17 @@ void main() {
   });
 
   group('the floating bar gate', () {
-    tearDown(() => debugIsTvOverride = null);
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.android);
+    tearDown(() {
+      debugIsTvOverride = null;
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    test('Windows stays on the material bar and the rail', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      debugIsTvOverride = false;
+      expect(supportsFloatingNav, isFalse);
+    });
 
     test('a TV never takes the floating bar', () {
       debugIsTvOverride = true;
@@ -39,7 +50,7 @@ void main() {
       expect(
         offTv,
         isTrue,
-        reason: 'the test host is one of the gated platforms',
+        reason: 'Android is one of the gated platforms',
       );
     });
 

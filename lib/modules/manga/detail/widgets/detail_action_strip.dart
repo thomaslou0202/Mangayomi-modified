@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiori/shiori.dart';
 
 class DetailAction {
   const DetailAction({
@@ -35,7 +36,7 @@ class DetailActionStrip extends StatelessWidget {
           return Container(
             decoration: BoxDecoration(
               border: Border.all(color: outline),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ShioriShape.card),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -96,11 +97,7 @@ class DetailActionStrip extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: color,
-                ),
+                style: context.shiori.text.meta.copyWith(color: color),
               ),
             ],
           ),

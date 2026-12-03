@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/widgets/memory_overlay.dart';
 import 'package:mangayomi/utils/memory_probe.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -10,6 +11,8 @@ void main() {
   Future<void> pump(WidgetTester tester, MemoryProbe probe) =>
       tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Stack(
             children: [MemoryOverlay(probe: probe, onClose: () {})],
           ),
@@ -33,8 +36,8 @@ void main() {
     await pump(tester, probe);
 
     expect(find.textContaining('RSS'), findsOneWidget);
-    expect(find.textContaining('cache'), findsOneWidget);
-    expect(find.textContaining('items'), findsOneWidget);
+    expect(find.textContaining('Cache'), findsOneWidget);
+    expect(find.textContaining('Items'), findsOneWidget);
     expect(find.textContaining('% of'), findsOneWidget);
   });
 
@@ -83,7 +86,7 @@ void main() {
 
     expect(find.text('Reset'), findsNothing);
     expect(find.text('Hide'), findsNothing);
-    expect(find.textContaining('toggle it off and on'), findsOneWidget);
+    expect(find.textContaining('Toggle off and on'), findsOneWidget);
   });
 
   testWidgets('and still offers them where there is a pointer', (tester) async {
@@ -109,6 +112,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Stack(children: [MemoryOverlay(probe: probe)]),
       ),
     );

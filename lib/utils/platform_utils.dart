@@ -26,8 +26,11 @@ final bool isApple = Platform.isMacOS || Platform.isIOS;
 /// [initIsTv]. A top-level final is initialised on first read and cached for
 /// the rest of the process, so on a TV it would latch whatever detection had
 /// answered by then, which early in startup is "not a TV".
+///
+/// Reads [defaultTargetPlatform] rather than `Platform` so tests on a Windows
+/// host can still exercise the gate.
 bool get supportsFloatingNav =>
-    (isApple || Platform.isAndroid || Platform.isLinux) && !isTv;
+    defaultTargetPlatform != TargetPlatform.windows && !isTv;
 
 /// Resolves the opt-in preference against platform and input support.
 bool shouldUseFloatingNav({required bool enabled}) =>

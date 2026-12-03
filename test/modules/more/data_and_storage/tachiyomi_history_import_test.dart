@@ -38,6 +38,7 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/tachiyomi_rest
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/database_worker.dart';
 
 /// The real one subscribes to the app's router, which these tests don't
 /// build; restore only asks it to refresh.
@@ -149,6 +150,9 @@ void main() {
   });
 
   tearDown(() async {
+    // The worker opens its own handle on this directory; Windows can't
+    // delete the directory while it is held.
+    await DatabaseWorker.instance.close();
     await isar.close(deleteFromDisk: true);
     if (directory.existsSync()) directory.deleteSync(recursive: true);
   });

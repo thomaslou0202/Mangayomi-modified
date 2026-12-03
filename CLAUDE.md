@@ -27,7 +27,7 @@ flutter build windows --release --build-name=<版號> --build-number=<組建編�
 ```
 
 - `*.g.dart`、`lib/l10n/generated/`、`lib/src/rust/frb_generated*.dart` 都有提交進 Git，改了來源就要重新產生並一起提交。
-- 全套 `flutter test` 本來就有一批既有失敗（architecture、design literals、memory overlay、nav rail、Tachiyomi 動畫匯入）。判斷有沒有造成回歸時，要和修改前的結果比對，不要只看有沒有失敗。CI 只跑 `.github/workflows/app-release.yml` 裡列出的回歸測試。
+- 全套 `flutter test` 應全部通過（`packages/shiori` 另外跑）；CI（`.github/workflows/app-release.yml` 的 Windows job）發行前以 `--concurrency=1` 跑全套與 Shiori，有失敗就不會發行。本機平行跑時，用真實 loopback HTTP 的 `chapter_download_completion_test` 可能因負載逾時，單獨重跑即可判斷。
 - 用到真實資料庫的測試會呼叫 `Isar.initializeIsarCore(download: true)`，開新的 Isar 實例並指定給 `app.isar`，`tearDown` 先 `await dbWriteQueue.whenIdle()` 再關閉。
 - `packages/shiori` 單獨分析與測試（`cd packages/shiori && flutter test`），根目錄的分析會略過它、`widgetbook/` 和 `lib/services/http/rhttp/`（內嵌的 rhttp）。
 
