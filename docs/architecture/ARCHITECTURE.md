@@ -111,6 +111,7 @@ If a class, enum, model, or provider is needed by `lib/services/` or `lib/reposi
 - **Target size:** Widget files should stay under **350 lines**; Screen/View files under **500 lines**.
 - **Absolute ceiling:** No file in `lib/modules/` may exceed **1,400 lines** (enforced by automated CI tests).
 - **No direct Isar queries in `build()`:** Widgets must never call `isar.<collection>.filter()...` directly inside `build()`. All database reads go through a Repository and are exposed via Riverpod.
+- **No synchronous database calls in the UI or provider layers:** `lib/modules/` and `lib/providers/` must not call Isar's synchronous API (`findAllSync`, `findFirstSync`, `getSync`, `getAllSync`, `countSync`, `putSync`, `putAllSync`, `deleteSync`, `deleteAllSync`, `clearSync`, `writeTxnSync`, `IsarLink(s).loadSync()`/`saveSync()`, ...), nor the repositories' `*Sync` wrappers around it. They block the UI thread for the whole transaction; use the async repository API (writes go through `dbWriteQueue.run(...)`). Files that still do are listed with their call counts in `_syncDbCallAllowlist` in the architecture test, to be cleared by #12; that list may only shrink.
 - **Decompose Interactive Views:** Complex interactive screens (Manga Reader, Anime Player, Novel Reader) must separate:
   1. **Viewport rendering** (pure widget tree)
   2. **Overlay & HUD bars** (top/bottom bars, sliders, settings sheets)
@@ -143,3 +144,4 @@ This test suite statically inspects all `.dart` files under `lib/` and fails imm
 6. Sibling media modules (`manga`, `anime`, `novel`) import each other directly.
 7. Direct Isar database access (`db.dart`) is imported outside `lib/repositories/` and bootstrap.
 8. Any module file in `lib/modules/` exceeds the 1,400-line ceiling.
+9. Any file in `lib/modules/` or `lib/providers/` makes a synchronous database call (Isar `*Sync` API, `IsarLink.loadSync()`/`saveSync()`, or a repository `*Sync` wrapper) beyond the per-file counts in `_syncDbCallAllowlist`, or makes fewer than its count (so the allowlist is lowered as #12 removes them).
