@@ -98,12 +98,16 @@ const _historyWindow = 200;
 /// bar, every time the library rebuilt. Now the recent rows are read
 /// asynchronously and progress comes from the library summary, which the
 /// library already keeps in the background.
-final continueEntriesProvider = FutureProvider.autoDispose
+/// The shelf's titles and chapters, from reading history alone.
+///
+/// Kept apart from progress: the library summary changes with every chapter
+/// written (a refresh, a sync), and re-reading 200 chapters and their titles
+/// each time was a large part of what stalled the library while it updated.
+final _continueBaseProvider = FutureProvider.autoDispose
     .family<List<ContinueEntry>, ItemType>((ref, itemType) async {
       final rows = await ref.watch(
         getAllHistoryStreamProvider(itemType: itemType).future,
       );
-      final summaries = ref.watch(librarySummaryProvider).asData?.value;
       int when(History h) => int.tryParse(h.date ?? '') ?? 0;
       final recent = ([...rows]..sort((a, b) => when(b).compareTo(when(a))))
           .take(_historyWindow)
@@ -130,12 +134,33 @@ final continueEntriesProvider = FutureProvider.autoDispose
         recent,
         chapterById: chapterById,
         mangaById: mangaById,
-        progressOf: (manga) {
-          final summary = summaryFor(summaries, manga.id);
-          if (summary.total == 0) return 0;
-          return (summary.total - summary.unread) / summary.total;
-        },
+        progressOf: (_) => 0,
       );
+    });
+
+/// The shelf's entries for one media, worked out off the build.
+///
+/// The recent rows are read asynchronously and progress comes from the
+/// library summary, which the library already keeps in the background.
+final continueEntriesProvider = Provider.autoDispose
+    .family<AsyncValue<List<ContinueEntry>>, ItemType>((ref, itemType) {
+      final summaries = ref.watch(librarySummaryProvider).asData?.value;
+      return ref
+          .watch(_continueBaseProvider(itemType))
+          .whenData(
+            (entries) => [
+              for (final e in entries)
+                ContinueEntry(
+                  manga: e.manga,
+                  chapter: e.chapter,
+                  progress: () {
+                    final summary = summaryFor(summaries, e.manga.id);
+                    if (summary.total == 0) return 0.0;
+                    return (summary.total - summary.unread) / summary.total;
+                  }(),
+                ),
+            ],
+          );
     });
 
 /// "Continue" at the top of a library: the series in progress for this
