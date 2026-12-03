@@ -61,9 +61,4 @@ class SyncApiClient {
     final responseBody = response.body;
     return Isolate.run(() => jsonDecode(responseBody) as Map<String, dynamic>);
   }
-
-  Map<String, String?>? decodeCursors(Object? raw) {
-    if (raw is! Map) return null;
-    return raw.map((key, value) => MapEntry(key as String, value as String?));
-  }
 }

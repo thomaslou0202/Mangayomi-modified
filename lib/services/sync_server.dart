@@ -33,7 +33,7 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/sync/sync_api_client.dart';
 import 'package:mangayomi/services/sync/sync_change_collector.dart';
-import 'package:mangayomi/services/sync/sync_checkpoint.dart';
+import 'package:mangayomi/services/sync/sync_loop.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -288,61 +288,30 @@ class SyncServer extends _$SyncServer {
 
   /// Sends [changed] in chunks while paging through what the server has
   /// since [since], then saves the new `since`. With no [changed], it only
-  /// pulls.
+  /// pulls. The loop itself lives in runSyncLoop so tests drive the same code.
   Future<bool> _syncLoop(
     Synching notifier, {
     required int since,
     ChangedRows? changed,
-  }) async {
-    final syncStartedAt = DateTime.now().millisecondsSinceEpoch;
-    final chunks = changed?.chunked(_maxRowsPerEntity) ?? const [];
+  }) {
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
-    progress.addTotal(chunks.length);
-
-    Map<String, String?>? cursors;
-    String? sessionToken;
-    var chunkIndex = 0;
-
-    while (true) {
-      if (!_canContinue()) return false;
-      final hasChunk = chunkIndex < chunks.length;
-      final body = <String, dynamic>{
-        'since': since,
-        'sessionToken': ?sessionToken,
-        'cursors': ?cursors,
-        if (hasChunk) ...chunks[chunkIndex],
-      };
-      if (hasChunk) chunkIndex += 1;
-
-      final response = await _postSync(body);
-      if (response == null || !_canContinue()) return false;
-      if (hasChunk) progress.addDone(1);
-      _trackDownloadProgress(progress, response);
-
-      await _applyPulledEntities(response);
-      sessionToken = response['sessionToken'] as String?;
-      cursors = _apiClient.decodeCursors(response['cursors']);
-      final hasMore = response['hasMore'] == true;
-
-      if (chunkIndex >= chunks.length && !hasMore) {
-        final syncedAt = response['syncedAt'] as int?;
-        if (syncedAt != null) {
-          // Edits made while uploading must still be eligible next time.
-          notifier.setSince(
-            nextSyncCheckpoint(
-              serverTime: syncedAt,
-              snapshotTime: changed?.collectedAt ?? syncStartedAt,
-              previousCheckpoint:
-                  ref.read(synchingProvider(syncId: syncId)).since ?? 0,
-              uploadedChanges: changed != null,
-            ),
-          );
-          notifier.setLastSync(DateTime.now().millisecondsSinceEpoch);
-          await changed?.clearUploaded(notifier);
-        }
-        return true;
-      }
-    }
+    return runSyncLoop(
+      since: since,
+      changed: changed,
+      maxRowsPerEntity: _maxRowsPerEntity,
+      post: _postSync,
+      apply: _applyPulledEntities,
+      canContinue: _canContinue,
+      currentCheckpoint: () =>
+          ref.read(synchingProvider(syncId: syncId)).since ?? 0,
+      saveCheckpoint: (since, lastSync) {
+        notifier.setSince(since);
+        notifier.setLastSync(lastSync);
+      },
+      onChunksPlanned: progress.addTotal,
+      onChunkSent: () => progress.addDone(1),
+      onResponse: (response) => _trackDownloadProgress(progress, response),
+    );
   }
 
   bool _canContinue() =>
