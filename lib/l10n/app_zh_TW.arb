@@ -1640,6 +1640,14 @@
       }
     }
   },
+  "memory_native_resources": "原生資源 {count}",
+  "@memory_native_resources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "memory_reset_hint": "在設定中關閉後重新開啟，即可重設",
   "hide_action": "隱藏",
   "open_source_licenses": "開源許可證",

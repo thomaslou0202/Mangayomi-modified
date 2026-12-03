@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:mangayomi/services/reader/decoded_image_budget.dart';
+import 'package:mangayomi/utils/native_resources.dart';
 
 /// One reading of what the app is holding.
 @immutable
@@ -18,6 +19,7 @@ class MemorySample {
     this.decodedBytes = 0,
     this.decodedCount = 0,
     this.decodedMaxBytes = 0,
+    this.nativeResources = 0,
   });
 
   /// Resident set size: what the operating system says the process is using.
@@ -42,6 +44,12 @@ class MemorySample {
   final int decodedBytes;
   final int decodedCount;
   final int decodedMaxBytes;
+
+  /// Native resources still alive (QuickJS engines and the like), across the
+  /// root isolate and what the extension workers last reported. Their memory
+  /// is invisible to every other figure here except RSS, and a number that
+  /// keeps rising while idle is an extension service that skipped dispose().
+  final int nativeResources;
 
   /// How full the byte budget is, 0 to 1.
   double get cacheFullness =>
@@ -68,6 +76,7 @@ class MemorySample {
       decodedBytes: DecodedImageBudget.instance.totalBytes,
       decodedCount: DecodedImageBudget.instance.count,
       decodedMaxBytes: DecodedImageBudget.instance.maxBytes,
+      nativeResources: NativeResources.liveTotal,
     );
   }
 

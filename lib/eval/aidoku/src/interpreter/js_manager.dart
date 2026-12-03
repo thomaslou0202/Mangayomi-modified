@@ -4,7 +4,8 @@ import 'dart:io';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     as flutter_inappwebview;
-import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
+import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/src/rust/aidoku_wasm/host_js.dart' as rust_js;
@@ -21,8 +22,9 @@ class AidokuJsManager {
       return _contexts[contextId];
     }
     try {
-      final runtime = QuickJsRuntime2(stackSize: 1024 * 1024 * 4);
-      runtime.enableHandlePromises();
+      // The shared helper, so Aidoku's engines show up in the live count
+      // alongside the JS and LNReader ones.
+      final runtime = getJavascriptRuntime();
       _contexts[contextId] = runtime;
       return runtime;
     } catch (e, st) {
@@ -142,7 +144,7 @@ class AidokuJsManager {
 
         case rust_js.AidokuJsAction.destroyContext:
           final runtime = _contexts.remove(request.contextId);
-          runtime?.dispose();
+          if (runtime != null) disposeJsRuntime(runtime);
           return const rust_js.AidokuJsResponse(
             success: true,
             result: null,
@@ -273,7 +275,7 @@ class AidokuJsManager {
   void dispose() {
     for (final runtime in _contexts.values) {
       try {
-        runtime.dispose();
+        disposeJsRuntime(runtime);
       } catch (_) {}
     }
     _contexts.clear();

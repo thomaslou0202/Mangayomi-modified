@@ -3,8 +3,9 @@ import 'dart:io';
 
 import 'package:d4rt/d4rt.dart' hide Logger;
 import 'package:flutter/foundation.dart';
-import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/eval/model/m_provider.dart';
@@ -394,10 +395,7 @@ JsEvalResult _evalJsOnceSync(String code) {
   try {
     return runtime.evaluate(code);
   } finally {
-    JavascriptRuntime.channelFunctionsRegistered.remove(
-      runtime.getEngineInstanceId(),
-    );
-    runtime.dispose();
+    disposeJsRuntime(runtime);
   }
 }
 

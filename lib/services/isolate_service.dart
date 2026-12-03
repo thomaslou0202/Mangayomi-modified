@@ -13,6 +13,7 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/log/log.dart';
+import 'package:mangayomi/utils/native_resources.dart';
 
 /// Whether [source]'s extension can run in a worker isolate.
 ///
@@ -117,6 +118,13 @@ class _IsolateWorker {
         }
         return;
       }
+      if (message is Map && message['nativeResources'] is int) {
+        // What the worker still holds after a call. Normally zero; anything
+        // else is a service that skipped dispose(), and the memory overlay on
+        // this isolate is where that needs to show.
+        NativeResources.reportRemote(this, message['nativeResources'] as int);
+        return;
+      }
       if (message is String) {
         final logged = redactHeadersInText(message);
         if (logged.startsWith('LoggerLevel.warning:')) {
@@ -142,6 +150,8 @@ class _IsolateWorker {
   }
 
   Future<void> stop() async {
+    // The isolate's native memory goes with it, so stop counting it.
+    NativeResources.forgetRemote(this);
     sendPort?.send('dispose');
     isolate?.kill(priority: Isolate.immediate);
     await receiveSub?.cancel();
@@ -284,6 +294,11 @@ class GetIsolateService {
                 responsePort.send({'success': false, 'error': e.toString()});
               } finally {
                 useLogger = false;
+                // After the service was disposed, so a leak shows up as a
+                // non-zero count on the root isolate's memory overlay.
+                isolateData.sendPort.send({
+                  'nativeResources': NativeResources.liveHere,
+                });
               }
             } else if (message == 'dispose') {
               receivePort.close();

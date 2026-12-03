@@ -4689,6 +4689,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String memory_native_resources(int count) {
+    return 'Native resources $count';
+  }
+
+  @override
   String get memory_reset_hint => 'Toggle off and on in settings to reset';
 
   @override
@@ -9368,6 +9373,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String memory_cache_pressure(String percentage, int samples) {
     return '$samples 次取樣中，快取已滿佔 $percentage%';
+  }
+
+  @override
+  String memory_native_resources(int count) {
+    return '原生資源 $count';
   }
 
   @override

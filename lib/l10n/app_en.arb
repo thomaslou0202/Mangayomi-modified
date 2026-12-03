@@ -2178,6 +2178,14 @@
       }
     }
   },
+  "memory_native_resources": "Native resources {count}",
+  "@memory_native_resources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "memory_reset_hint": "Toggle off and on in settings to reset",
   "hide_action": "Hide"
 }
