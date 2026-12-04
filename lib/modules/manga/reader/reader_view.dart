@@ -28,6 +28,7 @@ import 'package:mangayomi/modules/manga/reader/mixins/reader_input_and_mode_mixi
 import 'package:mangayomi/modules/manga/reader/services/page_navigation_service.dart';
 import 'package:mangayomi/modules/manga/reader/mixins/reader_memory_management.dart';
 import 'package:mangayomi/modules/manga/reader/mixins/reader_prefetch_mixin.dart';
+import 'package:mangayomi/modules/manga/reader/mixins/reader_session_mixin.dart';
 import 'package:mangayomi/modules/manga/reader/mixins/reader_zoom_control.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/modules/manga/reader/widgets/reader_auto_scroll_sheet.dart';
@@ -203,6 +204,7 @@ class _MangaChapterPageGalleryState
         ReaderMemoryManagement,
         ReaderDoublePageMixin,
         ReaderPrefetchMixin,
+        ReaderSessionMixin,
         ReaderZoomControl,
         PageNavigationMixin,
         ReaderInputAndModeMixin,
@@ -273,7 +275,6 @@ class _MangaChapterPageGalleryState
     readerControllerProvider(chapter: chapter).notifier,
   );
 
-  final Stopwatch _readingStopwatch = Stopwatch();
   int? _discordReaderSession;
 
   // Fullscreen is kept when navigating between chapters via pushReplacement:
@@ -287,10 +288,6 @@ class _MangaChapterPageGalleryState
     VolumeKeys.disable();
     releaseReaderOrientation();
     applyReaderScreenBrightness(-1);
-    _readingStopwatch.stop();
-    _readerController.setHistoryUpdate(
-      elapsedSeconds: _readingStopwatch.elapsed.inSeconds,
-    );
     _rebuildDetail.close();
 
     disposePrefetchMixin();
@@ -323,12 +320,15 @@ class _MangaChapterPageGalleryState
     if (discordReaderSession != null) {
       unawaited(discordRpc?.endReaderSession(discordReaderSession));
     }
-    _saveCurrentPage(pageViewToActualIndexSync(_currentIndex ?? 0));
+    closeReaderSession(
+      _readerController.keepAliveLink,
+      saveLastPage: () =>
+          _saveCurrentPage(pageViewToActualIndexSync(_currentIndex ?? 0)),
+    );
     // Releases this reader's own decoded pages. The budget itself is shared
     // with the reader replacing this one on a chapter switch, so clearing it
     // here would throw away images the new reader just decoded.
     disposePreloadManager();
-    _readerController.keepAliveLink?.close();
     WakelockPlus.disable();
     super.dispose();
   }
@@ -344,7 +344,7 @@ class _MangaChapterPageGalleryState
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _readingStopwatch.stop();
+      readerSession.pause();
       if (keepOn) {
         WakelockPlus.disable();
       }
@@ -354,7 +354,7 @@ class _MangaChapterPageGalleryState
       VolumeKeys.disable();
       applyReaderScreenBrightness(-1);
     } else if (state == AppLifecycleState.resumed) {
-      _readingStopwatch.start();
+      readerSession.resume();
       if (keepOn) {
         WakelockPlus.enable();
       }
@@ -372,7 +372,12 @@ class _MangaChapterPageGalleryState
     if (actualIndex < 0 || actualIndex >= pages.length) return;
     final index = pages[actualIndex].index;
     if (index != null) {
-      _readerController.setPageIndex(index, true, _chapterUrlModel.pageUrls);
+      reportReaderPage(
+        _readerController,
+        index,
+        _chapterUrlModel.pageUrls,
+        save: true,
+      );
     }
   }
 
@@ -473,7 +478,6 @@ class _MangaChapterPageGalleryState
   @override
   void initState() {
     super.initState();
-    _readingStopwatch.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // The reading mode's name for a moment, then gone.
@@ -521,7 +525,7 @@ class _MangaChapterPageGalleryState
 
   late bool _isBookmarked = _readerController.getChapterBookmarked();
 
-  bool _isView = false;
+  bool get _isView => readerSession.isToolbarVisible;
   final _keyboardFocusNode = FocusNode();
 
   /// Whether the reading mode's name is shown, as a chapter opens.
@@ -557,31 +561,16 @@ class _MangaChapterPageGalleryState
   ///
   /// If the reader is already at the first or last chapter (depending on
   /// the direction), the method returns without navigating.
-  void _goToChapter(bool next, {bool fromEnd = false}) {
-    if (next && !_readerController.hasNextChapter) return;
-    if (!next && !_readerController.hasPreviousChapter) return;
-    ReaderChapterNavigation.markNavigatingToChapter();
-    try {
-      pushReplacementMangaReaderView(
-        context: context,
-        chapter: next
-            ? _readerController.getNextChapter()
-            : _readerController.getPrevChapter(),
-        fromEnd: fromEnd,
-      );
-    } catch (_) {
-      // If the replacement fails, dispose() never runs to reset this flag, so reset it here instead.
-      ReaderChapterNavigation.reset();
-      rethrow;
-    }
-  }
+  void _goToChapter(bool next, {bool fromEnd = false}) => next
+      ? readerSession.goToNextChapter(fromEnd: fromEnd)
+      : readerSession.goToPreviousChapter(fromEnd: fromEnd);
 
   bool _openingPrevious = false;
 
   void _openPreviousTail() {
     if (!mounted ||
         _openingPrevious ||
-        !_readerController.hasPreviousChapter ||
+        !readerSession.hasPreviousChapter ||
         isCurrentPageZoomed) {
       return;
     }
@@ -929,8 +918,8 @@ class _MangaChapterPageGalleryState
                 ReaderBottomBar(
                   chapter: chapter,
                   isVisible: _isView,
-                  hasPreviousChapter: _readerController.hasPreviousChapter,
-                  hasNextChapter: _readerController.hasNextChapter,
+                  hasPreviousChapter: readerSession.hasPreviousChapter,
+                  hasNextChapter: readerSession.hasNextChapter,
                   onPreviousChapter: () => _goToChapter(false),
                   onNextChapter: () => _goToChapter(true),
                   onSliderChanged: (value, ref) {
@@ -1189,7 +1178,7 @@ class _MangaChapterPageGalleryState
     // proactively start loading adjacent chapters in background
     proactivePreload();
 
-    _readerController.setHistoryUpdate();
+    startReaderSession();
     // Use post-frame callback instead of Future.delayed(1ms) timing hack
     await Future(() {});
     if (!mounted) return;
@@ -1247,11 +1236,13 @@ class _MangaChapterPageGalleryState
     if (!mounted || _readerController.chapter.id == newChapter.id) return;
 
     final previousController = _readerController;
+    final nextController = ref.read(
+      readerControllerProvider(chapter: newChapter).notifier,
+    );
+    final leftBehind = continueReaderSessionInto(newChapter, nextController);
 
     setState(() {
-      _readerController = ref.read(
-        readerControllerProvider(chapter: newChapter).notifier,
-      );
+      _readerController = nextController;
       chapter = newChapter;
 
       final chapterUrlModel = pages[actualIndex].chapterUrlModel;
@@ -1263,8 +1254,11 @@ class _MangaChapterPageGalleryState
     });
     downloadAhead(ref, newChapter);
 
-    // dispose() only closes the last controller, so this releases every chapter crossed during continuous scrolling.
-    previousController.keepAliveLink?.close();
+    // dispose() only closes the last controller, so this releases every
+    // chapter crossed during continuous scrolling, once its history is saved.
+    unawaited(
+      leftBehind.whenComplete(() => previousController.keepAliveLink?.close()),
+    );
   }
 
   /// Updates the user-facing page index (e.g., "Page 5 of 32") and syncs
@@ -1275,9 +1269,8 @@ class _MangaChapterPageGalleryState
     if (_currentPageDisplayIndex.value != idx) {
       _currentPageDisplayIndex.value = idx;
       _updateHasCurrentError();
-      _readerController.setPageIndex(idx, false, _chapterUrlModel.pageUrls);
+      reportReaderPage(_readerController, idx, _chapterUrlModel.pageUrls);
       ref.read(currentIndexProvider(chapter).notifier).setCurrentIndex(idx);
-      unawaited(warmUpNextChapter(idx, _chapterUrlModel.pageUrls.length));
     }
   }
 
@@ -1382,19 +1375,5 @@ class _MangaChapterPageGalleryState
     Navigator.pop(context);
   }
 
-  void _isViewFunction() {
-    final fullScreenReader = ref.read(fullScreenReaderStateProvider);
-    if (context.mounted) {
-      setState(() {
-        _isView = !_isView;
-      });
-    }
-    if (fullScreenReader) {
-      if (_isView) {
-        restoreSystemUI();
-      } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
-      }
-    }
-  }
+  void _isViewFunction() => readerSession.toggleToolbar();
 }
