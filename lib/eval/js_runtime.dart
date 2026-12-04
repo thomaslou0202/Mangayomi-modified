@@ -1,5 +1,36 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
 import 'package:mangayomi/utils/native_resources.dart';
+
+// Limits for every QuickJS engine an extension runs in. Without them a broken
+// or hostile source could loop forever or allocate until the worker isolate
+// (and on Android the whole app) was killed, and nothing told the reader why.
+// They are constants on purpose rather than settings: no reader can pick a
+// sensible number, and a source that needs more than this is broken.
+
+/// Native stack for the engine. Deep recursion past it is a JS
+/// `InternalError: stack overflow`, not a crash of the worker thread.
+const jsRuntimeStackSize = 4 * 1024 * 1024;
+
+/// Heap the engine may allocate. Generous: LNReader sources build a cheerio
+/// DOM of a whole chapter page inside the engine, which is tens of MB at most.
+/// Past it the allocation fails with `InternalError: out of memory` and the
+/// engine stays usable.
+const jsRuntimeMemoryLimit = 256 * 1024 * 1024;
+
+/// How long one synchronous stretch of JS may run before it is interrupted
+/// with `InternalError: interrupted`. flutter_qjs restarts the clock on every
+/// evaluate() and every pending job, so time spent awaiting HTTP in Dart does
+/// not count; only JS that never yields does. The clock is C `clock()`, which
+/// on Linux and Android is CPU time of the whole process, so a busy app hits
+/// the limit sooner than the wall clock says. Hence the wide margin: real
+/// sources finish a stretch in well under a second.
+const jsRuntimeTimeout = Duration(seconds: 20);
+
+/// Replaces [jsRuntimeTimeout] for runtimes created afterwards, so a test can
+/// prove a loop is interrupted without burning 20 s of CPU.
+@visibleForTesting
+Duration? debugJsRuntimeTimeoutOverride;
 
 /// [NativeResources] kind for a QuickJS engine.
 const quickJsResourceKind = 'quickjs';
@@ -16,7 +47,11 @@ final Expando<bool> _counted = Expando('liveQuickJsRuntime');
 JavascriptRuntime getJavascriptRuntime({
   Map<String, dynamic>? extraArgs = const {},
 }) {
-  final JavascriptRuntime runtime = QuickJsRuntime2(stackSize: 1024 * 1024 * 4);
+  final JavascriptRuntime runtime = QuickJsRuntime2(
+    stackSize: jsRuntimeStackSize,
+    memoryLimit: jsRuntimeMemoryLimit,
+    timeout: (debugJsRuntimeTimeoutOverride ?? jsRuntimeTimeout).inMilliseconds,
+  );
   runtime.enableHandlePromises();
   _counted[runtime] = true;
   NativeResources.acquired(quickJsResourceKind);

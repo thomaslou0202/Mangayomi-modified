@@ -205,7 +205,7 @@ var extention = new DefaultExtension();
       'jsonStringify(() => extention.getHtmlContent(${jsonEncode(name)}, ${jsonEncode(url)}))',
     );
     _throwIfError(evaluated, 'loading novel content');
-    final promised = await runtime.handlePromise(evaluated);
+    final promised = await _awaitPromise(evaluated, 'loading novel content');
     _throwIfError(promised, 'loading novel content');
     final res = promised.stringResult;
     return res;
@@ -214,10 +214,11 @@ var extention = new DefaultExtension();
   @override
   Future<String> cleanHtmlContent(String html) async {
     _init();
-    final res = (await runtime.handlePromise(
+    final res = (await _awaitPromise(
       await runtime.evaluateAsync(
         'jsonStringify(() => extention.cleanHtmlContent(${jsonEncode(html)}))',
       ),
+      'cleaning novel content',
     )).stringResult;
     return res;
   }
@@ -272,10 +273,29 @@ var extention = new DefaultExtension();
     );
     _throwIfError(evaluated, call);
 
-    final promised = await runtime.handlePromise(evaluated);
+    final promised = await _awaitPromise(evaluated, call);
     _throwIfError(promised, call);
 
     return jsonDecode(promised.stringResult) as T;
+  }
+
+  /// Waits for an async call, turning a source stopped by a QuickJS limit into
+  /// an error that says so. Other failures pass through as before.
+  Future<JsEvalResult> _awaitPromise(
+    JsEvalResult evaluated,
+    String what,
+  ) async {
+    try {
+      return await runtime.handlePromise(evaluated);
+    } catch (e) {
+      final limit = jsLimitException(
+        e,
+        sourceName: source.name ?? 'unknown',
+        whileDoing: what,
+      );
+      if (limit == null) rethrow;
+      throw limit;
+    }
   }
 
   /// Turns a failed evaluation into an error that says what the source
