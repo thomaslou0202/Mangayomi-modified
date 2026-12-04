@@ -15,6 +15,8 @@ import 'package:mangayomi/modules/novel/utils/reading_time.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
+import 'package:mangayomi/modules/reader_common/utils/next_chapter_preload.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -271,6 +273,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _readingStopwatch.start();
     _autoScroll.addListener(onAutoScrollChanged);
     _initWakelock();
+    // Ends with the stream, closed in dispose().
+    rebuildDetail.stream.listen((_) => _prefetchNextChapterIfDue());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _setVolumeKeys(ref.read(volumeKeysPagingStateProvider));
@@ -416,6 +420,34 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       return;
     }
     super.scrollToTtsParagraph(index);
+  }
+
+  int? _nextChapterPrefetchedFor;
+
+  /// In the single-chapter modes (scroll and pages), fetches the next
+  /// chapter's text once the reader is [nextChapterPreloadProgress] through
+  /// this one, so turning to it does not wait on the source. The continuous
+  /// mode fetches ahead on its own.
+  Future<void> _prefetchNextChapterIfDue() async {
+    if (_isContinuousMode() ||
+        !nextChapterPreloadDue(offset, maxOffset) ||
+        _nextChapterPrefetchedFor == chapter.id) {
+      return;
+    }
+    _nextChapterPrefetchedFor = chapter.id;
+    if (!readerController.hasNextChapter) return;
+    final next = readerController.getNextChapter();
+    // A local EPUB chapter opens from disk without waiting.
+    if (next.id == null || (next.archivePath ?? '').isNotEmpty) return;
+    if (!await nextChapterPreloadAllowed() || !mounted) return;
+    try {
+      final content = await ref.read(
+        getHtmlContentProvider(chapter: next).future,
+      );
+      rememberPrefetchedHtmlContent(next.id!, content);
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'novel reader: prefetch next chapter');
+    }
   }
 
   /// Goes to either next or previous chapter

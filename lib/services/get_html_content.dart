@@ -15,11 +15,35 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 part 'get_html_content.g.dart';
 
+// Chapters the reader fetched ahead, by chapter id, each handed out once. The
+// next chapter opens with a new Chapter object, which is a different family
+// key, so the provider's own result for the prefetch is never found again.
+final _prefetched = <int, (String, EpubNovel?)>{};
+
+/// Keeps [content], which the reader fetched ahead for [chapterId], for the
+/// next [getHtmlContentProvider] of that chapter. Only the latest two are
+/// kept: whole chapters, and only the next one is ever asked for.
+void rememberPrefetchedHtmlContent(
+  int chapterId,
+  (String, EpubNovel?) content,
+) {
+  _prefetched.remove(chapterId);
+  _prefetched[chapterId] = content;
+  while (_prefetched.length > 2) {
+    _prefetched.remove(_prefetched.keys.first);
+  }
+}
+
+@visibleForTesting
+void clearPrefetchedHtmlContent() => _prefetched.clear();
+
 @riverpod
 Future<(String, EpubNovel?)> getHtmlContent(
   Ref ref, {
   required Chapter chapter,
 }) async {
+  final ready = chapter.id == null ? null : _prefetched.remove(chapter.id);
+  if (ready != null) return ready;
   final keepAlive = ref.keepAlive();
   (String, EpubNovel?)? result;
   try {

@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/manga/archive_reader/providers/archive_reader_
 import 'package:mangayomi/modules/manga/reader/mixins/reader_memory_management.dart';
 import 'package:mangayomi/modules/manga/reader/providers/reader_controller_provider.dart';
 import 'package:mangayomi/modules/manga/reader/u_chap_data_preload.dart';
+import 'package:mangayomi/modules/reader_common/utils/next_chapter_preload.dart';
 import 'package:mangayomi/services/reader/tall_image_slices.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/widgets/custom_extended_image_provider.dart';
@@ -194,33 +195,74 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
         if (sessionId != _prefetchSessionId || !mounted) return;
         final i = queue.removeAt(0);
         if (i >= pages.length) continue;
-        final page = pages[i];
-        if (page.isTransitionPage) continue;
-        try {
-          if (page.resolvedFilePath == null) {
-            final path = await page.getLocalFilePath;
-            if (path != null) {
-              page.resolvedFilePath = path;
-            }
-          }
-
-          final provider = page.getImageProvider(ref, true);
-          if (provider is CustomExtendedNetworkImageProvider) {
-            await provider.getNetworkImageData();
-            if (page.resolvedFilePath == null) {
-              final path = await page.getLocalFilePath;
-              if (path != null) {
-                page.resolvedFilePath = path;
-              }
-            }
-          }
-        } catch (e, st) {
-          reportSwallowed(e, st, context: 'reader: prefetch');
-        }
+        await _prefetchPage(pages[i]);
       }
     }
 
     await Future.wait([worker(), worker(), worker()]);
+  }
+
+  Future<void> _prefetchPage(UChapDataPreload page) async {
+    if (page.isTransitionPage) return;
+    try {
+      if (page.resolvedFilePath == null) {
+        final path = await page.getLocalFilePath;
+        if (path != null) {
+          page.resolvedFilePath = path;
+        }
+      }
+
+      final provider = page.getImageProvider(ref, true);
+      if (provider is CustomExtendedNetworkImageProvider) {
+        await provider.getNetworkImageData();
+        if (page.resolvedFilePath == null) {
+          final path = await page.getLocalFilePath;
+          if (path != null) {
+            page.resolvedFilePath = path;
+          }
+        }
+      }
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'reader: prefetch');
+    }
+  }
+
+  int? _nextChapterWarmedFor;
+
+  /// Once the reader, on page [pageIndex] of [pageCount], is
+  /// [nextChapterPreloadProgress] through the current chapter, fetches the
+  /// first images of the next one. Its page list is already loaded well
+  /// before (see [triggerNextChapterPreload]), but its images were only
+  /// fetched once the reader was [pagePreloadAmount] pages from the end, so
+  /// reading online still waited at the chapter change.
+  Future<void> warmUpNextChapter(int pageIndex, int pageCount) async {
+    final chapter = activeChapterForPrefetch;
+    if (!nextChapterPreloadDue(pageIndex + 1, pageCount) ||
+        _nextChapterWarmedFor == chapter.id ||
+        isLastPageTransition) {
+      return;
+    }
+    final Chapter next;
+    try {
+      next = activeReaderControllerForPrefetch.getNextChapter();
+    } on RangeError {
+      return;
+    }
+    if (!isChapterLoaded(next)) {
+      // Asked again on the next page, once the page list is in.
+      unawaited(triggerNextChapterPreload());
+      return;
+    }
+    _nextChapterWarmedFor = chapter.id;
+    if (!await nextChapterPreloadAllowed() || !mounted) return;
+    final firstPages = pages
+        .where((p) => p.chapter?.id == next.id && !p.isTransitionPage)
+        .take(math.max(pagePreloadAmount, 1))
+        .toList();
+    for (final page in firstPages) {
+      if (!mounted) return;
+      await _prefetchPage(page);
+    }
   }
 
   Future<void> handleEvictionsAndPrefetch() async {

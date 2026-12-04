@@ -1277,6 +1277,7 @@ class _MangaChapterPageGalleryState
       _updateHasCurrentError();
       _readerController.setPageIndex(idx, false, _chapterUrlModel.pageUrls);
       ref.read(currentIndexProvider(chapter).notifier).setCurrentIndex(idx);
+      unawaited(warmUpNextChapter(idx, _chapterUrlModel.pageUrls.length));
     }
   }
 
