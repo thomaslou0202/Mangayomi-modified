@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
+import 'package:mangayomi/eval/javascript/js_errors.dart';
 import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/eval/lnreader/http.dart';
 import 'package:mangayomi/eval/lnreader/m_plugin.dart';
@@ -171,10 +172,22 @@ const require = (package) => {
   }
 };
 ''');
-    runtime.evaluate('''
+    final loaded = runtime.evaluate('''
 ${source.sourceCode}
 const extension = exports.default;
 ''');
+    // Other load failures are still left to surface as defaults, as they
+    // always have. A source stopped by a QuickJS limit is different: every
+    // later call would quietly answer an empty default, so the reader would
+    // see "no results" instead of why.
+    if (loaded.isError) {
+      final limit = _limitException(loaded, 'loading the source');
+      if (limit != null) {
+        // Not initialized, so dispose() would skip it: free it here.
+        disposeJsRuntime(runtime);
+        throw limit;
+      }
+    }
     _isInitialized = true;
   }
 
@@ -352,10 +365,11 @@ const extension = exports.default;
   @override
   Future<String> getHtmlContent(String name, String url) async {
     _init();
-    final res = (await runtime.handlePromise(
+    final res = (await _awaitPromise(
       await runtime.evaluateAsync(
         'jsonStringify(() => extension.parseChapter(${jsonEncode(url)}))',
       ),
+      'parseChapter',
     )).stringResult;
     return res;
   }
@@ -638,9 +652,14 @@ const extension = exports.default;
   T _extensionCall<T>(String call, T def) {
     _init();
 
+    final res = runtime.evaluate('JSON.stringify(extension.$call)');
+    // Checked before the fallback below, which would turn a stopped source
+    // into an empty default.
+    if (res.isError) {
+      final limit = _limitException(res, call);
+      if (limit != null) throw limit;
+    }
     try {
-      final res = runtime.evaluate('JSON.stringify(extension.$call)');
-
       return jsonDecode(res.stringResult) as T;
     } catch (_) {
       if (def != null) {
@@ -654,16 +673,40 @@ const extension = exports.default;
     _init();
 
     try {
-      final promised = await runtime.handlePromise(
+      final promised = await _awaitPromise(
         await runtime.evaluateAsync('jsonStringify(() => extension.$call)'),
+        call,
       );
 
       return jsonDecode(promised.stringResult) as T;
     } catch (e) {
-      if (def != null) {
+      // Same reason as _extensionCall: a default here would hide why.
+      if (def != null && e is! JsLimitExceededException) {
         return def;
       }
       rethrow;
     }
   }
+
+  /// Waits for an async call, turning a source stopped by a QuickJS limit into
+  /// an error that says so. Other failures pass through as before.
+  Future<JsEvalResult> _awaitPromise(
+    JsEvalResult evaluated,
+    String what,
+  ) async {
+    try {
+      return await runtime.handlePromise(evaluated);
+    } catch (e) {
+      final limit = _limitException(e, what);
+      if (limit == null) rethrow;
+      throw limit;
+    }
+  }
+
+  JsLimitExceededException? _limitException(Object error, String what) =>
+      jsLimitException(
+        error,
+        sourceName: source.name ?? 'unknown',
+        whileDoing: what,
+      );
 }
