@@ -2,6 +2,8 @@ import 'package:mangayomi/src/rust/api/aidoku_wasm.dart' as rust;
 
 import '../util/logger.dart';
 
+import 'package:mangayomi/utils/log/report_swallowed.dart';
+
 /// Key-value storage for source-specific defaults and preferences.
 class SettingsStore {
   SettingsStore._();
@@ -21,7 +23,9 @@ class SettingsStore {
       AidokuLogger.debug('SettingsStore', 'setValue: removed key="$key"');
       try {
         rust.setAidokuDefaultSetting(key: key, valueType: 0, value: '');
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku: clear default setting');
+      }
     } else {
       _storage[key] = value;
       AidokuLogger.debug('SettingsStore', 'setValue: key="$key" = $value');
@@ -53,7 +57,9 @@ class SettingsStore {
             value: value.toString(),
           );
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku: set default setting');
+      }
     }
   }
 

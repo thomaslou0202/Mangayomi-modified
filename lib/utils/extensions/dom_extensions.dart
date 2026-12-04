@@ -171,7 +171,10 @@ void _initPseudoSelector() {
       try {
         final parsed = pseudom.parse(sel);
         if (parsed.selectFirst(element) != null) return true;
-      } catch (_) {}
+      } catch (_) {
+        // Invalid selector syntax only means this alternative cannot
+        // match; try the next one.
+      }
     }
     return false;
   }

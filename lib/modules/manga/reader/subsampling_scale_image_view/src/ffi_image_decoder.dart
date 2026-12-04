@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Required parameters to decode an image region
 class DecodeParams {
@@ -164,7 +165,9 @@ class FfiImageDecoder {
           try {
             _dylib = DynamicLibrary.open(path);
             if (_dylib != null) break;
-          } catch (_) {}
+          } catch (_) {
+            // This candidate path did not load; try the next one.
+          }
         }
         _dylib ??= DynamicLibrary.process();
       } else if (Platform.isLinux) {
@@ -179,7 +182,9 @@ class FfiImageDecoder {
           try {
             _dylib = DynamicLibrary.open(path);
             if (_dylib != null) break;
-          } catch (_) {}
+          } catch (_) {
+            // This candidate path did not load; try the next one.
+          }
         }
         _dylib ??= DynamicLibrary.process();
       } else {
@@ -550,7 +555,9 @@ class FfiImageDecoder {
 
     try {
       _sendPort?.send('dispose');
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'FFI decoder: send dispose');
+    }
     _cIsolate?.kill(priority: Isolate.immediate);
     _receivePort?.close();
     _sendPort = null;

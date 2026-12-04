@@ -18,6 +18,7 @@ import 'package:mangayomi/services/download_manager/m_downloader.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 extension ChapterExtension on Chapter {
   Future<void> pushToReaderView(
@@ -98,7 +99,9 @@ extension ChapterExtension on Chapter {
       ]) {
         try {
           if (entity.existsSync()) entity.deleteSync(recursive: true);
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'chapter: delete download');
+        }
       }
     }
 

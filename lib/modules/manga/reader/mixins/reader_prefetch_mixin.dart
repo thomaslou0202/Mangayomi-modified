@@ -17,6 +17,7 @@ import 'package:mangayomi/modules/widgets/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Handles background chapter preloading, evicted archive page reloading,
 /// ordered image prefetching, and wide-page splitting for the manga reader.
@@ -58,7 +59,9 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
           isLastPageTransition = true;
         });
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'reader: add last chapter transition');
+    }
   }
 
   void preloadNextChapterData(GetChapterPagesModel chapterData, Chapter chap) {
@@ -73,7 +76,9 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
           setState(() {});
         }
       });
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'reader: preload next chapter');
+    }
   }
 
   /// Proactively starts loading adjacent chapters at reader init.
@@ -209,7 +214,9 @@ mixin ReaderPrefetchMixin<T extends ConsumerStatefulWidget>
               }
             }
           }
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'reader: prefetch');
+        }
       }
     }
 

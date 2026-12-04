@@ -14,6 +14,7 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/log/log.dart';
 import 'package:mangayomi/utils/native_resources.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Whether [source]'s extension can run in a worker isolate.
 ///
@@ -232,7 +233,9 @@ class GetIsolateService {
     // init; the library has no one-time Rust initializers.
     try {
       await RustLib.init();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'isolate worker: RustLib.init');
+    }
 
     try {
       await initializeDateFormatting();

@@ -24,6 +24,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:media_kit_video/media_kit_video_controls/src/controls/extensions/duration.dart';
 import 'package:mangayomi/modules/anime/widgets/temporary_playback_speed_selector.dart';
 import 'package:mangayomi/modules/anime/widgets/mobile_seek_indicator.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class MobileControllerWidget extends ConsumerStatefulWidget {
   final AnimeStreamController streamController;
@@ -371,7 +372,9 @@ class _MobileControllerWidgetState
             _volumeValue.value = value;
           }
         });
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'player: volume listener');
+      }
     });
 
     Future.microtask(() async {
@@ -404,7 +407,9 @@ class _MobileControllerWidgetState
   Future<void> setVolume(double value) async {
     try {
       _volumeController.setVolume(value);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'player: set volume');
+    }
     _volumeValue.value = value;
     _volumeIndicator.value = true;
     _volumeInterceptEventStream = true;

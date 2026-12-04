@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:mangayomi/utils/avif.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 String md5HashString(String input) {
   return md5.convert(utf8.encode(input)).toString();
@@ -21,10 +22,14 @@ Future<File?> findCachedImageFile(String url, String? cacheFolderName) async {
     final dirs = <Directory>[];
     try {
       dirs.add(await getApplicationCacheDirectory());
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'SSIV: application cache directory');
+    }
     try {
       dirs.add(await getTemporaryDirectory());
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'SSIV: temporary directory');
+    }
 
     for (final baseDir in dirs) {
       for (final folder in foldersToCheck) {
@@ -34,7 +39,9 @@ Future<File?> findCachedImageFile(String url, String? cacheFolderName) async {
         }
       }
     }
-  } catch (_) {}
+  } catch (e, st) {
+    reportSwallowed(e, st, context: 'SSIV: clean temp files');
+  }
   return null;
 }
 
@@ -143,7 +150,10 @@ Future<(String?, String?, String?)> tryResolveFastPathProvider(
     if (dynProvider.file is File) {
       return ((dynProvider.file as File).path, null, null);
     }
-  } catch (_) {}
+  } catch (_) {
+    // Duck typing: providers without a `file` getter throw
+    // NoSuchMethodError, which only means this path does not apply.
+  }
 
   // 2. Fast path: Memory-based providers (MemoryImage, ExtendedMemoryImageProvider, etc.)
   try {
@@ -159,7 +169,10 @@ Future<(String?, String?, String?)> tryResolveFastPathProvider(
       );
       return (tempFile.path, null, null);
     }
-  } catch (_) {}
+  } catch (_) {
+    // Duck typing: providers without a `bytes` getter throw
+    // NoSuchMethodError, which only means this path does not apply.
+  }
 
   // 3. Fast path: Network/Cached-based providers (CustomExtendedNetworkImageProvider)
   String? networkUrl;
@@ -168,7 +181,10 @@ Future<(String?, String?, String?)> tryResolveFastPathProvider(
     final dynamic dynProvider = provider;
     networkUrl = dynProvider.url;
     cacheFolderName = dynProvider.imageCacheFolderName;
-  } catch (_) {}
+  } catch (_) {
+    // Duck typing: providers without these getters throw
+    // NoSuchMethodError, which only means this path does not apply.
+  }
 
   if (networkUrl != null) {
     final cachedFile = await findCachedImageFile(networkUrl, cacheFolderName);

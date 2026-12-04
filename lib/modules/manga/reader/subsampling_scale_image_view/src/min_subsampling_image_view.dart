@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class MinSubsamplingImage extends ConsumerStatefulWidget {
   final UChapDataPreload data;
@@ -130,7 +131,9 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
       try {
         final provider = widget.data.getImageProvider(ref, true);
         await provider.evict();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'SSIV: evict image');
+      }
     } else if (refresh) {
       widget.data.decodedImage?.dispose();
       widget.data.decodedImage = null;

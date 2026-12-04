@@ -18,6 +18,7 @@ import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/src/rust/api/aidoku_wasm.dart' as rust;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class AidokuExtensionService implements ExtensionService {
   @override
@@ -150,7 +151,9 @@ class AidokuExtensionService implements ExtensionService {
     _isInitialized = true;
     try {
       _cachedFilters = await _aidokuSource!.getSearchFilters();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'Aidoku: getSearchFilters');
+    }
 
     // Restore any user-saved preferences from database into SettingsStore and Rust engine
     try {
@@ -184,7 +187,9 @@ class AidokuExtensionService implements ExtensionService {
           aidoku.SettingsStore.shared.setValue(key, val);
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'Aidoku: apply source preferences');
+    }
 
     return _aidokuSource!;
   }
@@ -230,7 +235,9 @@ class AidokuExtensionService implements ExtensionService {
         if (uri.hasScheme && uri.hasAuthority) {
           headers['Origin'] = '${uri.scheme}://${uri.host}';
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku: Origin header from baseUrl');
+      }
     }
 
     headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -247,7 +254,9 @@ class AidokuExtensionService implements ExtensionService {
             }
           });
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku: source headers JSON');
+      }
     }
 
     return headers;
@@ -354,7 +363,9 @@ class AidokuExtensionService implements ExtensionService {
                 if (imgReq.url.isNotEmpty) finalUrl = imgReq.url;
                 pageHeaders.addAll(imgReq.headers);
               }
-            } catch (_) {}
+            } catch (e, st) {
+              reportSwallowed(e, st, context: 'Aidoku: image request');
+            }
           }
           return PageUrl(finalUrl, headers: pageHeaders);
         }
@@ -446,7 +457,9 @@ class AidokuExtensionService implements ExtensionService {
               }
             }
           }
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'Aidoku: filters.json from package');
+        }
       }
     }
     if (filters.isEmpty &&
@@ -454,7 +467,9 @@ class AidokuExtensionService implements ExtensionService {
         source.filterList!.isNotEmpty) {
       try {
         return m_filter.FilterList.fromJson(jsonDecode(source.filterList!));
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku: stored filter list');
+      }
     }
     final list = <dynamic>[];
 
@@ -666,7 +681,9 @@ class AidokuExtensionService implements ExtensionService {
               defaultLanguage: source.lang,
             );
           }
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'Aidoku: initSettings');
+        }
       }
     }
 

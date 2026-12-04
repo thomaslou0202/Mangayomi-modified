@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 Future<List<FileSystemEntity>> listLocalDirectory(
   Directory directory, {
@@ -32,9 +33,11 @@ Future<List<FileSystemEntity>> listLocalDirectory(
         }).toList();
       }
     } catch (e, stackTrace) {
-      debugPrint(
-        '[LocalLibraryScanner] $logContext native iOS list failed: '
-        'path=${directory.path}, error=$e\n$stackTrace',
+      // Falls through to Directory.list below.
+      reportSwallowed(
+        e,
+        stackTrace,
+        context: 'LocalLibraryScanner: $logContext native iOS list',
       );
     }
   }

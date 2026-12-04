@@ -58,6 +58,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mangayomi/modules/anime/utils/always_on_top.dart';
 import 'package:mangayomi/modules/anime/utils/mpv_subtitle_options.dart';
 import 'package:mangayomi/modules/anime/widgets/video_filters_section.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class AnimePlayerView extends riv.ConsumerStatefulWidget {
   final int episodeId;
@@ -532,7 +533,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         totalDuration,
         elapsedSeconds: _watchStopwatch.elapsed.inSeconds,
       );
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'player: save progress');
+    }
     _watchStopwatch.reset();
     if (!mounted) return;
 
@@ -698,7 +701,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         "user-data/current-anime/intro-length",
         "$defaultSkipIntroLength",
       );
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'player: set intro length');
+    }
     if (isDesktop) {
       if (_firstTime) {
         final globalFullscreen = ref.read(fullScreenPlayerStateProvider);

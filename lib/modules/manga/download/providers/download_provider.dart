@@ -39,6 +39,7 @@ import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 part 'download_provider.g.dart';
 
 @riverpod
@@ -410,7 +411,9 @@ Future<void> _downloadChapter(
           if (leftover.existsSync()) {
             try {
               leftover.deleteSync();
-            } catch (_) {}
+            } catch (e, st) {
+              reportSwallowed(e, st, context: 'download: delete leftover file');
+            }
           }
         }
       }
@@ -590,7 +593,9 @@ Future<void> processDownloads(Ref ref, {bool? useWifi}) async {
       if (!downloadItem.chapter.isLoaded) {
         try {
           downloadItem.chapter.loadSync();
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'download: load chapter link');
+        }
       }
       final chapter = downloadItem.chapter.value;
       if (chapter == null) continue;

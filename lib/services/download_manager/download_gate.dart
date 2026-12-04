@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/download_manager/download_queue_order.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 final _scheduledDownloadIds = <int>{};
 
@@ -77,7 +78,9 @@ String chapterSourceKey(Chapter chapter) {
   if (!chapter.manga.isLoaded) {
     try {
       chapter.manga.loadSync();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'DownloadGate: load manga link');
+    }
   }
   final m = chapter.manga.value;
   if (m?.source == null) return 'chapter-${chapter.id}';

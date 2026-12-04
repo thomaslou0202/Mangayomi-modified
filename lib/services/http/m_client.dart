@@ -31,6 +31,7 @@ import 'package:mangayomi/services/remote_webview/remote_webview_host.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 flutter_inappwebview.WebViewEnvironment? webViewEnvironment;
 String? customDns;
@@ -98,7 +99,9 @@ class MClient {
             rhttp.RhttpCompatibleClient.createSync(settings: clientSettings),
           );
         });
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'MClient: create shared rhttp client');
+      }
     }
     return defaultClient;
   }
@@ -293,7 +296,9 @@ class MCookieManager extends InterceptorContract {
           request.persistentConnection = reqcopyWith!["persistentConnection"];
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'MClient: apply request options');
+    }
     return request;
   }
 
@@ -315,7 +320,9 @@ String normalizeUserAgent(String userAgent) {
     try {
       final decoded = jsonDecode(value);
       if (decoded is String) return decoded.trim();
-    } catch (_) {}
+    } catch (_) {
+      // Not JSON-encoded: use the raw value as is.
+    }
   }
   return value;
 }
@@ -763,7 +770,9 @@ Future<void> _handleResolveCf(HttpRequest request) async {
     });
     try {
       headlessWebView.dispose();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'MClient: dispose headless webview');
+    }
 
     request.response
       ..headers.contentType = ContentType.json
@@ -856,7 +865,9 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
     } finally {
       try {
         await headlessWebView?.dispose();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'MClient: dispose headless webview');
+      }
     }
     if (ForegroundNovelWebView.canCapture(url)) {
       if (response.isEmpty) {

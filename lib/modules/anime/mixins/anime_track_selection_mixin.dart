@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/tv_player_pills.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Manages audio and subtitle track resolution, language preference matching,
 /// libmpv active track synchronization, audio decoder fallback recovery,
@@ -44,7 +45,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     if (activeSubtitleTrack != null) {
       try {
         unawaited(setSubtitleTrack(activeSubtitleTrack!));
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'player: restore subtitle track');
+      }
     } else if (!subtitlesOnByDefault) {
       unawaited(setSubtitleTrack(SubtitleTrack.no()));
     } else if (firstVideoForTracks.subtitles?.isNotEmpty ?? false) {
@@ -64,7 +67,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
             ? SubtitleTrack.uri(file, title: label, language: label)
             : SubtitleTrack.data(file, title: label, language: label);
         unawaited(setSubtitleTrack(track));
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'player: set subtitle track');
+      }
     } else {
       unawaited(syncActiveSubtitleTrackFromMpv());
     }
@@ -72,7 +77,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     if (activeAudioTrack != null) {
       try {
         unawaited(setAudioTrack(activeAudioTrack!));
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'player: restore audio track');
+      }
     } else if (firstVideoForTracks.audios?.isNotEmpty ?? false) {
       try {
         final preferredSource = findPreferredSourceAudioTrack(
@@ -86,7 +93,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         );
         activeAudioTrack = track;
         unawaited(setAudioTrack(track));
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'player: set audio track');
+      }
     } else {
       unawaited(syncActiveAudioTrackFromMpv());
     }
@@ -188,7 +197,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
           }
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'player: build subtitle list');
+    }
   }
 
   Future<void> setSubtitleTrack(SubtitleTrack track) async {
@@ -321,7 +332,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
           }
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'player: build audio list');
+    }
   }
 
   Future<void> setAudioTrack(AudioTrack track) async {
@@ -542,7 +555,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
         onTap: () {
           try {
             unawaited(setSubtitleTrack(sub.subtitle!));
-          } catch (_) {}
+          } catch (e, st) {
+            reportSwallowed(e, st, context: 'player: select subtitle track');
+          }
         },
       );
     }).toList();
@@ -568,7 +583,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
           try {
             activeAudioTrack = aud.audio!;
             unawaited(setAudioTrack(aud.audio!));
-          } catch (_) {}
+          } catch (e, st) {
+            reportSwallowed(e, st, context: 'player: select audio track');
+          }
         },
       );
     }).toList();

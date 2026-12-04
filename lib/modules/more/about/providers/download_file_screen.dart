@@ -22,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Offers [update]. A tap beside the dialog does not close it: that would
 /// stop a download running in it.
@@ -578,10 +579,14 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
       client.close();
       try {
         await sink.close();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'app update: close file');
+      }
       try {
         if (await part.exists()) await part.delete();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'app update: delete partial file');
+      }
     }
 
     _subscription = response.stream.listen(
@@ -654,8 +659,8 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
         if (expected == null) return true;
         final path = file.path;
         final actual = await Isolate.run(
-          () async => (await sha256.bind(File(path).openRead()).first)
-              .toString(),
+          () async =>
+              (await sha256.bind(File(path).openRead()).first).toString(),
         );
         return actual == expected;
       }
