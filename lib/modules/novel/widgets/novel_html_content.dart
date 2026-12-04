@@ -28,7 +28,9 @@ Color parseNovelColor(String hex, {Color? fallback}) {
     } else if (hexColor.length == 8) {
       return Color(int.parse(hexColor, radix: 16));
     }
-  } catch (_) {}
+  } catch (_) {
+    // Not a valid hex colour; the caller falls back to the default.
+  }
   // shiori: the book's own styles, set against whatever page colour the reader chose
   return fallback ?? Colors.grey;
 }

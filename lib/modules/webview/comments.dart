@@ -79,7 +79,9 @@ const _commentsFocusTemplate = r'''
         try {
           const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
           if (visible(target)) return target;
-        } catch (_) {}
+        } catch (_) {
+          /* An invalid fragment selector just means there is no target. */
+        }
       }
       return null;
     };

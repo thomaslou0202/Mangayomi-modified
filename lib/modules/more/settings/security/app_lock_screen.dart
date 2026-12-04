@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:mangayomi/modules/more/settings/security/providers/security_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class AppLockScreen extends ConsumerStatefulWidget {
   const AppLockScreen({super.key});
@@ -36,7 +37,10 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
       if (didAuthenticate && mounted) {
         ref.read(appUnlockedStateProvider.notifier).unlock();
       }
-    } catch (_) {
+    } catch (e, st) {
+      // The lock screen stays up and the user can retry; just leave a trace
+      // of why the platform authenticator failed.
+      reportSwallowed(e, st, context: 'app lock: authenticate');
     } finally {
       if (mounted) {
         setState(() => _isAuthenticating = false);

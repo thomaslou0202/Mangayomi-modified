@@ -27,6 +27,7 @@ import 'package:numberpicker/numberpicker.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Encapsulates libmpv property observation, Aniyomi/Mangayomi Lua script IPC,
 /// custom button script generation, and subtitle property synchronization.
@@ -455,7 +456,9 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
         final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
         await nativePlayer.setProperty('sub-fonts-dir', subDir.path);
         await nativePlayer.setProperty('sub-font', 'Droid Sans Fallback');
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'player: subtitle fonts');
+      }
     }
   }
 }

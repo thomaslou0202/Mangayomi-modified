@@ -21,6 +21,8 @@ import '../../models/manga.dart';
 import '../interface.dart';
 import 'models.dart';
 
+import 'package:mangayomi/utils/log/report_swallowed.dart';
+
 /// Some Mihon sources return memo data without repeating the requested slug.
 /// The memo enriches that address; storing it alone loses the work on refresh.
 String resolveMihonDetailUrl(String requestedUrl, String? returnedUrl) {
@@ -389,8 +391,9 @@ class MihonExtensionService implements ExtensionService {
 
   Map<String, String> getCookie() {
     final rawUa = settingsRepository.current.userAgent?.trim();
-    final userAgent =
-        (rawUa != null && rawUa.isNotEmpty) ? rawUa : defaultUserAgent;
+    final userAgent = (rawUa != null && rawUa.isNotEmpty)
+        ? rawUa
+        : defaultUserAgent;
     final cfProxyUrl = CfProxyStore.url.trim();
     return {
       if (source.baseUrl != null && source.baseUrl!.isNotEmpty)
@@ -442,7 +445,9 @@ class MihonExtensionService implements ExtensionService {
               res = await _postDalvik(body);
             }
           }
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'Mihon: resolve_cf retry');
+        }
       }
     }
     hasError(res);

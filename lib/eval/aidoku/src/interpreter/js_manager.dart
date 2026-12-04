@@ -12,6 +12,8 @@ import 'package:mangayomi/src/rust/aidoku_wasm/host_js.dart' as rust_js;
 
 import '../util/logger.dart';
 
+import 'package:mangayomi/utils/log/report_swallowed.dart';
+
 /// Manages QuickJS runtimes and Webviews for in-WASM JavaScript and Webview execution.
 class AidokuJsManager {
   final Map<int, JavascriptRuntime> _contexts = {};
@@ -276,14 +278,18 @@ class AidokuJsManager {
     for (final runtime in _contexts.values) {
       try {
         disposeJsRuntime(runtime);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku JsManager: dispose JS runtime');
+      }
     }
     _contexts.clear();
 
     for (final webview in _webviews.values) {
       try {
         webview.dispose();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku JsManager: dispose webview');
+      }
     }
     _webviews.clear();
   }
@@ -318,7 +324,9 @@ class _AidokuWebviewContext {
           for (final script in userScripts) {
             try {
               await c.evaluateJavascript(source: script);
-            } catch (_) {}
+            } catch (e, st) {
+              reportSwallowed(e, st, context: 'Aidoku JsManager: user script');
+            }
           }
           isLoaded = true;
           if (loadCompleter != null && !loadCompleter!.isCompleted) {
@@ -365,7 +373,9 @@ class _AidokuWebviewContext {
           for (final script in userScripts) {
             try {
               await c.evaluateJavascript(source: script);
-            } catch (_) {}
+            } catch (e, st) {
+              reportSwallowed(e, st, context: 'Aidoku JsManager: user script');
+            }
           }
           isLoaded = true;
           if (loadCompleter != null && !loadCompleter!.isCompleted) {
@@ -397,7 +407,10 @@ class _AidokuWebviewContext {
     if (loadCompleter != null) {
       try {
         await loadCompleter!.future.timeout(timeout);
-      } catch (_) {}
+      } catch (_) {
+        // A timeout only means the page never signalled load; carry on
+        // with whatever has loaded so far.
+      }
     }
   }
 
@@ -423,7 +436,13 @@ class _AidokuWebviewContext {
           final data = jsonDecode(res.body) as Map<String, dynamic>;
           return data['result']?.toString();
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(
+          e,
+          st,
+          context: 'Aidoku JsManager: evaluate via bridge',
+        );
+      }
     }
     return null;
   }
@@ -437,7 +456,9 @@ class _AidokuWebviewContext {
         );
         final cookieStr = cookies.map((c) => '${c.name}=${c.value}').join('; ');
         return cookieStr;
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'Aidoku JsManager: read cookies');
+      }
     }
     return null;
   }
@@ -445,7 +466,13 @@ class _AidokuWebviewContext {
   Future<void> dispose() async {
     try {
       await headlessWebView?.dispose();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(
+        e,
+        st,
+        context: 'Aidoku JsManager: dispose headless webview',
+      );
+    }
     headlessWebView = null;
     controller = null;
   }

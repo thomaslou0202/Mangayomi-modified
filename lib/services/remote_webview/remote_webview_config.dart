@@ -207,7 +207,9 @@ String buildJavascriptInterfaceScript({
         xhr.open('GET', location.origin + xhrPath + '?call=' + encodeURIComponent(payload), false);
         xhr.send(null);
         if (xhr.status === 200) return decode(xhr.responseText);
-      } catch (e) {}
+      } catch (e) {
+        /* The synchronous XHR bridge is unavailable; fall through to the next transport. */
+      }
     }
     return viaHandler(payload);
   }

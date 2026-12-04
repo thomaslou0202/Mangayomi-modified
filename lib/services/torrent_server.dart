@@ -11,6 +11,7 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/ffi/torrent_server_ffi.dart' as libmtorrentserver_ffi;
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 String _buildQueryString(Map<String, List<String>> parameters) {
   final segments = <String>[];
@@ -134,7 +135,9 @@ class MTorrentServer {
       for (final hash in torrents) {
         await removeTorrent(hash);
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'TorrentServer: remove torrents');
+    }
   }
 
   Future<bool> check() async {

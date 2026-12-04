@@ -6,6 +6,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 part 'storage_usage.g.dart';
 
 @riverpod
@@ -35,10 +36,14 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
         await chapterCacheDir.delete(recursive: true);
       }
       msg = "0.00 B";
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'storage: clear chapter cache');
+    }
     try {
       await _storage.deleteTmpDirectory();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'storage: delete tmp directory');
+    }
     if (msg != null && showToast) {
       state = msg;
       botToast(localizedMessage((l10n) => l10n.cache_cleared));
@@ -54,7 +59,9 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
         await _storage.getCacheDirectory('chapter_disk_cache'),
       );
       return imageCacheSize + chapterCacheSize;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'storage: measure cache size');
+    }
     return 0;
   }
 
@@ -69,7 +76,9 @@ class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
               return total + file.lengthSync();
             });
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'storage: measure directory');
+    }
     return 0;
   }
 }

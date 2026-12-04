@@ -14,6 +14,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Shows a dialog for deleting selected manga from library and/or device.
 void showDeleteMangaDialog({
@@ -144,7 +145,9 @@ Future<String> _deleteImport(Manga manga, String mangaDirectory) async {
       if (chapterFile.existsSync()) {
         chapterFile.deleteSync();
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'library: delete chapter file');
+    }
   }
   return mangaDirectory;
 }

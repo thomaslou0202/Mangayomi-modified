@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/anime/widgets/search_subtitles.dart';
 import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// The player settings sheet's "subtitle" section: delay/speed steppers plus
 /// one row per available subtitle track (from the player and from the
@@ -203,7 +204,13 @@ class _SubtitleSectionWidgetState extends State<SubtitleSectionWidget> {
                 widget.onDone();
                 try {
                   unawaited(widget.onSetSubtitleTrack(sub.subtitle!));
-                } catch (_) {}
+                } catch (e, st) {
+                  reportSwallowed(
+                    e,
+                    st,
+                    context: 'player: select subtitle track',
+                  );
+                }
               },
             );
           }),

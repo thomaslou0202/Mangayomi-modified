@@ -35,6 +35,7 @@ import 'package:mangayomi/modules/library/widgets/continue_shelf.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Main library screen — refactored from 2309 lines to ~350 lines.
 ///
@@ -757,7 +758,9 @@ void addTorrent(BuildContext context, {Manga? manga}) {
                   url: fromUrl ? torrentUrl : null,
                 ).future,
               );
-            } catch (_) {}
+            } catch (e, st) {
+              reportSwallowed(e, st, context: 'library: import torrent');
+            }
             if (!context.mounted) return;
             setState(() => isLoading = false);
             Navigator.pop(context);

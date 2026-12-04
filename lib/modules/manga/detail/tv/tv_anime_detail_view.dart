@@ -25,6 +25,7 @@ import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// TV-only, d-pad-first anime detail. Equal split, screen-padded: the hero
 /// (cover, title, meta, synopsis) and a vertical list of actions on the left,
@@ -99,7 +100,9 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
       await ref.read(
         updateMangaDetailProvider(mangaId: manga.id, isInit: false).future,
       );
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'TV detail: update manga detail');
+    }
     if (mounted) setState(() => _refreshing = false);
   }
 
@@ -132,7 +135,9 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
     // triggers) so the episode list isn't empty.
     try {
       manga.chapters.loadSync();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'TV detail: load chapters');
+    }
     // Filtered + sorted (ascending) episodes, respecting the scanlator/chapter
     // filters — the same list the classic detail shows.
     final episodes = manga.getFilteredChapters();

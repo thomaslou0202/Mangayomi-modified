@@ -6,6 +6,7 @@ import 'package:m_extension_server/m_extension_server.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class MExtensionServerPlatform {
   static Future<void>? _iosStartOperation;
@@ -86,7 +87,9 @@ class MExtensionServerPlatform {
           } else {
             try {
               await MExtensionServer().stopServer();
-            } catch (_) {}
+            } catch (e, st) {
+              reportSwallowed(e, st, context: 'MExtensionServer: stop server');
+            }
           }
         }
         if (localBaseUrl == null) return;
@@ -117,7 +120,10 @@ class MExtensionServerPlatform {
             res.body.contains('"mangayomiMihonBridge"')) {
           return true;
         }
-      } catch (_) {}
+      } catch (_) {
+        // Not reachable just means no bridge is running yet; the caller
+        // starts one.
+      }
       await Future.delayed(const Duration(milliseconds: 250));
     }
     return false;
@@ -128,7 +134,9 @@ class MExtensionServerPlatform {
       if (Platform.isIOS) await _iosStartOperation;
       await MExtensionServer().stopServer();
       if (Platform.isIOS) _iosActiveBaseUrl = null;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'MExtensionServer: stop server');
+    }
   }
 
   Future<bool> checkLocalServer() async =>

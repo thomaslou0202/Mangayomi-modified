@@ -21,6 +21,8 @@ import 'js_htmlparser.dart';
 import 'js_libs.dart';
 import 'js_polyfills.dart';
 
+import 'package:mangayomi/utils/log/report_swallowed.dart';
+
 // Kept importable from here: tests and older call sites reach the runtime
 // helpers through this file, which is where they used to live.
 export 'package:mangayomi/eval/js_runtime.dart'
@@ -112,7 +114,9 @@ const require = (package) => {
                 if (fromDart !== undefined && fromDart !== null) {
                   return raw ? { created: new Date(), value: fromDart } : fromDart;
                 }
-              } catch (_) {}
+              } catch (_) {
+                /* No Dart bridge (or it failed): behave as a cache miss. */
+              }
               if (typeof extension !== "undefined" && extension && extension.pluginSettings && extension.pluginSettings[key]) {
                 const defVal = extension.pluginSettings[key].value;
                 if (defVal !== undefined) {
@@ -132,13 +136,17 @@ const require = (package) => {
               };
               try {
                 sendMessage("ln_storage_set", JSON.stringify([key, value]));
-              } catch (_) {}
+              } catch (_) {
+                /* The in-memory copy above is already updated; persisting is best-effort. */
+              }
             },
             delete: (key) => {
               delete globalThis._lnStorage[getStoreKey(key)];
               try {
                 sendMessage("ln_storage_delete", JSON.stringify([key]));
-              } catch (_) {}
+              } catch (_) {
+                /* The in-memory copy above is already removed; persisting is best-effort. */
+              }
             },
             clearAll: () => {
               const prefix = pId + "_DB_";
@@ -197,7 +205,9 @@ const extension = exports.default;
       if (decoded != null) {
         return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'LNReader: decode headers');
+    }
     return {};
   }
 
@@ -433,7 +443,9 @@ const extension = exports.default;
     if (source.id != null) {
       try {
         savedPref = sourcePreferenceRepository.findByKey(source.id, key);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'LNReader: read source preference');
+      }
     }
 
     // Switch
@@ -574,7 +586,9 @@ const extension = exports.default;
           return strVal.value;
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'LNReader: storage get');
+    }
     return null;
   }
 
@@ -614,7 +628,9 @@ const extension = exports.default;
           existing,
         );
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'LNReader: storage set');
+    }
   }
 
   void _deleteStoredPreference(String key) {
@@ -632,7 +648,9 @@ const extension = exports.default;
           existing,
         );
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'LNReader: storage delete');
+    }
   }
 
   T _extensionCall<T>(String call, T def) {

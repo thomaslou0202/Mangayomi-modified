@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Whether [details] is an image that failed to load: a cover or source icon
 /// the site would not serve. Flutter reports those through the image resource
@@ -406,7 +407,9 @@ class CrashReports {
       if (isReportableFailure(report)) _seen = false;
       _trim();
       _flush();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'CrashReports.record');
+    }
   }
 
   /// Whether this fault has already been sent somewhere.
@@ -443,7 +446,9 @@ class CrashReports {
       timer.cancel();
       try {
         _file?.writeAsStringSync(_encode());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'CrashReports: final write');
+      }
     }
     _reports.clear();
     _pending.clear();
@@ -526,7 +531,9 @@ class CrashReports {
         _writeAgain = false;
         try {
           await file.writeAsString(_encode(), flush: true);
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'CrashReports: write file');
+        }
       } while (_writeAgain);
     }();
     _writing = done;

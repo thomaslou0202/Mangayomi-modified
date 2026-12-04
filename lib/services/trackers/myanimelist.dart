@@ -20,6 +20,7 @@ import 'tracker_account.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 part 'myanimelist.g.dart';
 
 @riverpod
@@ -264,7 +265,9 @@ class MyAnimeList extends _$MyAnimeList
         "yyyy-MM-dd",
         "en_US",
       ).format(DateTime.fromMillisecondsSinceEpoch(epochTime!));
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'MyAnimeList: format date');
+    }
     return date;
   }
 

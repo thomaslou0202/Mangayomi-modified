@@ -116,7 +116,10 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
         if (_scrollController.hasClients) {
           _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
         }
-      } catch (_) {}
+      } catch (_) {
+        // The scroll position can detach between the hasClients check
+        // and the jump; skipping one auto-scroll is harmless.
+      }
     });
   }
 
@@ -582,10 +585,7 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
       return SingleChildScrollView(
         padding: const EdgeInsets.all(ShioriSpace.s12),
         child: SelectableText(
-          const JsonEncoder.withIndent(
-            '  ',
-            _jsonFallback,
-          ).convert(result),
+          const JsonEncoder.withIndent('  ', _jsonFallback).convert(result),
           style: context.shiori.text.meta,
         ),
       );

@@ -17,6 +17,7 @@ import 'package:mangayomi/utils/avif.dart';
 import 'package:path/path.dart';
 import 'package:extended_image_library/src/network/extended_network_image_provider.dart'
     as image_provider;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 // NOTE: encoded image bytes are intentionally NOT cached in memory here.
 // The on-disk cache plus Flutter's decoded imageCache already cover repeat
@@ -52,7 +53,9 @@ class _CacheManager {
           totalSize += await entity.length();
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'image cache: measure size');
+    }
     return totalSize;
   }
 
@@ -91,7 +94,9 @@ class _CacheManager {
                 lastAccessed: lastTime,
               ),
             );
-          } catch (_) {}
+          } catch (e, st) {
+            reportSwallowed(e, st, context: 'image cache: stat entry');
+          }
         }
       }
 
@@ -163,7 +168,9 @@ class CustomExtendedNetworkImageProvider
           return Uint8List.fromList(utf8.encode(Uri.decodeComponent(dataPart)));
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'image provider: decode data URI');
+    }
     return null;
   }
 
@@ -302,7 +309,9 @@ class CustomExtendedNetworkImageProvider
       if (await cacheFile.exists()) {
         await cacheFile.delete();
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'image cache: delete entry');
+    }
     return super.evict(
       cache: cache,
       configuration: configuration,
@@ -449,7 +458,13 @@ class CustomExtendedNetworkImageProvider
         if (now.difference(lastModified) > key.cacheMaxAge!) {
           try {
             await cacheFile.delete();
-          } catch (_) {}
+          } catch (e, st) {
+            reportSwallowed(
+              e,
+              st,
+              context: 'image cache: delete expired entry',
+            );
+          }
         } else {
           data = await cacheFile.readAsBytes();
           // Update last modified timestamp asynchronously for LRU tracking
@@ -463,7 +478,9 @@ class CustomExtendedNetworkImageProvider
         data = null;
         try {
           await cacheFile.delete();
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'image cache: delete corrupt entry');
+        }
       }
     }
 
@@ -486,7 +503,9 @@ class CustomExtendedNetworkImageProvider
                 .writeAsBytes(data);
             // Evict old cache in background if needed (throttled)
             _CacheManager.evictOldestIfNeededThrottled(cacheImagesDirectory);
-          } catch (_) {}
+          } catch (e, st) {
+            reportSwallowed(e, st, context: 'image cache: write entry');
+          }
         }
       } finally {
         _inFlightRequests.remove(md5Key);

@@ -22,6 +22,8 @@ import 'package:mangayomi/utils/error_toast.dart';
 
 import '../../utils/reader_motion.dart';
 
+import 'package:mangayomi/utils/log/report_swallowed.dart';
+
 export 'subsampling_types.dart';
 
 part 'subsampling_pan.dart';
@@ -487,7 +489,9 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       final provider = widget.image;
       try {
         await provider.evict();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'SSIV: evict image');
+      }
     }
 
     if (widget.resolvedFilePath != null) {

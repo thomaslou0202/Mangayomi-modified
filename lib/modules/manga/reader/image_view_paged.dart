@@ -12,6 +12,7 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart'
     as ssiv;
 import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class ImageViewPaged extends ConsumerStatefulWidget {
   final UChapDataPreload data;
@@ -96,7 +97,9 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
         } finally {
           await raf.close();
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'reader: read image header');
+      }
     } else if (widget.data.directory != null && widget.data.index != null) {
       try {
         // Look up whatever extension this page was actually saved under
@@ -116,7 +119,9 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
             await raf.close();
           }
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportSwallowed(e, st, context: 'reader: read image header');
+      }
     }
 
     if (mounted && _isAnimated != isAnimated) {

@@ -13,6 +13,7 @@ import 'package:external_path/external_path.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 String normalizePath(String path) {
   return path.replaceAll('\\', '/').replaceAll(RegExp('/+'), '/');
@@ -238,10 +239,11 @@ Future<List<String>> _externalPathRoots() async {
           .map((path) => path.trim())
           .where((path) => path.isNotEmpty),
     );
-  } catch (e) {
-    debugPrint(
-      '[LocalLibraryScanner] external_path getExternalStorageDirectories '
-      'failed: $e',
+  } catch (e, st) {
+    reportSwallowed(
+      e,
+      st,
+      context: 'LocalLibraryScanner: getExternalStorageDirectories',
     );
   }
 
@@ -249,10 +251,11 @@ Future<List<String>> _externalPathRoots() async {
     try {
       final path = await ExternalPath.getExternalStoragePublicDirectory(type);
       if (path.trim().isNotEmpty) roots.add(path.trim());
-    } catch (e) {
-      debugPrint(
-        '[LocalLibraryScanner] external_path public directory failed: '
-        'type=$type, error=$e',
+    } catch (e, st) {
+      reportSwallowed(
+        e,
+        st,
+        context: 'LocalLibraryScanner: public directory $type',
       );
     }
   }

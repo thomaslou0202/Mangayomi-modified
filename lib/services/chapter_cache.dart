@@ -7,6 +7,7 @@ import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// Service managing the disk cache for chapter page lists
 ///
@@ -92,7 +93,13 @@ class ChapterCache {
       if (pageUrls.any((p) => _isLoopbackProxyUrl(p.url))) {
         try {
           await file.delete();
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(
+            e,
+            st,
+            context: 'ChapterCache: delete loopback-proxy entry',
+          );
+        }
         return null;
       }
 
@@ -213,11 +220,19 @@ class ChapterCache {
             try {
               await entity.delete();
               deletedCount++;
-            } catch (_) {}
+            } catch (e, st) {
+              reportSwallowed(
+                e,
+                st,
+                context: 'ChapterCache: delete expired entry',
+              );
+            }
           }
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'ChapterCache: clean expired entries');
+    }
     return deletedCount;
   }
 }

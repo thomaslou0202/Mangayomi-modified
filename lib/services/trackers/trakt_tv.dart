@@ -17,6 +17,7 @@ import 'expiring_oauth_tracker.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 part 'trakt_tv.g.dart';
 
 @riverpod
@@ -264,7 +265,9 @@ class TraktTv extends _$TraktTv
         track.lastChapterRead = 0;
         return track;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'Trakt: watchlist lookup');
+    }
 
     // Not in history or watchlist - default to plan to watch without modifying remote
     track.status = TrackStatus.planToWatch;

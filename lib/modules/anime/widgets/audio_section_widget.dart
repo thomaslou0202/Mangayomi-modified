@@ -5,6 +5,7 @@ import 'package:mangayomi/modules/anime/utils/video_prefs.dart';
 import 'package:mangayomi/modules/anime/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 /// The player settings sheet's "audio" section: the audio delay, then one row
 /// per available audio track (from the player and from the source's own
@@ -68,7 +69,9 @@ class AudioSectionWidget extends StatelessWidget {
                 onDone();
                 try {
                   onSelect(aud.audio!);
-                } catch (_) {}
+                } catch (e, st) {
+                  reportSwallowed(e, st, context: 'player: select audio track');
+                }
               },
             );
           }),

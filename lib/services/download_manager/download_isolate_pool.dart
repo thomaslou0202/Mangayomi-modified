@@ -18,6 +18,7 @@ import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:path/path.dart' as path;
 import 'package:encrypt/encrypt.dart' as encrypt;
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 final downloadTaskCancellation = <String, bool>{};
 
@@ -675,7 +676,13 @@ Future<void> _downloadFile(
                     itemType,
                   ),
                 );
-              } catch (_) {}
+              } catch (e, st) {
+                reportSwallowed(
+                  e,
+                  st,
+                  context: 'download worker: send progress',
+                );
+              }
             }
           }
         } finally {

@@ -37,6 +37,7 @@ import 'package:xpath_selector_html_parser/xpath_selector_html_parser.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:convert/convert.dart' show hex;
 import 'package:mangayomi/services/anime_extractors/quarkuc_extractor.dart';
+import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class WordSet {
   final List<String> words;
@@ -475,7 +476,9 @@ class MBridge {
       if (locale.isNotEmpty && !_initializedLocales.contains(locale)) {
         try {
           initializeDateFormatting(locale);
-        } catch (_) {}
+        } catch (e, st) {
+          reportSwallowed(e, st, context: 'MBridge: initializeDateFormatting');
+        }
         _initializedLocales.add(locale);
       }
       final format = DateFormat(pattern, locale.isEmpty ? null : locale);
@@ -591,7 +594,10 @@ class MBridge {
       if (formatter != null) {
         try {
           return formatter.parse(cleanedDate).millisecondsSinceEpoch.toString();
-        } catch (_) {}
+        } catch (_) {
+          // The source's own dateFormat did not match; fall back to the
+          // generic formats below.
+        }
       }
     }
 
@@ -611,7 +617,10 @@ class MBridge {
                 .toString();
             newLocale((format, 'en', false));
             return ms;
-          } catch (_) {}
+          } catch (_) {
+            // Not this format; try the next candidate. A miss here is the
+            // normal case, so reporting it would only add noise.
+          }
         }
       }
     } else {
@@ -634,7 +643,10 @@ class MBridge {
                   .toString();
               newLocale((format, locale, false));
               return ms;
-            } catch (_) {}
+            } catch (_) {
+              // Not this format; try the next candidate. A miss here is the
+              // normal case, so reporting it would only add noise.
+            }
           }
         }
       }
@@ -654,7 +666,10 @@ class MBridge {
                   .toString();
               newLocale((format, locale, false));
               return ms;
-            } catch (_) {}
+            } catch (_) {
+              // Not this format; try the next candidate. A miss here is the
+              // normal case, so reporting it would only add noise.
+            }
           }
         }
       }
