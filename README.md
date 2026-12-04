@@ -1,6 +1,10 @@
 # Mangayomi Modified
 
-這是 Mangayomi 客製版的原始碼與發行倉庫。
+這是 Mangayomi 特製版的原始碼與發行倉庫。
+
+本來只是為了讓看小說時可以顯示插圖，~~但越寫越多就變成這樣了~~。
+
+這也是為什麼這版叫插圖版的初始原因。
 
 - [Windows ZIP 與 Android APK](https://github.com/thomaslou0202/Mangayomi-modified/releases)
 - [漫畫、小說與動畫擴充套件庫](https://github.com/thomaslou0202/Mangayomi-Plugins)
