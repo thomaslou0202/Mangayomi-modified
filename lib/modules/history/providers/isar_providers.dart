@@ -40,6 +40,15 @@ Stream<List<Update>> getAllUpdateStream(
   );
 
   await for (final mangaIds in mangaIdsStream) {
-    yield* updateRepository.watchByMangaIds(mangaIds);
+    // Load each row's chapter link here, asynchronously, so the screens never
+    // have to: they used to call loadSync() per row inside build, a sync read
+    // for every update on the UI thread each time the list changed.
+    yield* updateRepository.watchByMangaIds(mangaIds).asyncMap((updates) async {
+      await Future.wait([
+        for (final update in updates)
+          if (!update.chapter.isLoaded) update.chapter.load(),
+      ]);
+      return updates;
+    });
   }
 }

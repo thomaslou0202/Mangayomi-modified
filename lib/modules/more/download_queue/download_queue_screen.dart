@@ -314,10 +314,13 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
           )
           .map((e) => (e.id, e.chapter.value?.id))
           .toList();
-      for (var ids in a) {
-        final (downloadId, chapterId) = ids;
-        final chapter = chapterRepository.findByIdSync(chapterId!);
-        chapter?.cancelDownloads(downloadId!);
+      // One async batch read instead of a sync getSync per row, which stalled
+      // the UI when cancelling a long series.
+      final chapters = await chapterRepository.getAllByIdsAsync([
+        for (final (_, chapterId) in a) chapterId!,
+      ]);
+      for (var i = 0; i < a.length; i++) {
+        chapters[i]?.cancelDownloads(a[i].$1!);
       }
     }
   }

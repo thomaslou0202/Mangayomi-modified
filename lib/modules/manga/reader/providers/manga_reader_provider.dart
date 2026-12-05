@@ -27,3 +27,10 @@ Future<ChapterWithPages> mangaReader(Ref ref, int chapterId) async {
 
   return ChapterWithPages(chapter: chap, pages: pages);
 }
+
+/// The chapter as stored, without its pages. The reader shows it in the bar
+/// (and offers its web page) while the pages load; it used to read it with a
+/// sync getSync on every rebuild of the reader's build method.
+@riverpod
+Future<Chapter?> storedChapter(Ref ref, int chapterId) =>
+    chapterRepository.findById(chapterId);

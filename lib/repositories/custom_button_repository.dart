@@ -37,13 +37,13 @@ class CustomButtonRepository {
     () => isar.writeTxn(() => isar.customButtons.delete(id)),
   );
 
-  // Sync primitives below are for callers already inside a write transaction
-  // opened by another repository's transaction()/writeTransaction() (e.g.
-  // restoreRepository) — they don't queue on their own.
-  void putAllSync(List<CustomButton> buttons) =>
-      isar.customButtons.putAllSync(buttons);
+  // Async primitives below are for callers already inside an async write
+  // transaction opened by another repository (e.g. restoreRepository.runAsync)
+  // — they don't queue on their own.
+  Future<void> putAllAsync(List<CustomButton> buttons) =>
+      isar.customButtons.putAll(buttons);
 
-  void clearSync() => isar.customButtons.clearSync();
+  Future<void> clearAsync() => isar.customButtons.clear();
 }
 
 final customButtonRepository = CustomButtonRepository();

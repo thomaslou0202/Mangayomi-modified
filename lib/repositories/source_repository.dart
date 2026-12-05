@@ -35,6 +35,9 @@ class SourceRepository {
 
   Future<Source?> findByIdAsync(int id) => isar.sources.get(id);
 
+  Future<List<Source>> getAllAsync() =>
+      isar.sources.filter().idIsNotNull().findAll();
+
   List<Source> getAllOrInstalled({bool installedOnly = false}) {
     var sourcesFilter = isar.sources.filter().idIsNotNull();
     if (installedOnly) {
@@ -197,12 +200,13 @@ class SourceRepository {
   Future<void> clearAll() =>
       dbWriteQueue.run(() => isar.writeTxnSync(() => isar.sources.clearSync()));
 
-  // Sync primitive below is for callers already inside a write transaction
-  // opened by another repository's transaction()/writeTransaction() (e.g.
-  // restoreRepository) — it doesn't queue on its own.
-  void putAllSync(List<Source> sources) => isar.sources.putAllSync(sources);
+  // Async primitives below are for callers already inside an async write
+  // transaction opened by another repository (e.g. restoreRepository.runAsync)
+  // — they don't queue on their own.
+  Future<void> putAllAsync(List<Source> sources) =>
+      isar.sources.putAll(sources);
 
-  void clearSync() => isar.sources.clearSync();
+  Future<void> clearAsync() => isar.sources.clear();
 
   // Marks source as the last one tapped into within itemType, so it sorts
   // first next time; every other source of that itemType loses the flag.

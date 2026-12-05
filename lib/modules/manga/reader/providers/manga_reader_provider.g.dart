@@ -83,3 +83,92 @@ final class MangaReaderFamily extends $Family
   @override
   String toString() => r'mangaReaderProvider';
 }
+
+/// The chapter as stored, without its pages. The reader shows it in the bar
+/// (and offers its web page) while the pages load; it used to read it with a
+/// sync getSync on every rebuild of the reader's build method.
+
+@ProviderFor(storedChapter)
+final storedChapterProvider = StoredChapterFamily._();
+
+/// The chapter as stored, without its pages. The reader shows it in the bar
+/// (and offers its web page) while the pages load; it used to read it with a
+/// sync getSync on every rebuild of the reader's build method.
+
+final class StoredChapterProvider
+    extends
+        $FunctionalProvider<AsyncValue<Chapter?>, Chapter?, FutureOr<Chapter?>>
+    with $FutureModifier<Chapter?>, $FutureProvider<Chapter?> {
+  /// The chapter as stored, without its pages. The reader shows it in the bar
+  /// (and offers its web page) while the pages load; it used to read it with a
+  /// sync getSync on every rebuild of the reader's build method.
+  StoredChapterProvider._({
+    required StoredChapterFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'storedChapterProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$storedChapterHash();
+
+  @override
+  String toString() {
+    return r'storedChapterProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Chapter?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Chapter?> create(Ref ref) {
+    final argument = this.argument as int;
+    return storedChapter(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is StoredChapterProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$storedChapterHash() => r'9abb0111656465217451635729d0fb0e6d903e84';
+
+/// The chapter as stored, without its pages. The reader shows it in the bar
+/// (and offers its web page) while the pages load; it used to read it with a
+/// sync getSync on every rebuild of the reader's build method.
+
+final class StoredChapterFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Chapter?>, int> {
+  StoredChapterFamily._()
+    : super(
+        retry: null,
+        name: r'storedChapterProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The chapter as stored, without its pages. The reader shows it in the bar
+  /// (and offers its web page) while the pages load; it used to read it with a
+  /// sync getSync on every rebuild of the reader's build method.
+
+  StoredChapterProvider call(int chapterId) =>
+      StoredChapterProvider._(argument: chapterId, from: this);
+
+  @override
+  String toString() => r'storedChapterProvider';
+}

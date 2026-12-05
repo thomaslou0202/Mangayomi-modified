@@ -200,14 +200,14 @@ class TrackRepository {
 
   void deleteSync(int id) => isar.tracks.deleteSync(id);
 
-  void putAllSync(List<Track> tracks) => isar.tracks.putAllSync(tracks);
+  Future<void> putAllAsync(List<Track> tracks) => isar.tracks.putAll(tracks);
 
-  void clearSync() => isar.tracks.clearSync();
+  Future<void> clearAsync() => isar.tracks.clear();
 
-  void putAllPreferencesSync(List<TrackPreference> preferences) =>
-      isar.trackPreferences.putAllSync(preferences);
+  Future<void> putAllPreferencesAsync(List<TrackPreference> preferences) =>
+      isar.trackPreferences.putAll(preferences);
 
-  void clearPreferencesSync() => isar.trackPreferences.clearSync();
+  Future<void> clearPreferencesAsync() => isar.trackPreferences.clear();
 
   // Escape hatch for track-rooted transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>

@@ -232,9 +232,9 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
         update.when(
           data: (entries) {
             // Resolve chapter/manga once here instead of per row in itemBuilder.
+            // getAllUpdateStream has already loaded each chapter link.
             final chapterByUpdateId = <int, Chapter>{};
             for (final e in entries) {
-              if (!e.chapter.isLoaded) e.chapter.loadSync();
               final c = e.chapter.value;
               if (c != null) chapterByUpdateId[e.id!] = c;
             }

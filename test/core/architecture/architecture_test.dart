@@ -112,25 +112,10 @@ List<String> _findSyncDbCalls(String directory) {
 /// not listed here, fails; a file going under its count also fails so the
 /// entry gets lowered (or removed) and the ground gained cannot be lost.
 const Map<String, int> _syncDbCallAllowlist = {
-  'lib/modules/library/providers/add_torrent.dart': 6,
-  'lib/modules/library/providers/library_state_provider.dart': 2,
   'lib/modules/library/tv_home/tv_home_layout.dart': 1,
-  'lib/modules/library/widgets/continue_reader_button.dart': 1,
-  'lib/modules/main_view/nav_actions.dart': 1,
   'lib/modules/manga/detail/tv/tv_anime_detail_view.dart': 2,
   'lib/modules/manga/detail/widgets/read_action.dart': 1,
-  'lib/modules/manga/download/providers/download_provider.dart': 1,
-  'lib/modules/manga/reader/reader_view.dart': 1,
-  'lib/modules/mass_migration/services/mass_migration_service.dart': 8,
-  'lib/modules/more/data_and_storage/providers/kotatsu_restore_service.dart':
-      10,
-  'lib/modules/more/data_and_storage/providers/mangayomi_restore_service.dart':
-      38,
-  'lib/modules/more/data_and_storage/providers/tachiyomi_restore_service.dart':
-      20,
-  'lib/modules/more/download_queue/download_queue_screen.dart': 1,
   'lib/modules/novel/novel_reader_view.dart': 1,
-  'lib/modules/updates/updates_screen.dart': 1,
 };
 
 void main() {

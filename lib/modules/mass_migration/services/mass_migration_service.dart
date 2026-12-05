@@ -75,43 +75,46 @@ Future<_MigrationSnapshot> _captureMigrationSnapshot({
   String? historyDate;
   final chaptersProgress = <Chapter>[];
   final sourceTitle = oldManga.name ?? '';
+  // Read before the transaction: the WidgetRef may be gone by the time the
+  // async transaction body resumes.
+  final sync = ref.read(synchingProvider(syncId: 1).notifier);
+  await oldManga.chapters.load();
+  final oldChapters = oldManga.chapters.toList();
 
-  await mangaRepository.writeTransaction(() {
-    final histories = historyRepository.getAllByMangaIdSortedByDate(
+  await mangaRepository.writeTransactionAsync(() async {
+    final histories = await historyRepository.getAllByMangaIdSortedByDateAsync(
       oldManga.id,
     );
+    final lastHistory = histories.lastOrNull;
+    await lastHistory?.chapter.load();
     historyChapter = _chapterNumber(
       sourceTitle,
-      histories.lastOrNull?.chapter.value?.name,
+      lastHistory?.chapter.value?.name,
     );
-    historyDate = histories.lastOrNull?.date;
+    historyDate = lastHistory?.date;
     for (final history in histories) {
-      historyRepository.deleteSync(history.id!);
-      ref
-          .read(synchingProvider(syncId: 1).notifier)
-          .addChangedPart(
-            ActionType.removeHistory,
-            history.id,
-            '{}',
-            false,
-            clientId: history.clientId,
-          );
+      await historyRepository.deleteAsync(history.id!);
+      await sync.addChangedPartAsync(
+        ActionType.removeHistory,
+        history.id,
+        '{}',
+        false,
+        clientId: history.clientId,
+      );
     }
     // Batch delete all updates for oldManga via mangaId index
-    updateRepository.deleteAllByMangaIdSync(oldManga.id);
+    await updateRepository.deleteAllByMangaIdAsync(oldManga.id);
 
-    for (final chapter in oldManga.chapters) {
+    for (final chapter in oldChapters) {
       chaptersProgress.add(chapter);
-      chapterRepository.deleteSync(chapter.id!);
-      ref
-          .read(synchingProvider(syncId: 1).notifier)
-          .addChangedPart(
-            ActionType.removeChapter,
-            chapter.id,
-            '{}',
-            false,
-            clientId: chapter.clientId,
-          );
+      await chapterRepository.deleteAsync(chapter.id!);
+      await sync.addChangedPartAsync(
+        ActionType.removeChapter,
+        chapter.id,
+        '{}',
+        false,
+        clientId: chapter.clientId,
+      );
     }
   });
 
@@ -179,8 +182,8 @@ Future<void> _syncMigratedMangaFromPreview({
     ..lastUpdate = DateTime.now().millisecondsSinceEpoch
     ..updatedAt = DateTime.now().millisecondsSinceEpoch;
 
-  await mangaRepository.writeTransaction(() {
-    final mangaId = mangaRepository.putSync(oldManga);
+  await mangaRepository.writeTransactionAsync(() async {
+    final mangaId = await mangaRepository.putAsync(oldManga);
     final previewChapters = preview.chapters ?? const [];
     final chapters = previewChapters
         .map(
@@ -202,9 +205,9 @@ Future<void> _syncMigratedMangaFromPreview({
         )
         .toList();
     final orderedChapters = chapters.reversed.toList();
-    chapterRepository.putAllSync(orderedChapters);
+    await chapterRepository.putAllAsync(orderedChapters);
     for (final chapter in orderedChapters) {
-      chapter.manga.saveSync();
+      await chapter.manga.save();
     }
   });
 }
@@ -213,7 +216,7 @@ Future<void> _restoreMigrationProgress({
   required Manga oldManga,
   required _MigrationSnapshot snapshot,
 }) {
-  return mangaRepository.writeTransaction(() {
+  return mangaRepository.writeTransactionAsync(() async {
     // Index the destination's chapters by number once, then match on that
     // number. The old lookup extracted the leading digits of the name and ran
     // nameContains against them, so "Chapter 1" also matched "Chapter 10" and
@@ -221,7 +224,9 @@ Future<void> _restoreMigrationProgress({
     // progress could land on a chapter the reader had never opened.
     final destinationTitle = oldManga.name ?? '';
     final byNumber = <double, Chapter>{};
-    for (final chapter in chapterRepository.getAllByMangaIdIndex(oldManga.id)) {
+    for (final chapter in await chapterRepository.getAllByMangaIdAsync(
+      oldManga.id,
+    )) {
       final number = _chapterNumber(destinationTitle, chapter.name);
       if (number != null) byNumber.putIfAbsent(number, () => chapter);
     }
@@ -238,23 +243,24 @@ Future<void> _restoreMigrationProgress({
       }
     }
     if (updatedChapters.isNotEmpty) {
-      chapterRepository.putAllSync(updatedChapters);
+      await chapterRepository.putAllAsync(updatedChapters);
     }
 
     final historyChapter = snapshot.historyChapter == null
         ? null
         : byNumber[snapshot.historyChapter];
     if (historyChapter != null) {
-      historyRepository.putSync(
-        History(
-          mangaId: oldManga.id,
-          date:
-              snapshot.historyDate ??
-              DateTime.now().millisecondsSinceEpoch.toString(),
-          itemType: oldManga.itemType,
-          chapterId: historyChapter.id,
-        )..chapter.value = historyChapter,
-      );
+      final history = History(
+        mangaId: oldManga.id,
+        date:
+            snapshot.historyDate ??
+            DateTime.now().millisecondsSinceEpoch.toString(),
+        itemType: oldManga.itemType,
+        chapterId: historyChapter.id,
+      )..chapter.value = historyChapter;
+      await historyRepository.putAsync(history);
+      // Unlike putSync, Isar's async put does not save links.
+      await history.chapter.save();
     }
   });
 }

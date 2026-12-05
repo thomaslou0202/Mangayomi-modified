@@ -102,10 +102,10 @@ class SettingsRepository {
 
   Future<int> putAsync(Settings s) => isar.settings.put(s);
 
-  void putAllSync(List<Settings> settingsList) =>
-      isar.settings.putAllSync(settingsList);
+  Future<void> putAllAsync(List<Settings> settingsList) =>
+      isar.settings.putAll(settingsList);
 
-  void clearSync() => isar.settings.clearSync();
+  Future<void> clearAsync() => isar.settings.clear();
 
   // Escape hatch for Settings-rooted transactions too specific to name
   // (e.g. first-run seeding).

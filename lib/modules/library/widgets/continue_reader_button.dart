@@ -43,13 +43,14 @@ class ContinueReaderButton extends ConsumerWidget {
     );
   }
 
-  void _resume(BuildContext context, WidgetRef ref) {
+  Future<void> _resume(BuildContext context, WidgetRef ref) async {
     final incognitoMode = ref.read(incognitoModeStateProvider);
     final history = incognitoMode
         ? null
         : historyRepository.findByMangaId(entry.id!);
     if (history != null && !history.chapter.isLoaded) {
-      history.chapter.loadSync();
+      await history.chapter.load();
+      if (!context.mounted) return;
     }
     final lastReadChapter = history?.chapter.value;
     if (lastReadChapter != null) {
