@@ -33,6 +33,9 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
   bool get scrollRestoreScheduled;
   set scrollRestoreScheduled(bool value);
 
+  /// Reports the reading position to the reader's session.
+  void reportNovelPosition(double offset, double maxOffset, {bool save});
+
   // ── Pagination State ──────────────────────────────────────────────────────
   PageMode? lastEffectivePageMode;
   ReaderMode? lastReaderMode;
@@ -288,7 +291,7 @@ mixin NovelPaginationAndTtsMixin<T extends ConsumerStatefulWidget>
                   : pagination.progressForPage(pageIndex);
               offset = progress * (maxOffset > 0 ? maxOffset : 100);
               maxOffset = (maxOffset > 0 ? maxOffset : 100);
-              readerController.setChapterOffset(offset, maxOffset, true);
+              reportNovelPosition(offset, maxOffset, save: true);
               rebuildDetail.add(offset);
             },
             itemBuilder: (context, index) {

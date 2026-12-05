@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -100,6 +99,11 @@ class NovelBottomBar extends ConsumerWidget {
   final Chapter chapter;
   final NovelReaderController readerController;
   final bool isVisible;
+
+  /// Switch chapters through the reader's session, which also tells the
+  /// reader being replaced to leave fullscreen alone.
+  final VoidCallback onPreviousChapter;
+  final VoidCallback onNextChapter;
   final Color Function(BuildContext) backgroundColor;
   final Stream<double> rebuildStream;
   final ReaderMode readerMode;
@@ -123,6 +127,8 @@ class NovelBottomBar extends ConsumerWidget {
     required this.chapter,
     required this.readerController,
     required this.isVisible,
+    required this.onPreviousChapter,
+    required this.onNextChapter,
     required this.backgroundColor,
     required this.rebuildStream,
     required this.readerMode,
@@ -224,13 +230,7 @@ class NovelBottomBar extends ConsumerWidget {
                                 icon: Symbols.skip_previous_rounded,
                                 tooltip: context.l10n.previous_chapter,
                                 onPressed: hasPrevChapter
-                                    ? () {
-                                        pushReplacementMangaReaderView(
-                                          context: context,
-                                          chapter: readerController
-                                              .getPrevChapter(),
-                                        );
-                                      }
+                                    ? onPreviousChapter
                                     : null,
                               ),
                               const SizedBox(width: ShioriSpace.s8),
@@ -408,13 +408,7 @@ class NovelBottomBar extends ConsumerWidget {
                                 icon: Symbols.skip_next_rounded,
                                 tooltip: context.l10n.next_chapter,
                                 onPressed: hasNextChapter
-                                    ? () {
-                                        pushReplacementMangaReaderView(
-                                          context: context,
-                                          chapter: readerController
-                                              .getNextChapter(),
-                                        );
-                                      }
+                                    ? onNextChapter
                                     : null,
                               ),
                             ],

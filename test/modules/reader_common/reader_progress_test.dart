@@ -12,6 +12,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/manga/reader/providers/reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/reader_session.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 
 void main() {
@@ -95,13 +96,71 @@ void main() {
 
     container
         .read(novelReaderControllerProvider(chapter: chapter).notifier)
-        .setChapterOffset(95, 100, true);
+        .saveNovelPosition(
+          container
+              .read(novelReaderControllerProvider(chapter: chapter).notifier)
+              .novelPosition(95, 100),
+        );
     await dbWriteQueue.whenIdle();
 
     final saved = (await database.chapters.get(chapter.id!))!;
     expect(saved.isRead, isTrue);
     expect(saved.lastPageRead, '0.95');
     expect((await database.chapters.get(copy.id!))!.isRead, isTrue);
+  });
+
+  test('a novel position is the fraction scrolled, read from 90%', () async {
+    final (_, chapter, _) = await seed(ItemType.novel);
+    final novel = container.read(
+      novelReaderControllerProvider(chapter: chapter).notifier,
+    );
+
+    final half = novel.novelPosition(450, 1000);
+    expect(half.encoded, '0.45');
+    expect(half.isRead, isFalse);
+    expect((half.done, half.total), (450, 1000));
+    expect(novel.novelPosition(900, 1000).isRead, isTrue);
+
+    // Before the chapter is laid out its length is still 0: nothing is read
+    // and the session must not treat it as due for fetching ahead.
+    final unknown = novel.novelPosition(0, 0);
+    expect(unknown.encoded, '0.0');
+    expect(unknown.isRead, isFalse);
+    expect(unknown.total, 0);
+  });
+
+  test('scrolling past 90% saves the novel chapter as read once', () async {
+    final (_, chapter, _) = await seed(ItemType.novel);
+    final novel = container.read(
+      novelReaderControllerProvider(chapter: chapter).notifier,
+    );
+    final session = ReaderSession(
+      host: _NovelHost(novel),
+      chapter: chapter,
+      onError: (e, st, c) => fail('$c: $e'),
+    );
+
+    await session.updatePosition(novel.novelPosition(300, 1000));
+    await dbWriteQueue.whenIdle();
+    expect(
+      (await database.chapters.get(chapter.id!))!.lastPageRead,
+      isEmpty,
+      reason: 'an ordinary scroll update does not write the chapter',
+    );
+
+    await session.updatePosition(novel.novelPosition(920, 1000));
+    await dbWriteQueue.whenIdle();
+    final saved = (await database.chapters.get(chapter.id!))!;
+    expect(saved.isRead, isTrue);
+    expect(saved.lastPageRead, '0.92');
+
+    await session.updatePosition(novel.novelPosition(950, 1000), save: true);
+    await dbWriteQueue.whenIdle();
+    expect(
+      (await database.chapters.get(chapter.id!))!.lastPageRead,
+      '0.95',
+      reason: 'leaving the reader still saves where it was left',
+    );
   });
 
   test('a manga page is kept on the chapter, not in Settings', () async {
@@ -165,12 +224,45 @@ void main() {
     });
     final (_, chapter, copy) = await seed(ItemType.novel);
 
-    container
-        .read(novelReaderControllerProvider(chapter: chapter).notifier)
-        .setChapterOffset(100, 100, true);
+    final novel = container.read(
+      novelReaderControllerProvider(chapter: chapter).notifier,
+    );
+    novel.saveNovelPosition(novel.novelPosition(100, 100));
     await dbWriteQueue.whenIdle();
 
     expect((await database.chapters.get(chapter.id!))!.isRead, isFalse);
     expect((await database.chapters.get(copy.id!))!.isRead, isFalse);
   });
+}
+
+/// Hands the session's saves to the real controller; history and chapter
+/// switching are not what these tests are about.
+class _NovelHost extends ReaderSessionHost {
+  _NovelHost(this.controller);
+
+  final NovelReaderController controller;
+
+  @override
+  void commitProgress(Chapter chapter, ReaderPosition position) =>
+      controller.saveNovelPosition(position);
+
+  @override
+  Future<void> writeHistory(Chapter chapter, {required int elapsedSeconds}) =>
+      Future.value();
+
+  @override
+  bool hasNextChapter(Chapter from) => false;
+
+  @override
+  bool hasPreviousChapter(Chapter from) => false;
+
+  @override
+  Chapter nextChapter(Chapter from) => throw StateError('no next chapter');
+
+  @override
+  Chapter previousChapter(Chapter from) =>
+      throw StateError('no previous chapter');
+
+  @override
+  void openChapter(Chapter target, {required bool fromEnd}) {}
 }
