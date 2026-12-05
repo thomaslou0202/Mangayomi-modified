@@ -47,8 +47,8 @@ Future<void> resumeLatestHistory(
       ? historyRepository.getLatestHistory(itemType)
       : historyRepository.getLatestHistory();
   if (history != null && history.chapterId != null) {
-    final chapter = chapterRepository.findByIdSync(history.chapterId!);
-    if (chapter != null && chapter.manga.value != null) {
+    final chapter = await chapterRepository.findById(history.chapterId!);
+    if (chapter != null && chapter.manga.value != null && context.mounted) {
       await pushMangaReaderView(context: context, chapter: chapter);
       return;
     }

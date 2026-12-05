@@ -136,7 +136,7 @@ final class DownloadChapterProvider
   }
 }
 
-String _$downloadChapterHash() => r'702a18832ec656beb0aac10faf83b695b65407ed';
+String _$downloadChapterHash() => r'4974ebdf50dab9a711c56e3d744c9a80a26186b0';
 
 final class DownloadChapterFamily extends $Family
     with
@@ -215,7 +215,7 @@ final class ProcessDownloadsProvider
   }
 }
 
-String _$processDownloadsHash() => r'7aa91bc5f5950aabdbb3f7cedd13b588625fd987';
+String _$processDownloadsHash() => r'c8b2f3668ca2e344ac5265ad1f1afd98750c1c01';
 
 final class ProcessDownloadsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<void>, bool?> {

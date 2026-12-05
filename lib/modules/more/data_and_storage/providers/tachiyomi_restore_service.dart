@@ -51,14 +51,17 @@ class TachiyomiRestoreService {
       CodedBufferReader(content, sizeLimit: 250 << 20),
     );
 
-    final installedSources = sourceRepository
-        .getAll()
+    // Read before the transactions: restore never writes sources, and the
+    // async transactions below cannot make sync reads.
+    final allSources = await sourceRepository.getAllAsync();
+    final sourcesById = {for (final s in allSources) s.id: s};
+    final installedSources = allSources
         .where((s) => s.isAdded ?? false)
         .toList();
 
     Source? resolveSource(String originalName, ItemType itemType) {
       final decision = sourceDecisions[originalName];
-      if (decision != null) return sourceRepository.getById(decision);
+      if (decision != null) return sourcesById[decision];
       return installedSources.firstWhereOrNull(
         (s) =>
             s.itemType == itemType &&
@@ -67,15 +70,15 @@ class TachiyomiRestoreService {
     }
 
     final categoryByOrder = <int, Category>{};
-    await restoreRepository.run(() {
+    await restoreRepository.run(() async {
       if (!merge) {
-        categoryRepository.clearSync();
-        mangaRepository.clearSync();
-        chapterRepository.clearSync();
-        historyRepository.clearSync();
+        await categoryRepository.clearAsync();
+        await mangaRepository.clearAsync();
+        await chapterRepository.clearAsync();
+        await historyRepository.clearAsync();
       }
       final existingCategories = merge
-          ? categoryRepository.getByItemType(ItemType.manga)
+          ? await categoryRepository.getByItemTypeAsync(ItemType.manga)
           : <Category>[];
       for (var category in backup.backupCategories) {
         final order = protoInt(category.order);
@@ -92,12 +95,14 @@ class TachiyomiRestoreService {
           forItemType: ItemType.manga,
           pos: order,
         );
-        categoryRepository.putSync(cat);
+        await categoryRepository.putAsync(cat);
         categoryByOrder[order] = cat;
       }
       final existingMangaByLink = merge
           ? {
-              for (var m in mangaRepository.getByItemType(ItemType.manga))
+              for (var m in await mangaRepository.getByItemTypeAsync(
+                ItemType.manga,
+              ))
                 if (m.link != null) m.link!: m,
             }
           : <String, Manga>{};
@@ -144,10 +149,12 @@ class TachiyomiRestoreService {
             manga.source = "MangaDex";
           }
         }
-        mangaRepository.putSync(manga);
+        await mangaRepository.putAsync(manga);
         final existingChaptersByUrl = merge && !isNewManga
             ? {
-                for (var c in chapterRepository.getAllByMangaId(manga.id))
+                for (var c in await chapterRepository.getAllByMangaIdAsync(
+                  manga.id,
+                ))
                   if (c.url != null) c.url!: c,
               }
             : <String, Chapter>{};
@@ -169,8 +176,8 @@ class TachiyomiRestoreService {
             scanlator: tempChapter.scanlator,
             url: tempChapter.url,
           );
-          chapterRepository.putSync(chapter..manga.value = manga);
-          chapter.manga.saveSync();
+          await chapterRepository.putAsync(chapter..manga.value = manga);
+          await chapter.manga.save();
           if (chapter.url != null) chaptersByUrl[chapter.url!] = chapter;
           if ((history == null ||
               int.parse(history.date ?? "0") <
@@ -185,7 +192,7 @@ class TachiyomiRestoreService {
             )..chapter.value = chapter;
           }
         }
-        _saveHistory(
+        await _saveHistory(
           series: manga,
           itemType: ItemType.manga,
           fromChapters: history,
@@ -208,9 +215,9 @@ class TachiyomiRestoreService {
           ? backupAnime.backupAnimeSources
           : backupAnime.legacyBackupAnimeSources;
       final categoryByOrder = <int, Category>{};
-      await restoreRepository.run(() {
+      await restoreRepository.run(() async {
         final existingAnimeCategories = merge
-            ? categoryRepository.getByItemType(ItemType.anime)
+            ? await categoryRepository.getByItemTypeAsync(ItemType.anime)
             : <Category>[];
         for (var category in animeCategories) {
           final order = protoInt(category.order);
@@ -227,12 +234,14 @@ class TachiyomiRestoreService {
             forItemType: ItemType.anime,
             pos: order,
           );
-          categoryRepository.putSync(cat);
+          await categoryRepository.putAsync(cat);
           categoryByOrder[order] = cat;
         }
         final existingAnimeByLink = merge
             ? {
-                for (var m in mangaRepository.getByItemType(ItemType.anime))
+                for (var m in await mangaRepository.getByItemTypeAsync(
+                  ItemType.anime,
+                ))
                   if (m.link != null) m.link!: m,
               }
             : <String, Manga>{};
@@ -284,10 +293,12 @@ class TachiyomiRestoreService {
               sourceId: boundSource?.id,
             );
           }
-          mangaRepository.putSync(anime);
+          await mangaRepository.putAsync(anime);
           final existingEpisodesByUrl = merge && !isNewAnime
               ? {
-                  for (var c in chapterRepository.getAllByMangaId(anime.id))
+                  for (var c in await chapterRepository.getAllByMangaIdAsync(
+                    anime.id,
+                  ))
                     if (c.url != null) c.url!: c,
                 }
               : <String, Chapter>{};
@@ -307,8 +318,8 @@ class TachiyomiRestoreService {
               scanlator: tempEpisode.scanlator,
               url: tempEpisode.url,
             );
-            chapterRepository.putSync(episode..manga.value = anime);
-            episode.manga.saveSync();
+            await chapterRepository.putAsync(episode..manga.value = anime);
+            await episode.manga.save();
             if (episode.url != null) episodesByUrl[episode.url!] = episode;
             if ((history == null ||
                 int.parse(history.date ?? "0") <
@@ -321,7 +332,7 @@ class TachiyomiRestoreService {
               )..chapter.value = episode;
             }
           }
-          _saveHistory(
+          await _saveHistory(
             series: anime,
             itemType: ItemType.anime,
             fromChapters: history,
@@ -333,12 +344,12 @@ class TachiyomiRestoreService {
       });
     }
 
-    await restoreRepository.run(() {
+    await restoreRepository.run(() async {
       if (!merge) {
-        downloadRepository.clearSync();
-        updateRepository.clearSync();
-        trackRepository.clearSync();
-        trackRepository.clearPreferencesSync();
+        await downloadRepository.clearAsync();
+        await updateRepository.clearAsync();
+        await trackRepository.clearAsync();
+        await trackRepository.clearPreferencesAsync();
       }
     });
     invalidateCommonRestoreState(ref);
@@ -349,14 +360,14 @@ class TachiyomiRestoreService {
   /// so it only stands in when there are no entries. A merge over an existing
   /// row keeps the larger time and the later date, so restoring the same
   /// backup twice never double-counts.
-  static void _saveHistory({
+  static Future<void> _saveHistory({
     required Manga series,
     required ItemType itemType,
     required History? fromChapters,
     required List<BackupHistory> entries,
     required Map<String, Chapter> chaptersByUrl,
     required bool merge,
-  }) {
+  }) async {
     final summary = summarizeBackupHistory(entries);
     final lastReadMs = summary.lastReadMs;
     final latestUrl = lastReadMs == null
@@ -365,7 +376,7 @@ class TachiyomiRestoreService {
     final latestChapter = chaptersByUrl[latestUrl];
 
     final existing = merge
-        ? historyRepository.findFirstByMangaId(series.id)
+        ? await historyRepository.findFirstByMangaIdAsync(series.id)
         : null;
     if (existing != null) {
       existing.readingTimeSeconds = max(
@@ -380,8 +391,8 @@ class TachiyomiRestoreService {
           existing.chapter.value = latestChapter;
         }
       }
-      historyRepository.putSync(existing);
-      existing.chapter.saveSync();
+      await historyRepository.putAsync(existing);
+      await existing.chapter.save();
       return;
     }
 
@@ -397,8 +408,8 @@ class TachiyomiRestoreService {
     if (history == null) return;
     if (lastReadMs != null) history.date = '$lastReadMs';
     if (summary.seconds > 0) history.readingTimeSeconds = summary.seconds;
-    historyRepository.putSync(history);
-    history.chapter.saveSync();
+    await historyRepository.putAsync(history);
+    await history.chapter.save();
   }
 }
 

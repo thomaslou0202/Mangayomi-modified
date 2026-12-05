@@ -67,7 +67,7 @@ class MangaReaderView extends ConsumerWidget {
     final chapterData = ref.watch(mangaReaderProvider(chapterId));
     // The chapter as stored, for the bar and the way to the web while its
     // pages are not there yet.
-    final stored = chapterRepository.findByIdSync(chapterId);
+    final stored = ref.watch(storedChapterProvider(chapterId)).value;
     Future<void> retry() async {
       final chapter = await chapterRepository.findById(chapterId);
       if (chapter != null) {

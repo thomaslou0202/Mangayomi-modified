@@ -20,13 +20,13 @@ class KotatsuRestoreService {
   static Future<void> restore(Ref ref, Archive archive) async {
     try {
       final backup = parseKotatsuBackup(archive);
-      await restoreRepository.run(() {
-        categoryRepository.clearSync();
-        mangaRepository.clearSync();
+      await restoreRepository.run(() async {
+        await categoryRepository.clearAsync();
+        await mangaRepository.clearAsync();
 
         final categoryIdMap = <int, int>{};
         for (final category in backup.categories) {
-          final restoredId = categoryRepository.putSync(
+          final restoredId = await categoryRepository.putAsync(
             Category(
               name: category.name,
               forItemType: ItemType.manga,
@@ -65,16 +65,16 @@ class KotatsuRestoreService {
             favorite: true,
             sourceId: null,
           );
-          mangaRepository.putSync(manga);
+          await mangaRepository.putAsync(manga);
         }
       });
-      await restoreRepository.run(() {
-        chapterRepository.clearSync();
-        downloadRepository.clearSync();
-        historyRepository.clearSync();
-        updateRepository.clearSync();
-        trackRepository.clearSync();
-        trackRepository.clearPreferencesSync();
+      await restoreRepository.run(() async {
+        await chapterRepository.clearAsync();
+        await downloadRepository.clearAsync();
+        await historyRepository.clearAsync();
+        await updateRepository.clearAsync();
+        await trackRepository.clearAsync();
+        await trackRepository.clearPreferencesAsync();
       });
       invalidateCommonRestoreState(ref);
     } catch (e) {

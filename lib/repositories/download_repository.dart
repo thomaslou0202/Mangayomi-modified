@@ -122,13 +122,13 @@ class DownloadRepository {
   Future<T> transaction<T>(T Function() body) =>
       dbWriteQueue.run(() => isar.txnSync(body));
 
-  // Sync primitives below are for callers already inside a write transaction
-  // opened by another repository's transaction()/writeTransaction() (e.g.
-  // restoreRepository) — they don't queue on their own.
-  void putAllSync(List<Download> downloads) =>
-      isar.downloads.putAllSync(downloads);
+  // Async primitives below are for callers already inside an async write
+  // transaction opened by another repository (e.g. restoreRepository.runAsync)
+  // — they don't queue on their own.
+  Future<void> putAllAsync(List<Download> downloads) =>
+      isar.downloads.putAll(downloads);
 
-  void clearSync() => isar.downloads.clearSync();
+  Future<void> clearAsync() => isar.downloads.clear();
 }
 
 final downloadRepository = DownloadRepository();

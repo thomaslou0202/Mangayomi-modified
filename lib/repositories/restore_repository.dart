@@ -8,8 +8,12 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 // This just gives restore its own queued write path, consistent with the
 // rest of the app, without forcing that logic into the wrong repository.
 class RestoreRepository {
-  Future<T> run<T>(T Function() body) =>
-      dbWriteQueue.run(() => isar.writeTxnSync<T>(body));
+  // An async transaction: the writeTxnSync this used to open blocked the UI
+  // thread for the whole length of a large restore. Everything inside must use
+  // the repositories' *Async primitives, as Isar rejects sync calls inside an
+  // async transaction.
+  Future<T> run<T>(Future<T> Function() body) =>
+      dbWriteQueue.run(() => isar.writeTxn<T>(body));
 }
 
 final restoreRepository = RestoreRepository();
