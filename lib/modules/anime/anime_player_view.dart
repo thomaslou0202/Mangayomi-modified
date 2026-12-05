@@ -56,6 +56,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mangayomi/modules/anime/utils/always_on_top.dart';
+import 'package:mangayomi/modules/anime/utils/anime_player_session.dart';
+import 'package:mangayomi/modules/reader_common/reader_session.dart';
 import 'package:mangayomi/modules/anime/utils/mpv_subtitle_options.dart';
 import 'package:mangayomi/modules/anime/widgets/video_filters_section.dart';
 import 'package:mangayomi/utils/log/report_swallowed.dart';
@@ -445,7 +447,19 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   late final _streamController = ref.read(
     animeStreamControllerProvider(episode: widget.episode).notifier,
   );
-  final Stopwatch _watchStopwatch = Stopwatch();
+
+  /// Saves the playback position, the history entry and the watch time.
+  /// Episode changes still go through [pushToNewEpisode]: they first retire
+  /// the video texture and hand fullscreen over through
+  /// `onEpisodeReplacement`, which the session's `goToNextChapter` (made for
+  /// the readers' synchronous `pushReplacement`) knows nothing of.
+  late final ReaderSession _session = ReaderSession(
+    host: AnimePlayerSessionHost(
+      _streamController,
+      openEpisode: (episode) => unawaited(pushToNewEpisode(context, episode)),
+    ),
+    chapter: _streamController.episode,
+  );
   late final _firstVid = widget.videos.first;
   late final ValueNotifier<VideoPrefs?> _video = ValueNotifier(
     VideoPrefs(
@@ -522,21 +536,21 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   Future<void> _handlePlaybackCompleted(bool completed) async {
     if (!completed || !mounted) return;
 
-    _watchStopwatch.stop();
+    // The watch time stops with the episode and is written now, while the
+    // episode's controller is surely alive, rather than left to dispose().
+    _session.pause();
     final reportedDuration = _currentTotalDuration.value;
     final totalDuration =
         reportedDuration != null && reportedDuration > Duration.zero
         ? reportedDuration
         : _player.state.duration;
-    try {
-      await _streamController.completeEpisode(
-        totalDuration,
-        elapsedSeconds: _watchStopwatch.elapsed.inSeconds,
-      );
-    } catch (e, st) {
-      reportSwallowed(e, st, context: 'player: save progress');
-    }
-    _watchStopwatch.reset();
+    unawaited(
+      _session.updatePosition(
+        _streamController.completedPosition(totalDuration),
+        save: true,
+      ),
+    );
+    await _session.flushHistory();
     if (!mounted) return;
 
     final hasNext = hasNextEpisode;
@@ -546,6 +560,8 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       pushToNewEpisode(context, _streamController.getNextEpisode());
       return;
     }
+    // Staying on the ended episode (to rewatch it) counts as watching again.
+    _session.resume();
 
     // If the last episode of an Anime has ended, exit fullscreen mode.
     final isFullScreen = ref.read(fullscreenProvider);
@@ -612,6 +628,16 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     final currentSecs = position.inSeconds;
     _setCurrentAudSub(position, currentSecs);
     _setSkipPhase(currentSecs);
+    // Saves once, when the episode passes the "mark as seen" percentage;
+    // every other position is kept for pausing or leaving.
+    unawaited(
+      _session.updatePosition(
+        _streamController.playbackPosition(
+          position,
+          _currentTotalDuration.value,
+        ),
+      ),
+    );
   }
 
   void _setCurrentAudSub(Duration position, int secs) {
@@ -658,7 +684,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _fit.addListener(
       () => ref.read(playerVideoFitStateProvider.notifier).set(_fit.value),
     );
-    _watchStopwatch.start();
+    // Only the clock: not `start()`, which also writes the history entry.
+    // Some episode switches (the desktop shortcuts) replace the player
+    // directly, and the old player writes its entry from dispose(), after
+    // this one is built; an entry written here would then be overwritten,
+    // leaving the previous episode as the latest one in history.
+    _session.resume();
     _controller = VideoController(
       _player,
       configuration: VideoControllerConfiguration(
@@ -780,10 +811,16 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _watchStopwatch.stop();
-      _setCurrentPosition(true);
+      // The app may be killed in the background, so this is the last
+      // reliable moment to keep the position and the time watched so far.
+      final position = _session.position;
+      if (position != null) {
+        unawaited(_session.updatePosition(position, save: true));
+      }
+      _session.pause();
+      unawaited(_session.flushHistory());
     } else if (state == AppLifecycleState.resumed) {
-      _watchStopwatch.start();
+      _session.resume();
     }
   }
 
@@ -856,14 +893,16 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     _revealControls.dispose();
     _tvVideoFocus.dispose();
     _tvPanelFocus.dispose();
-    _watchStopwatch.stop();
     _currentPosition.removeListener(_updateRpcTimestamp);
     _subDelayController.removeListener(onSubDelayChanged);
     _audioDelayController.removeListener(onAudioDelayChanged);
     _subSpeedController.removeListener(onSubSpeedChanged);
     _subSettingsSub?.close();
     WidgetsBinding.instance.removeObserver(this);
-    _setCurrentPosition(true, saveWatchTime: true);
+    // The controller is released once the last history write is done, so it
+    // outlives it (it used to be released while that write was in flight).
+    final keepAlive = _streamController.keepAliveLink;
+    unawaited(_session.close().whenComplete(() => keepAlive?.close()));
     if (isDesktop && _rememberVolume) {
       final volume = _player.state.volume;
       settingsRepository.update((s) => s.playerVolume = volume);
@@ -903,24 +942,12 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     if (!isDesktop) _setLandscapeMode(false);
     discordRpc?.showIdleText();
     discordRpc?.showOriginalTimestamp();
-    _streamController.keepAliveLink?.close();
     if (widget.isTorrent) {
       for (final hash in widget.infoHashList) {
         MTorrentServer().removeTorrent(hash);
       }
     }
     super.dispose();
-  }
-
-  void _setCurrentPosition(bool save, {bool saveWatchTime = false}) {
-    _streamController.setCurrentPosition(
-      _currentPosition.value,
-      _currentTotalDuration.value,
-      save: save,
-    );
-    _streamController.setHistoryUpdate(
-      elapsedSeconds: saveWatchTime ? _watchStopwatch.elapsed.inSeconds : 0,
-    );
   }
 
   void _setLandscapeMode(bool state) {
