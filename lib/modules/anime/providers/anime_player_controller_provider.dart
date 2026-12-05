@@ -4,6 +4,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
+import 'package:mangayomi/modules/reader_common/reader_session.dart';
 import 'package:mangayomi/modules/more/settings/player/providers/player_state_provider.dart';
 import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
@@ -68,45 +69,49 @@ class AnimeStreamController extends _$AnimeStreamController
     );
   }
 
-  void setCurrentPosition(
-    Duration duration,
-    Duration? totalDuration, {
-    bool save = false,
-  }) {
-    if (episode.isRead!) return;
-    if (incognitoMode) return;
+  /// Where [position] of [totalDuration] is in the episode, for the player's
+  /// [ReaderSession]. It counts as watched once past the "mark episode as
+  /// seen" percentage. The session decides when it is saved: once when the
+  /// episode becomes watched, and on pausing or leaving. The player used to
+  /// decide that itself, and only ever saved on pausing or leaving.
+  ReaderPosition playbackPosition(Duration position, Duration? totalDuration) {
+    final total = totalDuration ?? Duration.zero;
     final markEpisodeAsSeenType = ref.read(markEpisodeAsSeenTypeStateProvider);
-    final isWatch =
-        totalDuration != null &&
-            totalDuration != Duration.zero &&
-            duration != Duration.zero
-        ? duration.inSeconds >=
-              ((totalDuration.inSeconds * markEpisodeAsSeenType) / 100).ceil()
-        : false;
-    if (isWatch || save) {
-      commitProgress(
-        isRead: isWatch,
-        position: duration.inMilliseconds.toString(),
-        duration: totalDuration != null && totalDuration > Duration.zero
-            ? totalDuration.inMilliseconds.toString()
-            : null,
-      );
-    }
+    final isWatched =
+        total > Duration.zero &&
+        position > Duration.zero &&
+        position.inSeconds >=
+            ((total.inSeconds * markEpisodeAsSeenType) / 100).ceil();
+    return ReaderPosition(
+      done: position.inMilliseconds,
+      total: total.inMilliseconds,
+      encoded: position.inMilliseconds.toString(),
+      isRead: isWatched,
+      duration: total > Duration.zero ? total.inMilliseconds.toString() : null,
+    );
   }
 
-  /// Persists the terminal playback state before the player route is replaced.
-  /// Some backends emit `completed` before their final position event, so the
-  /// known total duration is the deterministic terminal position.
-  Future<void> completeEpisode(
-    Duration totalDuration, {
-    int elapsedSeconds = 0,
-  }) async {
-    if (incognitoMode) return;
-    final completedPosition = totalDuration > Duration.zero
+  /// The terminal playback position once the episode has ended. Some
+  /// backends emit `completed` before their final position event, so the
+  /// known total duration is the deterministic terminal position; without
+  /// one, the last saved position is kept.
+  ReaderPosition completedPosition(Duration totalDuration) {
+    final position = totalDuration > Duration.zero
         ? totalDuration
         : Duration(milliseconds: int.tryParse(episode.lastPageRead ?? '') ?? 0);
-    setCurrentPosition(completedPosition, totalDuration, save: true);
-    await setHistoryUpdate(elapsedSeconds: elapsedSeconds);
+    return playbackPosition(position, totalDuration);
+  }
+
+  /// Saves [position] (from [playbackPosition]) on the episode. An episode
+  /// already watched keeps its state: rewatching it must not move it back to
+  /// unwatched or forget that it was finished.
+  void savePlaybackPosition(ReaderPosition position) {
+    if (episode.isRead! || incognitoMode) return;
+    commitProgress(
+      isRead: position.isRead,
+      position: position.encoded,
+      duration: position.duration,
+    );
   }
 
   // ---------------------------------------------------------------------------
