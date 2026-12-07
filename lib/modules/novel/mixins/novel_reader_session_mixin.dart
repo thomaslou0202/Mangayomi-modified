@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/reader_session.dart';
 import 'package:mangayomi/modules/reader_common/utils/next_chapter_preload.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -100,8 +101,9 @@ mixin NovelReaderSessionMixin<T extends ConsumerStatefulWidget>
     _sessionClosing = true;
     reportNovelPosition(offset, maxOffset, save: true);
     final controllers = {..._sessionControllers.values, readerController};
+    final replaced = ReaderChapterNavigation.isNavigatingToChapter;
     unawaited(
-      readerSession.close().whenComplete(() {
+      readerSession.close(replaced: replaced).whenComplete(() {
         for (final controller in controllers) {
           controller.releaseForSession();
         }
@@ -128,8 +130,13 @@ mixin NovelReaderSessionMixin<T extends ConsumerStatefulWidget>
       _controllerFor(chapter).saveNovelPosition(position);
 
   @override
-  Future<void> writeHistory(Chapter chapter, {required int elapsedSeconds}) =>
-      _controllerFor(chapter).setHistoryUpdate(elapsedSeconds: elapsedSeconds);
+  Future<void> writeHistory(
+    Chapter chapter, {
+    required int elapsedSeconds,
+    bool timeOnly = false,
+  }) =>
+      _controllerFor(chapter)
+          .setHistoryUpdate(elapsedSeconds: elapsedSeconds, timeOnly: timeOnly);
 
   @override
   void openChapter(Chapter target, {required bool fromEnd}) =>

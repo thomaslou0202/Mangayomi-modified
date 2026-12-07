@@ -309,7 +309,8 @@ class _MangaChapterPageGalleryState
     _listController.dispose();
 
     _extendedController.dispose();
-    if (ReaderChapterNavigation.consume()) {
+    final replaced = ReaderChapterNavigation.consume();
+    if (replaced) {
       // Chapter switch: the new reader owns fullscreen now.
     } else if (isDesktop) {
       setFullScreen(value: false);
@@ -324,6 +325,7 @@ class _MangaChapterPageGalleryState
       _readerController.keepAliveLink,
       saveLastPage: () =>
           _saveCurrentPage(pageViewToActualIndexSync(_currentIndex ?? 0)),
+      replaced: replaced,
     );
     // Releases this reader's own decoded pages. The budget itself is shared
     // with the reader replacing this one on a chapter switch, so clearing it

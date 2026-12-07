@@ -351,6 +351,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   ) => _showShareScreenshotActions(sheetContext, episode);
 
   bool _routeExitInProgress = false;
+  // Set when another episode's player takes this one's place, so closing
+  // does not move the history entry back to this episode.
+  bool _replacedByEpisode = false;
   bool _videoTextureVisible = true;
 
   /// The gesture guide, over the first video on a phone only: a desktop
@@ -586,6 +589,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   Future<void> pushToNewEpisode(BuildContext context, Chapter episode) async {
     if (_routeExitInProgress) return;
     _routeExitInProgress = true;
+    _replacedByEpisode = true;
     widget.desktopFullScreenPlayer.call(ref.read(fullscreenProvider));
     widget.onEpisodeReplacement();
     await _retireVideoTexture();
@@ -902,7 +906,11 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     // The controller is released once the last history write is done, so it
     // outlives it (it used to be released while that write was in flight).
     final keepAlive = _streamController.keepAliveLink;
-    unawaited(_session.close().whenComplete(() => keepAlive?.close()));
+    unawaited(
+      _session
+          .close(replaced: _replacedByEpisode)
+          .whenComplete(() => keepAlive?.close()),
+    );
     if (isDesktop && _rememberVolume) {
       final volume = _player.state.volume;
       settingsRepository.update((s) => s.playerVolume = volume);

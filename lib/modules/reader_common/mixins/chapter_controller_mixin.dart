@@ -176,8 +176,13 @@ mixin ChapterControllerMixin {
   ///
   /// [elapsedSeconds] accumulates watch/reading time; pass 0 to skip that
   /// field (the caller is responsible for tracking wall-clock deltas).
-  Future<void> setHistoryUpdate({int elapsedSeconds = 0}) async {
+  /// [timeOnly] only adds the time, leaving the entry on its chapter.
+  Future<void> setHistoryUpdate({
+    int elapsedSeconds = 0,
+    bool timeOnly = false,
+  }) async {
     if (incognitoMode) return;
+    if (timeOnly) return _addReadingTime(elapsedSeconds);
     // Final history saving may outlive provider disposal (it awaits two writes).
     final release = chapterRepository.retainForReading(chapter);
     try {
@@ -212,5 +217,15 @@ mixin ChapterControllerMixin {
     } finally {
       release();
     }
+  }
+
+  Future<void> _addReadingTime(int elapsedSeconds) async {
+    if (elapsedSeconds <= 0) return;
+    final history = historyRepository.findFirstByMangaId(getManga().id);
+    // No entry means the history was cleared while reading: nothing to add to.
+    if (history == null) return;
+    history.readingTimeSeconds =
+        (history.readingTimeSeconds ?? 0) + elapsedSeconds;
+    await historyRepository.save(history);
   }
 }

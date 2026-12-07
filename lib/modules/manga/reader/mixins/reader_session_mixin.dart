@@ -80,12 +80,17 @@ mixin ReaderSessionMixin<T extends ConsumerStatefulWidget>
   void closeReaderSession(
     KeepAliveLink? keepAlive, {
     required void Function() saveLastPage,
+    required bool replaced,
   }) {
     // Set first: the last page also reaches the preload check, and a fetch
     // started now would outlive the reader.
     _sessionClosing = true;
     saveLastPage();
-    unawaited(readerSession.close().whenComplete(() => keepAlive?.close()));
+    unawaited(
+      readerSession
+          .close(replaced: replaced)
+          .whenComplete(() => keepAlive?.close()),
+    );
   }
 
   @override
@@ -107,8 +112,13 @@ mixin ReaderSessionMixin<T extends ConsumerStatefulWidget>
       _controllerFor(chapter).savePagePosition(position);
 
   @override
-  Future<void> writeHistory(Chapter chapter, {required int elapsedSeconds}) =>
-      _controllerFor(chapter).setHistoryUpdate(elapsedSeconds: elapsedSeconds);
+  Future<void> writeHistory(
+    Chapter chapter, {
+    required int elapsedSeconds,
+    bool timeOnly = false,
+  }) =>
+      _controllerFor(chapter)
+          .setHistoryUpdate(elapsedSeconds: elapsedSeconds, timeOnly: timeOnly);
 
   @override
   void openChapter(Chapter target, {required bool fromEnd}) =>

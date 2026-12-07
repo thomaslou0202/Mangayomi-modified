@@ -65,8 +65,13 @@ abstract class ReaderSessionHost {
   void commitProgress(Chapter chapter, ReaderPosition position);
 
   /// Writes the history entry for [chapter], adding [elapsedSeconds] of
-  /// reading time, e.g. through `setHistoryUpdate`.
-  Future<void> writeHistory(Chapter chapter, {required int elapsedSeconds});
+  /// reading time, e.g. through `setHistoryUpdate`. [timeOnly] adds the time
+  /// but leaves the entry on the chapter it shows.
+  Future<void> writeHistory(
+    Chapter chapter, {
+    required int elapsedSeconds,
+    bool timeOnly = false,
+  });
 
   /// Replaces the reader with one for [target] (`pushReplacement`).
   void openChapter(Chapter target, {required bool fromEnd});
@@ -218,10 +223,18 @@ class ReaderSession {
   /// History writes run one after another: each reads the entry and writes it
   /// back, so two at once (leaving one chapter while entering the next) could
   /// lose reading time or leave the older chapter as the latest read.
-  Future<void> _queueHistory(Chapter chapter, int elapsedSeconds) {
+  Future<void> _queueHistory(
+    Chapter chapter,
+    int elapsedSeconds, {
+    bool timeOnly = false,
+  }) {
     return _pendingHistory = _pendingHistory
         .then(
-          (_) => _host.writeHistory(chapter, elapsedSeconds: elapsedSeconds),
+          (_) => _host.writeHistory(
+            chapter,
+            elapsedSeconds: elapsedSeconds,
+            timeOnly: timeOnly,
+          ),
         )
         .catchError((Object e, StackTrace st) => _onError(e, st, 'history'));
   }
@@ -336,7 +349,12 @@ class ReaderSession {
   /// position, writes the reading time to history and releases the toolbar
   /// notifier. The returned future completes once every history write is
   /// done; the reader does not have to wait for it.
-  Future<void> close() {
+  ///
+  /// [replaced] says another chapter's reader took this one's place. That
+  /// reader is built before this one is disposed, so its session has already
+  /// moved the history entry to its chapter; writing this chapter there again
+  /// put the entry back on the chapter just left. Only the time is added then.
+  Future<void> close({bool replaced = false}) {
     if (_closed) return _pendingHistory;
     final position = _position;
     if (position != null) _commit(position, save: true);
@@ -344,6 +362,6 @@ class ReaderSession {
     final seconds = _takeReadingTime();
     _closed = true;
     _toolbarVisible.dispose();
-    return _queueHistory(_chapter, seconds);
+    return _queueHistory(_chapter, seconds, timeOnly: replaced);
   }
 }

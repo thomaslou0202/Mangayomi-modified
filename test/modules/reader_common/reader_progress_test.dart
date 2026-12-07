@@ -302,8 +302,11 @@ class _NovelHost extends ReaderSessionHost {
       controller.saveNovelPosition(position);
 
   @override
-  Future<void> writeHistory(Chapter chapter, {required int elapsedSeconds}) =>
-      Future.value();
+  Future<void> writeHistory(
+    Chapter chapter, {
+    required int elapsedSeconds,
+    bool timeOnly = false,
+  }) => Future.value();
 
   @override
   bool hasNextChapter(Chapter from) => false;

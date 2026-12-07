@@ -33,8 +33,14 @@ class AnimePlayerSessionHost extends ReaderSessionHost {
       _controller.savePlaybackPosition(position);
 
   @override
-  Future<void> writeHistory(Chapter chapter, {required int elapsedSeconds}) =>
-      _controller.setHistoryUpdate(elapsedSeconds: elapsedSeconds);
+  Future<void> writeHistory(
+    Chapter chapter, {
+    required int elapsedSeconds,
+    bool timeOnly = false,
+  }) => _controller.setHistoryUpdate(
+    elapsedSeconds: elapsedSeconds,
+    timeOnly: timeOnly,
+  );
 
   @override
   void openChapter(Chapter target, {required bool fromEnd}) =>

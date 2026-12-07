@@ -17,6 +17,7 @@ class FakeHost extends ReaderSessionHost {
   final List<Chapter> chapters;
   final commits = <(int?, ReaderPosition)>[];
   final history = <(int?, int)>[];
+  final timeOnlyWrites = <int?>[];
   final opened = <(int?, bool)>[];
   final preloaded = <int?>[];
   final toolbar = <bool>[];
@@ -45,10 +46,12 @@ class FakeHost extends ReaderSessionHost {
   Future<void> writeHistory(
     Chapter chapter, {
     required int elapsedSeconds,
+    bool timeOnly = false,
   }) async {
     final gate = historyGate;
     if (gate != null) await gate.future;
     history.add((chapter.id, elapsedSeconds));
+    if (timeOnly) timeOnlyWrites.add(chapter.id);
   }
 
   @override
@@ -194,6 +197,17 @@ void main() {
       await s.close();
       expect(errors, ['history', 'history']);
       expect(failing.calls, 2);
+    });
+
+    test('closing for another chapter only adds the time', () async {
+      // The replacing reader opened its chapter's entry first; writing this
+      // chapter as the latest read would move the entry back to it.
+      final s = session();
+      await s.start();
+      now = now.add(const Duration(seconds: 20));
+      await s.close(replaced: true);
+      expect(host.history, [(1, 0), (1, 20)]);
+      expect(host.timeOnlyWrites, [1]);
     });
 
     test('closing twice writes once', () async {
@@ -351,6 +365,7 @@ class _ThrowingHistoryHost extends FakeHost {
   Future<void> writeHistory(
     Chapter chapter, {
     required int elapsedSeconds,
+    bool timeOnly = false,
   }) async {
     calls++;
     throw StateError('database closed');
