@@ -69,6 +69,11 @@ class ChapterRepository {
       ? const []
       : isar.chapters.where().mangaIdEqualToAnyIsRead(mangaId).findAllSync();
 
+  Future<List<Chapter>> getAllByMangaIdAsync(int? mangaId) async =>
+      mangaId == null
+      ? const []
+      : await isar.chapters.where().mangaIdEqualToAnyIsRead(mangaId).findAll();
+
   Chapter? findLatestByMangaId(int? mangaId) => isar.chapters
       .filter()
       .mangaIdEqualTo(mangaId)
@@ -104,8 +109,6 @@ class ChapterRepository {
       .countSync();
 
   // Composite-index where() lookup: every chapter for a manga, any isRead value.
-  List<Chapter> getAllByMangaIdIndex(int? mangaId) =>
-      isar.chapters.where().mangaIdEqualToAnyIsRead(mangaId).findAllSync();
 
   Stream<void> watchAnyChange() => isar.chapters.watchLazy();
 
@@ -158,13 +161,6 @@ class ChapterRepository {
 
   int putSync(Chapter chapter) => isar.chapters.putSync(chapter);
 
-  void putAllSync(List<Chapter> chapters) => isar.chapters.putAllSync(chapters);
-
-  void clearSync() {
-    clearChapterAliases(isar);
-    isar.chapters.clearSync();
-  }
-
   Chapter resolveForReading(Chapter chapter) {
     final current = isar.chapters.getSync(
       resolveChapterAlias(isar, chapter.id!),
@@ -183,6 +179,12 @@ class ChapterRepository {
   Future<int> putAsync(Chapter chapter) => isar.chapters.put(chapter);
 
   Future<bool> deleteAsync(int id) => isar.chapters.delete(id);
+
+  Future<void> clearAsync() {
+    // Aliases point at chapter IDs that are about to stop existing.
+    clearChapterAliases(isar);
+    return isar.chapters.clear();
+  }
 
   Future<void> putAllAsync(List<Chapter> chapters) =>
       isar.chapters.putAll(chapters);

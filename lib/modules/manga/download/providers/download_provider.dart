@@ -592,10 +592,11 @@ Future<void> processDownloads(Ref ref, {bool? useWifi}) async {
     for (final downloadItem in ongoingDownloads) {
       if (!downloadItem.chapter.isLoaded) {
         try {
-          downloadItem.chapter.loadSync();
+          await downloadItem.chapter.load();
         } catch (e, st) {
           reportSwallowed(e, st, context: 'download: load chapter link');
         }
+        if (!ref.mounted) return;
       }
       final chapter = downloadItem.chapter.value;
       if (chapter == null) continue;

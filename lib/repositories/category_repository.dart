@@ -40,6 +40,9 @@ class CategoryRepository {
   List<Category> getByItemType(ItemType itemType) =>
       isar.categorys.filter().forItemTypeEqualTo(itemType).findAllSync();
 
+  Future<List<Category>> getByItemTypeAsync(ItemType itemType) =>
+      isar.categorys.filter().forItemTypeEqualTo(itemType).findAll();
+
   Stream<List<Category>> watchByItemTypeSimple(ItemType itemType) =>
       isar.categorys.filter().forItemTypeEqualTo(itemType).watchCoalesced();
 
@@ -111,10 +114,10 @@ class CategoryRepository {
 
   void deleteSync(int id) => isar.categorys.deleteSync(id);
 
-  void putAllSync(List<Category> categories) =>
-      isar.categorys.putAllSync(categories);
+  Future<void> putAllAsync(List<Category> categories) =>
+      isar.categorys.putAll(categories);
 
-  void clearSync() => isar.categorys.clearSync();
+  Future<void> clearAsync() => isar.categorys.clear();
 
   // Escape hatch for category-rooted transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>

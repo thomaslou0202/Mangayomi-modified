@@ -720,9 +720,9 @@ class MangasSetIsReadState extends _$MangasSetIsReadState {
       allMangas.add(manga);
     }
 
-    chapterRepository.writeTransaction(() {
-      chapterRepository.putAllSync(allChapters);
-      mangaRepository.putAllSync(allMangas);
+    chapterRepository.writeTransactionAsync(() async {
+      await chapterRepository.putAllAsync(allChapters);
+      await mangaRepository.putAllAsync(allMangas);
     });
 
     ref.read(isLongPressedStateProvider.notifier).update(false);

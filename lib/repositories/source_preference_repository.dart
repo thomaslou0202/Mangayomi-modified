@@ -133,13 +133,13 @@ class SourcePreferenceRepository {
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
       dbWriteQueue.run(body);
 
-  // Sync primitives below are for callers already inside a write transaction
-  // opened by another repository's transaction()/writeTransaction() (e.g.
-  // restoreRepository) — they don't queue on their own.
-  void putAllSync(List<SourcePreference> preferences) =>
-      isar.sourcePreferences.putAllSync(preferences);
+  // Async primitives below are for callers already inside an async write
+  // transaction opened by another repository (e.g. restoreRepository.runAsync)
+  // — they don't queue on their own.
+  Future<void> putAllAsync(List<SourcePreference> preferences) =>
+      isar.sourcePreferences.putAll(preferences);
 
-  void clearSync() => isar.sourcePreferences.clearSync();
+  Future<void> clearAsync() => isar.sourcePreferences.clear();
 }
 
 final sourcePreferenceRepository = SourcePreferenceRepository();

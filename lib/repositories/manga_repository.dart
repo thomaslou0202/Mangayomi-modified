@@ -220,6 +220,9 @@ class MangaRepository {
   List<Manga> getByItemType(ItemType itemType) =>
       isar.mangas.filter().itemTypeEqualTo(itemType).findAllSync();
 
+  Future<List<Manga>> getByItemTypeAsync(ItemType itemType) =>
+      isar.mangas.filter().itemTypeEqualTo(itemType).findAll();
+
   Future<int> countFavoritesByItemType(ItemType itemType) =>
       isar.mangas.where().favoriteItemTypeEqualTo(true, itemType).count();
 
@@ -363,9 +366,9 @@ class MangaRepository {
 
   void deleteSync(int id) => isar.mangas.deleteSync(id);
 
-  void putAllSync(List<Manga> mangas) => isar.mangas.putAllSync(mangas);
+  Future<void> putAllAsync(List<Manga> mangas) => isar.mangas.putAll(mangas);
 
-  void clearSync() => isar.mangas.clearSync();
+  Future<void> clearAsync() => isar.mangas.clear();
 
   Future<int> putAsync(Manga manga) => isar.mangas.put(manga);
 

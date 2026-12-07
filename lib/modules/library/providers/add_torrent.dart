@@ -56,16 +56,16 @@ Future addTorrentFromUrlOrFromFile(
 
     if (url != null) {
       manga.customCoverImage = null;
-      await mangaRepository.writeTransaction(() {
-        mangaRepository.putSync(manga);
+      await mangaRepository.writeTransactionAsync(() async {
+        await mangaRepository.putAsync(manga);
         final chapters = Chapter(
           name: torrentName,
           url: url,
           mangaId: manga.id,
           updatedAt: DateTime.now().millisecondsSinceEpoch,
         )..manga.value = manga;
-        chapterRepository.putSync(chapters);
-        chapters.manga.saveSync();
+        await chapterRepository.putAsync(chapters);
+        await chapters.manga.save();
       });
     } else {
       for (var file in files!.reversed) {
@@ -75,16 +75,16 @@ Future addTorrentFromUrlOrFromFile(
           manga.customCoverImage = null;
         }
 
-        await mangaRepository.writeTransaction(() {
-          mangaRepository.putSync(manga);
+        await mangaRepository.writeTransactionAsync(() async {
+          await mangaRepository.putAsync(manga);
           final chapters = Chapter(
             name: name,
             archivePath: file.path,
             mangaId: manga.id,
             updatedAt: DateTime.now().millisecondsSinceEpoch,
           )..manga.value = manga;
-          chapterRepository.putSync(chapters);
-          chapters.manga.saveSync();
+          await chapterRepository.putAsync(chapters);
+          await chapters.manga.save();
         });
       }
     }

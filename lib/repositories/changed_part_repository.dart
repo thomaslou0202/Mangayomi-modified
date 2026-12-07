@@ -92,11 +92,13 @@ class ChangedPartRepository {
     bool writeTxn, {
     int? clientId,
   }) async {
-    final changedPart = isar.changedParts
+    // Async read: with writeTxn false the caller is inside an async write
+    // transaction, where Isar rejects findFirstSync().
+    final changedPart = await isar.changedParts
         .filter()
         .actionTypeEqualTo(action)
         .isarIdEqualTo(isarId)
-        .findFirstSync();
+        .findFirst();
     Future<void> putChangedPart() async {
       if (changedPart != null) {
         await isar.changedParts.put(

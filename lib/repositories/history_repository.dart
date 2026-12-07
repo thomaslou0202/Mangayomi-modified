@@ -22,6 +22,11 @@ class HistoryRepository {
       ? null
       : isar.historys.where().mangaIdEqualTo(mangaId).findFirstSync();
 
+  Future<History?> findFirstByMangaIdAsync(int? mangaId) async =>
+      mangaId == null
+      ? null
+      : await isar.historys.where().mangaIdEqualTo(mangaId).findFirst();
+
   History? findByChapterId(int? chapterId) => chapterId == null
       ? null
       : isar.historys.where().chapterIdEqualTo(chapterId).findFirstSync();
@@ -114,6 +119,9 @@ class HistoryRepository {
   List<History> getAllByMangaIdSortedByDate(int? mangaId) =>
       isar.historys.filter().mangaIdEqualTo(mangaId).sortByDate().findAllSync();
 
+  Future<List<History>> getAllByMangaIdSortedByDateAsync(int? mangaId) =>
+      isar.historys.filter().mangaIdEqualTo(mangaId).sortByDate().findAll();
+
   // Stamps updatedAt for callers that just want to persist a mutated History
   // they already hold, without setting the timestamp themselves. Also saves
   // its chapter link, since every current caller needs that too.
@@ -151,14 +159,14 @@ class HistoryRepository {
 
   void putSync(History history) => isar.historys.putSync(history);
 
-  void putAllSync(List<History> histories) =>
-      isar.historys.putAllSync(histories);
-
-  void clearSync() => isar.historys.clearSync();
-
   Future<int> putAsync(History history) => isar.historys.put(history);
 
   Future<bool> deleteAsync(int id) => isar.historys.delete(id);
+
+  Future<void> putAllAsync(List<History> histories) =>
+      isar.historys.putAll(histories);
+
+  Future<void> clearAsync() => isar.historys.clear();
 
   // Escape hatch for history-rooted transactions too specific to name.
   Future<T> transaction<T>(FutureOr<T> Function() body) =>
