@@ -108,9 +108,10 @@ void main() {
     final (_, chapter, _) = await seed(ItemType.manga);
     final pages = List.filled(10, '');
 
-    container
-        .read(readerControllerProvider(chapter: chapter).notifier)
-        .setPageIndex(4, true, pages);
+    final reader = container.read(
+      readerControllerProvider(chapter: chapter).notifier,
+    );
+    reader.savePagePosition(reader.pagePosition(4, pages));
     await dbWriteQueue.whenIdle();
 
     final saved = (await database.chapters.get(chapter.id!))!;
@@ -132,6 +133,58 @@ void main() {
     );
   });
 
+  test('a manga page position reaches read near the last page', () async {
+    final (_, chapter, _) = await seed(ItemType.manga);
+    final reader = container.read(
+      readerControllerProvider(chapter: chapter).notifier,
+    );
+    final pages = List.filled(10, '');
+
+    final middle = reader.pagePosition(4, pages);
+    expect((middle.done, middle.total), (5, 10));
+    expect(middle.encoded, '5');
+    expect(middle.isRead, isFalse);
+
+    final last = reader.pagePosition(9, pages);
+    expect(last.isRead, isTrue);
+    expect(last.encoded, '1', reason: 'a read chapter reopens at page 1');
+  });
+
+  test('saving a manga page keeps a read chapter read', () async {
+    final (_, chapter, _) = await seed(ItemType.manga);
+    final reader = container.read(
+      readerControllerProvider(chapter: chapter).notifier,
+    );
+    final pages = List.filled(10, '');
+    reader.savePagePosition(reader.pagePosition(9, pages));
+    await dbWriteQueue.whenIdle();
+
+    // Rereading from the start must not move it back to page 1, unread.
+    reader.savePagePosition(reader.pagePosition(0, pages));
+    await dbWriteQueue.whenIdle();
+
+    final saved = (await database.chapters.get(chapter.id!))!;
+    expect(saved.isRead, isTrue);
+    expect(saved.lastPageRead, '1');
+  });
+
+  test('no page is saved while the page count is unknown', () async {
+    final (_, chapter, _) = await seed(ItemType.manga);
+    final reader = container.read(
+      readerControllerProvider(chapter: chapter).notifier,
+    );
+
+    final before = (await database.chapters.get(chapter.id!))!.lastPageRead;
+    final position = reader.pagePosition(3);
+    expect(position.isRead, isFalse);
+    reader.savePagePosition(position);
+    await dbWriteQueue.whenIdle();
+
+    final saved = (await database.chapters.get(chapter.id!))!;
+    expect(saved.lastPageRead, before);
+    expect(saved.isRead, isFalse);
+  });
+
   test('a page saved by an older version is still found, then moved', () async {
     final (_, chapter, _) = await seed(ItemType.manga);
     await database.writeTxn(() async {
@@ -148,7 +201,9 @@ void main() {
     );
     expect(controller.getPageIndex(), 6);
 
-    controller.setPageIndex(0, true, List.filled(10, ''));
+    controller.savePagePosition(
+      controller.pagePosition(0, List.filled(10, '')),
+    );
     await dbWriteQueue.whenIdle();
     expect(
       (await database.settings.get(227))!.chapterPageIndexList,

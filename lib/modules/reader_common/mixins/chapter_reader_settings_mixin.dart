@@ -21,7 +21,7 @@ mixin ChapterReaderSettingsMixin on ChapterControllerMixin {
   // ---------------------------------------------------------------------------
 
   /// Called after any settings mutation (e.g. [setAutoScroll], [setReaderMode],
-  /// [setPageMode], [setShowPageNumber], [setPageIndex]).
+  /// [setPageMode], [setShowPageNumber]).
   ///
   /// Default is a no-op. Controllers can override this to invalidate caches
   /// or trigger updates when settings change.

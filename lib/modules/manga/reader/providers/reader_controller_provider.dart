@@ -4,6 +4,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_reader_settings_mixin.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
+import 'package:mangayomi/modules/reader_common/reader_session.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/more/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -104,34 +105,37 @@ class ReaderController extends _$ReaderController
     return pages.length;
   }
 
-  int? _lastSavedIndex;
-  void setPageIndex(
-    int newIndex,
-    bool save, [
+  /// Where page [pageIndex] (0-based) is in [chapter], for the reader's
+  /// [ReaderSession]. The session decides when it is saved: once when the
+  /// chapter becomes read, and on leaving. It used to be this controller's
+  /// job too (deduplicating page turns, deferring the save), a copy of what
+  /// the novel and anime readers each did their own way.
+  ReaderPosition pagePosition(
+    int pageIndex, [
     List pageUrlsFallback = const [],
   ]) {
-    if (chapter.isRead! || incognitoMode) return;
     final pageLength = getCachedPageLength(pageUrlsFallback);
-    if (pageLength == 0 || (!save && newIndex == _lastSavedIndex)) return;
-    _lastSavedIndex = newIndex;
-    final isRead = getCachedIsContinuousLike()
-        ? (newIndex + 2) >= pageLength - 1
-        : (newIndex + 2) >= pageLength;
-    if (!isRead && !save) return;
-    void executeSave() {
-      if (chapter.isRead! || incognitoMode || !ref.mounted) return;
-      commitProgress(
-        isRead: isRead,
-        position: isRead ? '1' : (newIndex + 1).toString(),
-      );
-      _forgetLegacyPage();
-    }
+    final isRead =
+        pageLength > 0 &&
+        (getCachedIsContinuousLike()
+            ? (pageIndex + 2) >= pageLength - 1
+            : (pageIndex + 2) >= pageLength);
+    return ReaderPosition(
+      done: pageIndex + 1,
+      total: pageLength,
+      encoded: isRead ? '1' : (pageIndex + 1).toString(),
+      isRead: isRead,
+    );
+  }
 
-    if (save) {
-      executeSave();
-    } else {
-      Future.microtask(executeSave);
-    }
+  /// Saves [position] (from [pagePosition]) on [chapter]. A chapter already
+  /// read keeps its state: rereading it must not move it back to unread.
+  void savePagePosition(ReaderPosition position) {
+    if (chapter.isRead! || incognitoMode || !ref.mounted) return;
+    // Page count still unknown: there is no meaningful page to keep.
+    if (position.total == 0) return;
+    commitProgress(isRead: position.isRead, position: position.encoded);
+    _forgetLegacyPage();
   }
 
   /// Drops [chapter]'s entry from the old per-device page list once its page

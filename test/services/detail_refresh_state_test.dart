@@ -1061,7 +1061,9 @@ void main() {
         await container.read(refresh.future);
         expect(db.chapters.getSync(10), isNotNull);
         expect(db.chapters.getSync(11), isNotNull);
-        reader.setPageIndex(7, true, List.filled(30, 'page'));
+        reader.savePagePosition(
+          reader.pagePosition(7, List.filled(30, 'page')),
+        );
         await dbWriteQueue.run(() {});
         expect(db.chapters.getSync(10)!.lastPageRead, '8');
       } catch (_) {
