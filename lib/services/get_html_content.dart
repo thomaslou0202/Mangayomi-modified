@@ -184,6 +184,12 @@ String buildNovelHtml(String input) {
       .replaceAll("\\&quot;", "\"")
       .replaceAll("&quot;", "\"");
 
+  // The html package int.parse()s a numeric entity's digits unchecked, so one
+  // like &#99999999999999999999; overflowed and threw, and the chapter never
+  // opened. Any reference with this many digits is past U+10FFFF, which HTML
+  // renders as U+FFFD anyway; swap it in before parsing.
+  cleaned = cleaned.replaceAll(_overlongNumericEntity, '&#xFFFD');
+
   // Parse HTML to clean it
   final document = parse(cleaned);
 
@@ -218,17 +224,30 @@ String buildNovelHtml(String input) {
   return '''<div id="readerViewContent">$htmlContent</div>''';
 }
 
+/// A numeric character reference with at least 8 decimal or 7 hex digits
+/// (leading zeros aside): always above U+10FFFF. Leaves any `;` in place.
+final _overlongNumericEntity = RegExp(
+  r'&#(?:[xX]0*[1-9a-fA-F][0-9a-fA-F]{6,}|0*[1-9][0-9]{7,})',
+);
+
+/// The character for a numeric entity's [code], or null to leave the entity
+/// as written. String.fromCharCode throws a RangeError past U+10FFFF, and the
+/// HTML serializer leaves entities inside raw-text elements (`<xmp>`,
+/// `<style>`, `<noscript>`...) unescaped, so a chapter containing
+/// `&#1114112;` there made the whole chapter fail to open.
+String? _charFromCode(int? code) =>
+    code != null && code <= 0x10FFFF ? String.fromCharCode(code) : null;
+
 String _decodeHtmlEntities(String html) {
   // Decode numeric HTML entities (&#8220;, &#8217;, etc.)
   String decoded = html.replaceAllMapped(RegExp(r'&#(\d+);'), (match) {
-    final charCode = int.tryParse(match.group(1)!);
-    return charCode != null ? String.fromCharCode(charCode) : match.group(0)!;
+    return _charFromCode(int.tryParse(match.group(1)!)) ?? match.group(0)!;
   });
 
   // Decode hexadecimal HTML entities (&#x2019;, etc.)
   decoded = decoded.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (match) {
     final charCode = int.tryParse(match.group(1)!, radix: 16);
-    return charCode != null ? String.fromCharCode(charCode) : match.group(0)!;
+    return _charFromCode(charCode) ?? match.group(0)!;
   });
 
   // Decode common named HTML entities. Not &amp;, &lt;, &gt; or &quot;: this
