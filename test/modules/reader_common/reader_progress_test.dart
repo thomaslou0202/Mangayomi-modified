@@ -218,13 +218,23 @@ void main() {
     reader.savePagePosition(reader.pagePosition(9, pages));
     await dbWriteQueue.whenIdle();
 
-    // Rereading from the start must not move it back to page 1, unread.
-    reader.savePagePosition(reader.pagePosition(0, pages));
+    // Rereading must not move it back to unread, but keeps the page.
+    reader.savePagePosition(reader.pagePosition(4, pages));
     await dbWriteQueue.whenIdle();
 
     final saved = (await database.chapters.get(chapter.id!))!;
     expect(saved.isRead, isTrue);
-    expect(saved.lastPageRead, '1');
+    expect(saved.lastPageRead, '5');
+
+    final reopened = ProviderContainer();
+    addTearDown(reopened.dispose);
+    expect(
+      reopened
+          .read(readerControllerProvider(chapter: saved).notifier)
+          .getPageIndex(),
+      4,
+      reason: 'a read chapter being reread resumes at its page',
+    );
   });
 
   test('no page is saved while the page count is unknown', () async {
