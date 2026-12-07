@@ -41,7 +41,7 @@ final class L10nLocaleStateProvider
   }
 }
 
-String _$l10nLocaleStateHash() => r'acff5bdfb1df187943a914743b985e81fb0ef843';
+String _$l10nLocaleStateHash() => r'0f73a69724980a3e11a71a6978aad369d825e544';
 
 abstract class _$L10nLocaleState extends $Notifier<Locale> {
   Locale build();
