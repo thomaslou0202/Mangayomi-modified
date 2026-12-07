@@ -286,7 +286,7 @@ var extention = new DefaultExtension();
     String what,
   ) async {
     try {
-      return await runtime.handlePromise(evaluated);
+      return await awaitJsResult(runtime, evaluated);
     } catch (e) {
       final limit = jsLimitException(
         e,

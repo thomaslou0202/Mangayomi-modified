@@ -713,7 +713,7 @@ const extension = exports.default;
     String what,
   ) async {
     try {
-      return await runtime.handlePromise(evaluated);
+      return await awaitJsResult(runtime, evaluated);
     } catch (e) {
       final limit = _limitException(e, what);
       if (limit == null) rethrow;

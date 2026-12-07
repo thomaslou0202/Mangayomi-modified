@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
 import 'package:mangayomi/utils/native_resources.dart';
@@ -79,3 +81,30 @@ void disposeJsRuntime(JavascriptRuntime runtime) {
 
 /// QuickJS engines alive in this isolate.
 int get liveJsRuntimes => NativeResources.liveOf(quickJsResourceKind);
+
+/// Waits for an async extension call, driving the engine's job queue until it
+/// settles. Use it instead of flutter_qjs's `handlePromise`, which polls by
+/// having every 20 ms poll await the next one: a call that ran a minute (a
+/// slow source paging through a chapter) built a chain thousands of futures
+/// deep, and completing it overflowed the Dart stack. That error was uncaught,
+/// so it killed the worker isolate, and the next request sent to it hung until
+/// the pool's three-minute timeout. A periodic timer polls without the chain.
+Future<JsEvalResult> awaitJsResult(
+  JavascriptRuntime runtime,
+  JsEvalResult evaluated,
+) async {
+  final pending = evaluated.rawResult;
+  // QuickJsRuntime2 hands async results over as a Dart Future; anything else
+  // keeps the library's own handling.
+  if (pending is! Future) return runtime.handlePromise(evaluated);
+  final pump = Timer.periodic(
+    const Duration(milliseconds: 20),
+    (_) => runtime.executePendingJob(),
+  );
+  try {
+    final value = await pending;
+    return JsEvalResult('$value', pending);
+  } finally {
+    pump.cancel();
+  }
+}
