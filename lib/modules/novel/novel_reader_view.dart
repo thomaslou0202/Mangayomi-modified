@@ -15,8 +15,7 @@ import 'package:mangayomi/modules/novel/utils/reading_time.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
-import 'package:mangayomi/modules/reader_common/utils/next_chapter_preload.dart';
-import 'package:mangayomi/utils/log/report_swallowed.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -28,6 +27,7 @@ import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/novel/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel/mixins/novel_pagination_tts_mixin.dart';
+import 'package:mangayomi/modules/novel/mixins/novel_reader_session_mixin.dart';
 import 'package:mangayomi/modules/novel/tts/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel/tts/tts_player_bar.dart';
 import 'package:mangayomi/modules/novel/tts/tts_settings_tab.dart';
@@ -46,7 +46,6 @@ import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
 import 'package:mangayomi/utils/utils.dart';
-import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
@@ -121,7 +120,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         TickerProviderStateMixin,
         WidgetsBindingObserver,
         ReaderAutoScroll,
-        NovelPaginationAndTtsMixin<NovelWebView> {
+        NovelPaginationAndTtsMixin<NovelWebView>,
+        NovelReaderSessionMixin<NovelWebView> {
   @override
   ValueNotifier<bool> get autoScrollEnabled => _autoScroll;
   @override
@@ -130,6 +130,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   ScrollController get autoScrollController => scrollController;
   @override
   bool get canAutoScroll => _isContinuousMode();
+  @override
+  bool get isContinuousReading => _isContinuousMode();
 
   /// Resolved in [initState], not lazily.
   ///
@@ -144,7 +146,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   List<Chapter>? _continuousChapters;
   final _failedContinuousChapters = <int>{};
   (String, EpubNovel?)? _activeChapterData;
-  Future<void> _pendingHistory = Future.value();
   @override
   final scrollController = ScrollController(
     initialScrollOffset: 0,
@@ -163,7 +164,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   double maxOffset = 0;
   int fontSize = 14;
 
-  final Stopwatch _readingStopwatch = Stopwatch();
   int? _discordReaderSession;
 
   void onScroll() {
@@ -176,14 +176,12 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
 
   @override
   void dispose() {
-    _readingStopwatch.stop();
     WidgetsBinding.instance.removeObserver(this);
     VolumeKeys.disable();
     releaseReaderOrientation();
     applyReaderScreenBrightness(-1);
     updatePaginatedOffsetBeforeDispose(_readerMode);
-    readerController.setChapterOffset(offset, maxOffset, true);
-    _queueHistory(readerController, _readingStopwatch.elapsed.inSeconds);
+    closeReaderSession(offset, maxOffset);
     scrollController.removeListener(onScroll);
     scrollController.dispose();
     rebuildDetail.close();
@@ -194,7 +192,11 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _autoScrollPage.dispose();
     _keyboardFocusNode.dispose();
     disposePaginationAndTts();
-    if (isDesktop) {
+    // A chapter switch replaces this reader: the new one is already built
+    // and owns fullscreen, so leaving it here would undo its immersive mode.
+    if (ReaderChapterNavigation.consume()) {
+      // Chapter switch: nothing to restore.
+    } else if (isDesktop) {
       setFullScreen(value: false);
     } else {
       restoreSystemUI();
@@ -212,7 +214,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     final keepOn = ref.read(keepScreenOnReaderStateProvider);
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _readingStopwatch.stop();
+      readerSession.pause();
       if (keepOn) {
         WakelockPlus.disable();
       }
@@ -220,7 +222,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       VolumeKeys.disable();
       applyReaderScreenBrightness(-1);
     } else if (state == AppLifecycleState.resumed) {
-      _readingStopwatch.start();
+      readerSession.resume();
       if (keepOn) {
         WakelockPlus.enable();
       }
@@ -269,12 +271,13 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     readerController = ref.read(
       novelReaderControllerProvider(chapter: chapter).notifier,
     );
+    startReaderSession(chapter);
     WidgetsBinding.instance.addObserver(this);
-    _readingStopwatch.start();
     _autoScroll.addListener(onAutoScrollChanged);
     _initWakelock();
-    // Ends with the stream, closed in dispose().
-    rebuildDetail.stream.listen((_) => _prefetchNextChapterIfDue());
+    // Every scroll or page turn ends up here. Ends with the stream, closed
+    // in dispose().
+    rebuildDetail.stream.listen((_) => reportNovelPosition(offset, maxOffset));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _setVolumeKeys(ref.read(volumeKeysPagingStateProvider));
@@ -302,7 +305,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
 
   late bool _isBookmarked = readerController.getChapterBookmarked();
 
-  bool _isView = false;
   final _keyboardFocusNode = FocusNode();
 
   double get pixelRatio => View.of(context).devicePixelRatio;
@@ -359,14 +361,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     return NovelChapterText(id: id, html: result.$1);
   }
 
-  void _queueHistory(NovelReaderController controller, int elapsed) {
-    _pendingHistory = _pendingHistory
-        .then((_) => controller.setHistoryUpdate(elapsedSeconds: elapsed))
-        .catchError((Object error, StackTrace stack) {
-          recordError(error, stack: stack, source: 'novelContinuousHistory');
-        });
-  }
-
   void _onContinuousPosition(NovelChapterPosition position) {
     if (!mounted) return;
     final content = position.content;
@@ -374,24 +368,27 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       final order = _continuousOrder();
       final oldIndex = order.indexWhere((c) => c.id == chapter.id);
       final newIndex = order.indexWhere((c) => c.id == content.id);
-      readerController.setChapterOffset(
-        newIndex > oldIndex ? maxOffset : offset,
-        maxOffset,
-        true,
+      final next = order[newIndex];
+      final nextController = ref.read(
+        novelReaderControllerProvider(chapter: next).notifier,
       );
-      _queueHistory(readerController, _readingStopwatch.elapsed.inSeconds);
-      _readingStopwatch.reset();
+      // Scrolling forward means the chapter left behind was read to its end.
+      continueReaderSessionInto(
+        next,
+        nextController,
+        leaving: readerController.novelPosition(
+          newIndex > oldIndex ? maxOffset : offset,
+          maxOffset,
+        ),
+      );
       if (showTts) NovelTtsService.instance.stop();
       setState(() {
-        chapter = order[newIndex];
-        readerController = ref.read(
-          novelReaderControllerProvider(chapter: chapter).notifier,
-        );
+        chapter = next;
+        readerController = nextController;
         _isBookmarked = readerController.getChapterBookmarked();
         _activeChapterData = (content.html, epubBook);
         currentHtmlContent = content.html;
       });
-      _queueHistory(readerController, 0);
       widget.onOpen?.call(ref, chapter);
       discordRpc?.showChapterDetails(ref, chapter);
     }
@@ -422,34 +419,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     super.scrollToTtsParagraph(index);
   }
 
-  int? _nextChapterPrefetchedFor;
-
-  /// In the single-chapter modes (scroll and pages), fetches the next
-  /// chapter's text once the reader is [nextChapterPreloadProgress] through
-  /// this one, so turning to it does not wait on the source. The continuous
-  /// mode fetches ahead on its own.
-  Future<void> _prefetchNextChapterIfDue() async {
-    if (_isContinuousMode() ||
-        !nextChapterPreloadDue(offset, maxOffset) ||
-        _nextChapterPrefetchedFor == chapter.id) {
-      return;
-    }
-    _nextChapterPrefetchedFor = chapter.id;
-    if (!readerController.hasNextChapter) return;
-    final next = readerController.getNextChapter();
-    // A local EPUB chapter opens from disk without waiting.
-    if (next.id == null || (next.archivePath ?? '').isNotEmpty) return;
-    if (!await nextChapterPreloadAllowed() || !mounted) return;
-    try {
-      final content = await ref.read(
-        getHtmlContentProvider(chapter: next).future,
-      );
-      rememberPrefetchedHtmlContent(next.id!, content);
-    } catch (e, st) {
-      reportSwallowed(e, st, context: 'novel reader: prefetch next chapter');
-    }
-  }
-
   /// Goes to either next or previous chapter
   ///
   /// The [next] parameter determines the navigation direction:
@@ -459,14 +428,11 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   /// If the reader is already at the first or last chapter (depending on
   /// the direction), the method returns without navigating.
   void _goToChapter(bool next) {
-    if (next && !readerController.hasNextChapter) return;
-    if (!next && !readerController.hasPreviousChapter) return;
-    pushReplacementMangaReaderView(
-      context: context,
-      chapter: next
-          ? readerController.getNextChapter()
-          : readerController.getPrevChapter(),
-    );
+    if (next) {
+      readerSession.goToNextChapter();
+    } else {
+      readerSession.goToPreviousChapter();
+    }
   }
 
   @override
@@ -512,7 +478,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       onPreviousChapter: () => _goToChapter(false),
       onNextPage: () => _onBtnTapped(100),
       onPreviousPage: () => _onBtnTapped(-100),
-      onToggleUI: _isViewFunction,
+      onToggleUI: readerSession.toggleToolbar,
       onShowShortcuts: () => showReaderShortcuts(
         context,
         zoom: false,
@@ -531,8 +497,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
           }
           if (notification is UserScrollNotification) {
             if (notification.direction == ScrollDirection.idle) {
-              if (_isView) {
-                _isViewFunction();
+              if (readerSession.isToolbarVisible) {
+                readerSession.toggleToolbar();
               }
             }
           }
@@ -643,7 +609,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                                         child: GestureDetector(
                                           behavior: HitTestBehavior.translucent,
                                           onTap: () {
-                                            _isViewFunction();
+                                            readerSession.toggleToolbar();
                                           },
                                           child: ContinuousNovelReader(
                                             key: _continuousKey,
@@ -722,13 +688,13 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                       usePageTapZones: ref.watch(novelTapToScrollStateProvider),
                       isContinuousMode: _readerMode.isContinuous,
                       onPageStep: _onBtnTapped,
-                      onToggleUi: _isViewFunction,
+                      onToggleUi: readerSession.toggleToolbar,
                     ),
                     _appBar(),
                     _bottomBar(backgroundColor, effectivePageMode),
                     ReaderAutoScrollButton(
                       isContinuousMode: _readerMode.isContinuous,
-                      isUiVisible: _isView,
+                      isUiVisible: readerSession.isToolbarVisible,
                       autoScrollPage: _autoScrollPage,
                       autoScroll: _autoScroll,
                       onToggle: () {
@@ -738,7 +704,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                     if (ttsSupported && showTts && currentHtmlContent != null)
                       Positioned(
                         // Just above the panel while it is shown.
-                        bottom: _isView
+                        bottom: readerSession.isToolbarVisible
                             ? novelBottomBarHeightAbove(context)
                             : 0,
                         left: 0,
@@ -859,7 +825,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       chapter: chapter,
       mangaName: readerController.getMangaName(),
       chapterTitle: readerController.getChapterTitle(),
-      isVisible: _isView,
+      isVisible: readerSession.isToolbarVisible,
       isBookmarked: _isBookmarked,
       backgroundColor: _backgroundColor,
       // In the bottom panel, within reach.
@@ -907,7 +873,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     return NovelBottomBar(
       chapter: chapter,
       readerController: readerController,
-      isVisible: _isView,
+      isVisible: readerSession.isToolbarVisible,
+      onPreviousChapter: () => _goToChapter(false),
+      onNextChapter: () => _goToChapter(true),
       backgroundColor: _backgroundColor,
       rebuildStream: rebuildDetail.stream,
       readerMode: _readerMode,
@@ -978,21 +946,5 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         }
       },
     );
-  }
-
-  void _isViewFunction() {
-    final fullScreenReader = ref.watch(fullScreenReaderStateProvider);
-    if (mounted) {
-      setState(() {
-        _isView = !_isView;
-      });
-    }
-    if (fullScreenReader) {
-      if (_isView) {
-        restoreSystemUI();
-      } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
-      }
-    }
   }
 }
