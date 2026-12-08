@@ -49,7 +49,7 @@ final class DownloadedChapterIdsProvider
 }
 
 String _$downloadedChapterIdsHash() =>
-    r'65a652cb30e42b989e2e67eb9dae24992afe26f1';
+    r'b40e9991d3c3fa3175b0ac5178da05843a95e91f';
 
 /// Pre-fetches all manga IDs that have at least one tracking entry reactively.
 
@@ -88,7 +88,7 @@ final class TrackedMangaIdsProvider
   }
 }
 
-String _$trackedMangaIdsHash() => r'902bbf011185a59ee10f175efaa4e96c6610e46b';
+String _$trackedMangaIdsHash() => r'c71c484348a8a99e23e405356382a935a8d518ef';
 
 /// Filters and sorts a list of [Manga] based on library filter/sort settings.
 
@@ -199,7 +199,7 @@ final class FilteredLibraryMangaProvider
 }
 
 String _$filteredLibraryMangaHash() =>
-    r'87a6b93ecdae5f9ace5ac445e2d01dff00565cd2';
+    r'cae699f447cf99ea8714631d0e3cf5e93d7a36ea';
 
 /// Filters and sorts a list of [Manga] based on library filter/sort settings.
 

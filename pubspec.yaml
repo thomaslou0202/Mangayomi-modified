@@ -83,6 +83,7 @@ dependencies:
   pseudom: ^1.0.1
   path: ^1.9.0
   freezed_annotation: ^3.0.0
+  json_annotation: ^4.12.0
   desktop_webview_window: ^0.4.0
   convert: ^3.1.2
   connectivity_plus: 6.1.4
@@ -136,6 +137,7 @@ dev_dependencies:
   isar_community_generator: ^3.4.1
   flutter_lints: ^6.0.0
   freezed: ^4.0.3
+  json_serializable: ^6.11.0
   inno_bundle: ^0.12.0
   protoc_plugin: ^23.0.0
 

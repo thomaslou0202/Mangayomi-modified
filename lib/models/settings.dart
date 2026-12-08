@@ -2,33 +2,57 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:isar_community/isar.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/utils/constant.dart';
 part 'settings.g.dart';
 
+/// To add a setting, declare the field below with its default; the JSON used
+/// by backup, restore and sync is generated from the fields
+/// (`dart run build_runner build`). The hand-written toJson/fromJson had to
+/// list every field twice more, and fields missed there silently never synced
+/// or backed up. Enums are stored by index, as before.
+///
+/// A key missing from older JSON reads as null, as it always did; add
+/// `@JsonKey(defaultValue: ...)` beside the field when it needs a fallback.
 @collection
 @Name("Settings")
+@JsonSerializable(
+  explicitToJson: true,
+  converters: [
+    _AudioChannelIndex(),
+    _BackgroundColorIndex(),
+    _ColorFilterBlendModeIndex(),
+    _DebandingTypeIndex(),
+    _DisplayTypeIndex(),
+    _NovelTextAlignIndex(),
+    _ReaderModeIndex(),
+    _ScaleTypeIndex(),
+    _SectionTypeIndex(),
+  ],
+)
 class Settings {
   Id? id;
 
-  int? updatedAt;
+  int? updatedAt = 0;
 
   /// When each synced setting last changed on this device or arrived from
   /// another, as JSON `{key: epochMs}` - see [stampChangedSettings]. Settings
   /// used to sync as one row where the newest row won, so reading on one device
   /// replaced a theme just changed on another.
+  @JsonKey(includeFromJson: false, includeToJson: false)
   String? syncKeyStampsJson;
 
   @enumerated
-  late DisplayType displayType;
+  DisplayType displayType = DisplayType.compactGrid;
 
-  int? libraryFilterMangasDownloadType;
+  int? libraryFilterMangasDownloadType = 0;
 
-  int? libraryFilterMangasUnreadType;
+  int? libraryFilterMangasUnreadType = 0;
 
-  int? libraryFilterMangasStartedType;
+  int? libraryFilterMangasStartedType = 0;
 
-  int? libraryFilterMangasBookMarkedType;
+  int? libraryFilterMangasBookMarkedType = 0;
 
   List<String>? libraryFilterMangasSourceIds;
 
@@ -36,15 +60,15 @@ class Settings {
 
   List<String>? libraryFilterNovelSourceIds;
 
-  bool? libraryShowCategoryTabs;
+  bool? libraryShowCategoryTabs = false;
 
-  bool? libraryDownloadedChapters;
+  bool? libraryDownloadedChapters = false;
 
-  bool? libraryShowLanguage;
+  bool? libraryShowLanguage = false;
 
-  bool? libraryShowNumbersOfItems;
+  bool? libraryShowNumbersOfItems = false;
 
-  bool? libraryShowContinueReadingButton;
+  bool? libraryShowContinueReadingButton = false;
 
   bool? libraryLocalSource;
 
@@ -58,31 +82,32 @@ class Settings {
 
   List<ChapterFilterBookmarked>? chapterFilterBookmarkedList;
 
-  double? flexColorSchemeBlendLevel;
-  double? appUiScale;
+  double? flexColorSchemeBlendLevel = 10.0;
+  @JsonKey(defaultValue: 1.0)
+  double? appUiScale = 1.0;
 
-  String? dateFormat;
+  String? dateFormat = "M/d/y";
 
-  int? relativeTimesTamps;
+  int? relativeTimesTamps = 2;
 
-  int? flexSchemeColorIndex;
+  int? flexSchemeColorIndex = 2;
 
-  bool? themeIsDark;
+  bool? themeIsDark = false;
 
-  bool? followSystemTheme;
+  bool? followSystemTheme = false;
 
-  bool? incognitoMode;
+  bool? incognitoMode = false;
 
   /// Set once the first-run screen has been dismissed, however it was
   /// dismissed. Null on an install that predates it, which is treated as done
   /// so an existing library never sees a welcome screen.
   bool? onboardingCompleted;
 
-  bool? showPagesNumber;
+  bool? showPagesNumber = true;
 
   List<ChapterPageIndex>? chapterPageIndexList;
 
-  String? userAgent;
+  String? userAgent = defaultUserAgent;
 
   List<MCookie>? cookiesList;
 
@@ -91,7 +116,7 @@ class Settings {
 
   /// How often the library refreshes itself, in hours. 0 (the default) means
   /// never: the library only updates when the user asks it to.
-  int? autoLibraryUpdateInterval;
+  int? autoLibraryUpdateInterval = 0;
 
   /// When the last automatic refresh started, as epoch milliseconds. Compared
   /// against [autoLibraryUpdateInterval] to decide whether another one is due.
@@ -100,89 +125,97 @@ class Settings {
   /// Skip the automatic refresh when the device is on a metered connection.
   /// Defaults to on: unlike a download, this run is unattended, so it should
   /// not spend mobile data without being asked.
-  bool? autoLibraryUpdateWifiOnly;
+  bool? autoLibraryUpdateWifiOnly = true;
 
   /// User's saved searches (per source; each entry carries its sourceId).
   List<SavedSearch>? savedSearchesList;
 
   @enumerated
-  late ReaderMode defaultReaderMode;
+  @JsonKey(defaultValue: ReaderMode.vertical)
+  ReaderMode defaultReaderMode = ReaderMode.vertical;
 
   List<PersonalReaderMode>? personalReaderModeList;
 
-  bool? animatePageTransitions;
+  bool? animatePageTransitions = true;
 
-  int? doubleTapAnimationSpeed;
+  int? doubleTapAnimationSpeed = 1;
 
-  bool? onlyIncludePinnedSources;
+  bool? onlyIncludePinnedSources = false;
 
-  bool? pureBlackDarkMode;
+  bool? pureBlackDarkMode = false;
 
-  bool? downloadOnlyOnWifi;
+  bool? downloadOnlyOnWifi = false;
 
-  bool? saveAsCBZArchive;
+  bool? saveAsCBZArchive = false;
 
-  bool? deleteDownloadAfterReading;
+  bool? deleteDownloadAfterReading = false;
 
-  int? concurrentDownloads;
-  bool? allowConcurrentDownloads;
-  int? downloadDelaySeconds;
+  int? concurrentDownloads = 2;
+  @JsonKey(defaultValue: true)
+  bool? allowConcurrentDownloads = true;
+  @JsonKey(defaultValue: 0)
+  int? downloadDelaySeconds = 0;
   List<int>? downloadQueueOrder;
 
-  String? downloadLocation;
+  String? downloadLocation = "";
 
   List<FilterScanlator>? filterScanlatorList;
 
+  @JsonKey(includeFromJson: false, includeToJson: false)
   final sources = IsarLinks<Source>();
 
-  bool? autoExtensionsUpdates;
+  bool? autoExtensionsUpdates = false;
 
-  bool? cropBorders;
+  bool? cropBorders = false;
 
   L10nLocale? locale;
 
   L10nLocale? defaultSubtitleLang;
 
   @enumerated
-  late DisplayType animeDisplayType;
+  @JsonKey(defaultValue: DisplayType.compactGrid)
+  DisplayType animeDisplayType = DisplayType.compactGrid;
 
-  int? libraryFilterAnimeDownloadType;
+  int? libraryFilterAnimeDownloadType = 0;
 
-  int? libraryFilterAnimeUnreadType;
+  int? libraryFilterAnimeUnreadType = 0;
 
-  int? libraryFilterAnimeStartedType;
+  int? libraryFilterAnimeStartedType = 0;
 
-  int? libraryFilterAnimeBookMarkedType;
+  int? libraryFilterAnimeBookMarkedType = 0;
 
-  bool? animeLibraryShowCategoryTabs;
+  bool? animeLibraryShowCategoryTabs = false;
 
-  bool? animeLibraryDownloadedChapters;
+  bool? animeLibraryDownloadedChapters = false;
 
-  bool? animeLibraryShowLanguage;
+  bool? animeLibraryShowLanguage = false;
 
-  bool? animeLibraryShowNumbersOfItems;
+  bool? animeLibraryShowNumbersOfItems = false;
 
-  bool? animeLibraryShowContinueReadingButton;
+  bool? animeLibraryShowContinueReadingButton = false;
 
   bool? animeLibraryLocalSource;
 
-  late SortLibraryManga? sortLibraryAnime;
+  SortLibraryManga? sortLibraryAnime;
 
-  int? pagePreloadAmount;
+  int? pagePreloadAmount = 6;
 
-  bool? enableLogs;
+  bool? enableLogs = false;
 
-  bool? checkForAppUpdates;
+  bool? checkForAppUpdates = true;
 
-  bool? checkForExtensionUpdates;
+  bool? checkForExtensionUpdates = true;
 
-  bool? developerMode;
-
-  @enumerated
-  late ScaleType scaleType;
+  @JsonKey(defaultValue: false)
+  bool? developerMode = false;
 
   @enumerated
-  late BackgroundColor backgroundColor;
+  @JsonKey(defaultValue: ScaleType.fitScreen)
+  ScaleType scaleType = ScaleType.fitScreen;
+
+  @enumerated
+  @JsonKey(defaultValue: BackgroundColor.black)
+  BackgroundColor backgroundColor = BackgroundColor.black;
 
   List<PersonalPageMode>? personalPageModeList;
 
@@ -194,29 +227,29 @@ class Settings {
 
   String? autoBackupLocation;
 
-  bool? usePageTapZones;
+  bool? usePageTapZones = true;
 
   List<AutoScrollPages>? autoScrollPages;
 
-  int? markEpisodeAsSeenType;
+  int? markEpisodeAsSeenType = 85;
 
-  int? defaultSkipIntroLength;
+  int? defaultSkipIntroLength = 85;
 
   /// The player's fit (a [BoxFit] name), kept from one episode to the next.
   String? playerVideoFit;
 
   /// Whether a subtitle track is turned on when an episode starts.
-  bool? subtitlesOnByDefault;
+  bool? subtitlesOnByDefault = true;
 
-  int? defaultDoubleTapToSkipLength;
+  int? defaultDoubleTapToSkipLength = 10;
 
-  double? defaultPlayBackSpeed;
+  double? defaultPlayBackSpeed = 1.0;
 
-  bool? fullScreenPlayer;
+  bool? fullScreenPlayer = false;
 
-  bool? forceLandscapePlayer;
+  bool? forceLandscapePlayer = false;
 
-  bool? updateProgressAfterReading;
+  bool? updateProgressAfterReading = true;
 
   bool? enableAniSkip;
 
@@ -224,38 +257,42 @@ class Settings {
 
   int? aniSkipTimeoutLength;
 
-  String? customDns;
+  String? customDns = "";
 
-  bool? doHEnabled;
+  bool? doHEnabled = false;
 
-  int? doHProviderId;
+  int? doHProviderId = 0;
 
-  String? customDohUrl;
+  String? customDohUrl = "";
 
-  String? cfProxyUrl;
+  String? cfProxyUrl = "";
 
   /// The `.desktop` file basename of the browser that opens external links,
   /// or empty for the system default. Device-local: installed browsers differ
   /// per machine.
-  String? externalBrowser;
+  String? externalBrowser = "";
 
-  String? btServerAddress;
+  String? btServerAddress = "127.0.0.1";
 
   int? btServerPort;
 
-  bool? fullScreenReader;
+  bool? fullScreenReader = true;
 
-  late CustomColorFilter? customColorFilter;
+  @JsonKey(includeIfNull: false)
+  CustomColorFilter? customColorFilter;
 
-  bool? enableCustomColorFilter;
-
-  @enumerated
-  late ColorFilterBlendMode colorFilterBlendMode;
-
-  late PlayerSubtitleSettings? playerSubtitleSettings;
+  bool? enableCustomColorFilter = false;
 
   @enumerated
-  late DisplayType mangaHomeDisplayType;
+  @JsonKey(defaultValue: ColorFilterBlendMode.none)
+  ColorFilterBlendMode colorFilterBlendMode = ColorFilterBlendMode.none;
+
+  @JsonKey(includeIfNull: false)
+  PlayerSubtitleSettings? playerSubtitleSettings;
+
+  @enumerated
+  @JsonKey(defaultValue: DisplayType.comfortableGrid)
+  DisplayType mangaHomeDisplayType = DisplayType.comfortableGrid;
 
   int? mangaGridSize;
 
@@ -263,77 +300,83 @@ class Settings {
 
   int? novelGridSize;
 
+  @JsonKey(fromJson: _reposFromJson)
   List<Repo>? mangaExtensionsRepo;
 
+  @JsonKey(fromJson: _reposFromJson)
   List<Repo>? animeExtensionsRepo;
 
+  @JsonKey(fromJson: _reposFromJson)
   List<Repo>? novelExtensionsRepo;
 
   String? androidProxyServer;
 
-  String? jrePath;
+  String? jrePath = "";
 
-  String? extensionServerPath;
-  bool? autoStartExtensionServerOnLaunch;
+  String? extensionServerPath = "";
+  bool? autoStartExtensionServerOnLaunch = false;
 
   @enumerated
-  late SectionType disableSectionType;
+  @JsonKey(defaultValue: SectionType.all)
+  SectionType disableSectionType = SectionType.all;
 
-  bool? useLibass;
+  bool? useLibass = true;
 
-  String? hwdecMode;
+  String? hwdecMode = "auto";
 
   bool? enableHardwareAcceleration;
 
-  int? libraryFilterNovelDownloadType;
+  int? libraryFilterNovelDownloadType = 0;
 
-  int? libraryFilterNovelUnreadType;
+  int? libraryFilterNovelUnreadType = 0;
 
-  int? libraryFilterNovelStartedType;
+  int? libraryFilterNovelStartedType = 0;
 
-  int? libraryFilterNovelBookMarkedType;
+  int? libraryFilterNovelBookMarkedType = 0;
 
-  bool? novelLibraryShowCategoryTabs;
+  bool? novelLibraryShowCategoryTabs = false;
 
-  bool? novelLibraryDownloadedChapters;
+  bool? novelLibraryDownloadedChapters = false;
 
-  bool? novelLibraryShowLanguage;
+  bool? novelLibraryShowLanguage = false;
 
-  bool? novelLibraryShowNumbersOfItems;
+  bool? novelLibraryShowNumbersOfItems = false;
 
-  bool? novelLibraryShowContinueReadingButton;
+  bool? novelLibraryShowContinueReadingButton = false;
 
   bool? novelLibraryLocalSource;
 
-  late SortLibraryManga? sortLibraryNovel;
+  SortLibraryManga? sortLibraryNovel;
 
   /// A library category's own sort, by this device's local category id. A
   /// category without one, and the uncategorized tab, use their media's sort.
   List<SortLibraryCategory>? sortLibraryCategoryList;
 
   @enumerated
-  late DisplayType novelDisplayType;
+  @JsonKey(defaultValue: DisplayType.comfortableGrid)
+  DisplayType novelDisplayType = DisplayType.comfortableGrid;
 
-  int? novelFontSize;
+  int? novelFontSize = 14;
 
   @enumerated
-  late NovelTextAlign novelTextAlign;
+  @JsonKey(defaultValue: NovelTextAlign.left)
+  NovelTextAlign novelTextAlign = NovelTextAlign.left;
 
-  String? novelReaderTheme;
+  String? novelReaderTheme = '#292832';
 
-  String? novelReaderTextColor;
+  String? novelReaderTextColor = '#CCCCCC';
 
-  int? novelReaderPadding;
+  int? novelReaderPadding = 16;
 
-  double? novelReaderLineHeight;
+  double? novelReaderLineHeight = 1.5;
 
   String? novelFontFamily;
 
-  bool? novelShowScrollPercentage;
+  bool? novelShowScrollPercentage = true;
 
-  bool? novelRemoveExtraParagraphSpacing;
+  bool? novelRemoveExtraParagraphSpacing = false;
 
-  bool? novelTapToScroll;
+  bool? novelTapToScroll = false;
 
   List<String>? navigationOrder;
 
@@ -342,22 +385,24 @@ class Settings {
   /// Keys the user rebound, as `player.mute=keyId`; see `resolveKeyBindings`.
   List<String>? keyboardShortcuts;
 
-  bool? clearChapterCacheOnAppLaunch;
+  bool? clearChapterCacheOnAppLaunch = false;
 
   String? lastTrackerLibraryLocation;
 
-  bool? mergeLibraryNavMobile;
+  bool? mergeLibraryNavMobile = false;
 
-  bool? showNavDoubleTapTooltip;
+  bool? showNavDoubleTapTooltip = true;
 
   /// Uses the optional floating capsule for primary navigation.
   ///
   /// False by default so existing installs keep the standard attached bar.
-  bool? useFloatingNavigationBar;
+  @JsonKey(defaultValue: false)
+  bool? useFloatingNavigationBar = false;
 
   /// Shows how many chapters were found since Updates was last opened as a
   /// badge on its navigation icon. On by default.
-  bool? showUpdatesBadge;
+  @JsonKey(defaultValue: true)
+  bool? showUpdatesBadge = true;
 
   /// When Updates was last opened or left, as epoch milliseconds. The badge
   /// counts the unread updates found after it. App state rather than a
@@ -369,151 +414,166 @@ class Settings {
   ///
   /// False by default: surfaces stay on Shiori's neutrals and the palette
   /// only drives the accent.
-  bool? tintSurfacesWithPalette;
+  @JsonKey(defaultValue: false)
+  bool? tintSurfacesWithPalette = false;
 
   /// Whether the navigation groups the three libraries into one Library
   /// destination and Updates and History into one Activity destination,
   /// each with a switcher on its screen. Null, for a library saved before
   /// the option existed, means on.
-  bool? groupNavDestinations;
+  @JsonKey(defaultValue: true)
+  bool? groupNavDestinations = true;
 
   /// Whether a library opens on a row of the series in progress. Null, for a
   /// library saved before the option existed, means on.
-  bool? showContinueShelf;
+  @JsonKey(defaultValue: true)
+  bool? showContinueShelf = true;
 
   /// Whether the video player's gesture guide has been shown once already.
-  bool? playerGestureHintSeen;
+  @JsonKey(defaultValue: false)
+  bool? playerGestureHintSeen = false;
 
   /// The series whose chapters are listed by their number ("Chapter 12")
   /// instead of the title the source gives them.
-  List<int>? chapterNumberDisplayMangaIds;
+  @JsonKey(defaultValue: [])
+  List<int>? chapterNumberDisplayMangaIds = const [];
 
   /// Whether the volume buttons turn the reader's pages (Android, iOS).
-  bool? volumeKeysPaging;
+  @JsonKey(defaultValue: false)
+  bool? volumeKeysPaging = false;
 
   /// Whether volume up turns forward rather than back.
-  bool? volumeKeysInverted;
+  @JsonKey(defaultValue: false)
+  bool? volumeKeysInverted = false;
 
   /// How the readers hold the screen: 0 follows the device, 1 portrait,
   /// 2 landscape.
-  int? readerOrientation;
+  @JsonKey(defaultValue: 0)
+  int? readerOrientation = 0;
 
   /// The screen's brightness while a reader is open, from 1 to 100; -1
   /// leaves it to the system.
-  int? readerScreenBrightness;
+  @JsonKey(defaultValue: -1)
+  int? readerScreenBrightness = -1;
 
-  bool? enableDiscordRpc;
+  bool? enableDiscordRpc = true;
 
-  bool? hideDiscordRpcInIncognito;
+  bool? hideDiscordRpcInIncognito = true;
 
-  bool? rpcShowReadingWatchingProgress;
+  bool? rpcShowReadingWatchingProgress = true;
 
-  bool? rpcShowTitle;
+  bool? rpcShowTitle = true;
 
-  bool? rpcShowCoverImage;
+  bool? rpcShowCoverImage = true;
 
-  bool? useMpvConfig;
+  bool? useMpvConfig = true;
 
   @enumerated
-  late DebandingType debandingType;
+  @JsonKey(defaultValue: DebandingType.none)
+  DebandingType debandingType = DebandingType.none;
 
-  bool? enableGpuNext;
+  bool? enableGpuNext = false;
 
-  bool? useYUV420P;
+  bool? useYUV420P = false;
 
   String? audioPreferredLanguages;
 
   bool? enableAudioPitchCorrection;
 
   @enumerated
-  late AudioChannel audioChannels;
+  @JsonKey(defaultValue: AudioChannel.autoSafe)
+  AudioChannel audioChannels = AudioChannel.autoSafe;
 
   int? volumeBoostCap;
 
-  bool? downloadedOnlyMode;
+  bool? downloadedOnlyMode = false;
 
-  late AlgorithmWeights? algorithmWeights;
+  @JsonKey(includeIfNull: false)
+  AlgorithmWeights? algorithmWeights;
 
   /// Legacy custom local folders stored before folders had user-facing names.
+  @JsonKey(fromJson: _stringsFromJson)
   List<String>? localFolders;
 
   List<LocalFolder>? namedLocalFolders;
 
   String? downloadLocalFolderName;
 
-  bool? askDownloadDestination;
+  bool? askDownloadDestination = true;
 
-  bool? appLockEnabled;
+  bool? appLockEnabled = false;
 
-  int? libraryFilterMangasCompletedType;
+  int? libraryFilterMangasCompletedType = 0;
 
-  int? libraryFilterAnimeCompletedType;
+  int? libraryFilterAnimeCompletedType = 0;
 
-  int? libraryFilterNovelCompletedType;
+  int? libraryFilterNovelCompletedType = 0;
 
-  int? libraryFilterMangasTrackingType;
+  int? libraryFilterMangasTrackingType = 0;
 
-  int? libraryFilterAnimeTrackingType;
+  int? libraryFilterAnimeTrackingType = 0;
 
-  int? libraryFilterNovelTrackingType;
+  int? libraryFilterNovelTrackingType = 0;
 
-  bool? keepScreenOnReader;
+  bool? keepScreenOnReader = true;
 
-  int? webtoonSidePadding;
+  int? webtoonSidePadding = 0;
 
-  bool? showPageGaps;
+  bool? showPageGaps = true;
 
-  bool? autoReadDuplicateChapters;
+  bool? autoReadDuplicateChapters = false;
 
-  bool? invertColors;
+  bool? invertColors = false;
 
-  bool? grayscale;
+  bool? grayscale = false;
 
-  double? readerBrightness;
+  double? readerBrightness = 0.0;
 
-  double? readerContrast;
+  double? readerContrast = 1.0;
 
-  double? readerSaturation;
+  double? readerSaturation = 1.0;
 
-  int? readerNavigationLayout;
+  int? readerNavigationLayout = 0;
 
   int? backupCompressionLevel;
 
-  bool? backupEncryptionEnabled;
+  bool? backupEncryptionEnabled = false;
 
-  bool? showNSFW;
+  bool? showNSFW = false;
 
   /// Show a small source badge on library covers. Off by default.
-  bool? showSourceBadge;
+  bool? showSourceBadge = false;
 
-  double? ttsSpeechRate;
+  double? ttsSpeechRate = 0.5;
 
-  double? ttsPitch;
+  double? ttsPitch = 1.0;
 
   String? ttsLanguage;
 
   String? ttsVoice;
 
-  bool? splitWidePages;
+  bool? splitWidePages = false;
 
-  bool? dualPageInvert;
-  bool? dualPageRotateToFit;
-  bool? dualPageRotateToFitInvert;
-  bool? landscapeZoom;
-  int? zoomStartPosition;
-  bool? automaticBackground;
-  bool? navigateToPan;
-  int? tappingInversion;
-  bool? flashOnPageChange;
-  int? flashDuration;
-  int? flashInterval;
-  int? flashColor;
-  bool? showNavigationOverlayOnStart;
-  bool? webtoonDisableZoomOut;
-  bool? webtoonDoubleTapZoomEnabled;
-  int? readerHideThreshold;
-  int? chapterSwipeStartAction;
-  int? chapterSwipeEndAction;
+  bool? dualPageInvert = false;
+  bool? dualPageRotateToFit = false;
+  bool? dualPageRotateToFitInvert = false;
+  bool? landscapeZoom = false;
+  int? zoomStartPosition = 1;
+  bool? automaticBackground = false;
+  bool? navigateToPan = true;
+  int? tappingInversion = 0;
+  bool? flashOnPageChange = false;
+  int? flashDuration = 100;
+  int? flashInterval = 1;
+  int? flashColor = 0;
+  bool? showNavigationOverlayOnStart = false;
+  bool? webtoonDisableZoomOut = false;
+  bool? webtoonDoubleTapZoomEnabled = true;
+  int? readerHideThreshold = 1;
+  @JsonKey(defaultValue: 0)
+  int? chapterSwipeStartAction = 0;
+  @JsonKey(defaultValue: 1)
+  int? chapterSwipeEndAction = 1;
 
   // Android TV preferences (null = follow the default). See #729.
   bool? autoPlayNextEpisode;
@@ -522,12 +582,12 @@ class Settings {
   bool? tvHomeStyle;
   bool? tvHomeGenreRows;
 
-  bool? doublePageSingleFirstPage;
-  bool? doublePageAuto;
+  bool? doublePageSingleFirstPage = false;
+  bool? doublePageAuto = false;
 
-  bool? rememberPlayerVolume;
+  bool? rememberPlayerVolume = false;
 
-  bool? rememberPlayerBrightness;
+  bool? rememberPlayerBrightness = false;
 
   double? playerVolume;
 
@@ -535,974 +595,136 @@ class Settings {
 
   List<int>? playerVideoFilters;
 
-  int? audioDelayMs;
+  int? audioDelayMs = 0;
 
-  int? secureScreen;
+  int? secureScreen = 0;
 
-  int? appLockDelayMinutes;
+  int? appLockDelayMinutes = 0;
 
-  bool? splitTallImages;
+  bool? splitTallImages = false;
 
-  bool? skipReadChapters;
+  bool? skipReadChapters = false;
 
-  bool? skipFilteredChapters;
+  bool? skipFilteredChapters = true;
 
-  bool? skipDuplicateChapters;
+  bool? skipDuplicateChapters = true;
 
-  int? deleteAfterReadingSlot;
+  int? deleteAfterReadingSlot = 0;
 
-  bool? deleteBookmarkedAfterReading;
+  bool? deleteBookmarkedAfterReading = false;
 
-  int? downloadAheadWhileReading;
+  int? downloadAheadWhileReading = 0;
 
-  bool? downloadNewChapters;
+  bool? downloadNewChapters = false;
 
   List<int>? downloadNewChaptersCategories;
 
   List<int>? downloadNewChaptersExcludedCategories;
 
-  bool? libraryUpdateSkipCompleted;
+  bool? libraryUpdateSkipCompleted = false;
 
-  bool? libraryUpdateSkipUnread;
+  bool? libraryUpdateSkipUnread = false;
 
-  bool? libraryUpdateSkipNotStarted;
-  bool? hideNotificationContent;
+  bool? libraryUpdateSkipNotStarted = false;
+  bool? hideNotificationContent = false;
 
-  Settings({
-    this.id = 227,
-    this.updatedAt = 0,
-    this.displayType = DisplayType.compactGrid,
-    this.libraryFilterMangasDownloadType = 0,
-    this.libraryFilterMangasUnreadType = 0,
-    this.libraryFilterMangasStartedType = 0,
-    this.libraryFilterMangasBookMarkedType = 0,
-    this.libraryFilterMangasSourceIds,
-    this.libraryFilterAnimeSourceIds,
-    this.libraryFilterNovelSourceIds,
-    this.libraryShowCategoryTabs = false,
-    this.libraryDownloadedChapters = false,
-    this.libraryShowLanguage = false,
-    this.libraryShowNumbersOfItems = false,
-    this.libraryShowContinueReadingButton = false,
-    this.sortLibraryManga,
-    this.sortChapterList,
-    this.chapterFilterDownloadedList,
-    this.flexColorSchemeBlendLevel = 10.0,
-    this.appUiScale = 1.0,
-    this.dateFormat = "M/d/y",
-    this.relativeTimesTamps = 2,
-    this.flexSchemeColorIndex = 2,
-    this.themeIsDark = false,
-    this.followSystemTheme = false,
-    this.incognitoMode = false,
-    this.onboardingCompleted,
-    this.showPagesNumber = true,
-    this.chapterPageIndexList,
-    this.userAgent = defaultUserAgent,
-    this.cookiesList,
-    this.updateErrorsList,
-    this.savedSearchesList,
-    this.defaultReaderMode = ReaderMode.vertical,
-    this.personalReaderModeList,
-    this.animatePageTransitions = true,
-    this.doubleTapAnimationSpeed = 1,
-    this.onlyIncludePinnedSources = false,
-    this.pureBlackDarkMode = false,
-    this.downloadOnlyOnWifi = false,
-    this.saveAsCBZArchive = false,
-    this.deleteDownloadAfterReading = false,
-    this.concurrentDownloads = 2,
-    this.allowConcurrentDownloads = true,
-    this.downloadDelaySeconds = 0,
-    this.downloadQueueOrder,
-    this.downloadLocation = "",
-    this.cropBorders = false,
-    this.libraryLocalSource,
-    this.autoExtensionsUpdates = false,
-    this.autoLibraryUpdateInterval = 0,
-    this.lastAutoLibraryUpdate,
-    this.autoLibraryUpdateWifiOnly = true,
-    this.animeDisplayType = DisplayType.compactGrid,
-    this.libraryFilterAnimeDownloadType = 0,
-    this.libraryFilterAnimeUnreadType = 0,
-    this.libraryFilterAnimeStartedType = 0,
-    this.libraryFilterAnimeBookMarkedType = 0,
-    this.animeLibraryShowCategoryTabs = false,
-    this.animeLibraryDownloadedChapters = false,
-    this.animeLibraryShowLanguage = false,
-    this.animeLibraryShowNumbersOfItems = false,
-    this.animeLibraryShowContinueReadingButton = false,
-    this.animeLibraryLocalSource,
-    this.sortLibraryAnime,
-    this.pagePreloadAmount = 6,
-    this.scaleType = ScaleType.fitScreen,
-    this.enableLogs = false,
-    this.checkForAppUpdates = true,
-    this.checkForExtensionUpdates = true,
-    this.backgroundColor = BackgroundColor.black,
-    this.personalPageModeList,
-    this.backupFrequency,
-    this.backupListOptions,
-    this.autoBackupLocation,
-    this.startDatebackup,
-    this.usePageTapZones = true,
-    this.autoScrollPages,
-    this.markEpisodeAsSeenType = 85,
-    this.defaultSkipIntroLength = 85,
-    this.playerVideoFit,
-    this.subtitlesOnByDefault = true,
-    this.defaultDoubleTapToSkipLength = 10,
-    this.defaultPlayBackSpeed = 1.0,
-    this.fullScreenPlayer = false,
-    this.forceLandscapePlayer = false,
-    this.updateProgressAfterReading = true,
-    this.enableAniSkip,
-    this.enableAutoSkip,
-    this.aniSkipTimeoutLength,
-    this.customDns = "",
-    this.doHEnabled = false,
-    this.doHProviderId = 0,
-    this.customDohUrl = "",
-    this.cfProxyUrl = "",
-    this.externalBrowser = "",
-    this.btServerAddress = "127.0.0.1",
-    this.btServerPort,
-    this.fullScreenReader = true,
-    this.enableCustomColorFilter = false,
-    this.customColorFilter,
-    this.colorFilterBlendMode = ColorFilterBlendMode.none,
-    this.playerSubtitleSettings,
-    this.mangaHomeDisplayType = DisplayType.comfortableGrid,
-    this.mangaGridSize,
-    this.animeGridSize,
-    this.novelGridSize,
-    this.disableSectionType = SectionType.all,
-    this.useLibass = true,
-    this.hwdecMode = "auto",
-    this.enableHardwareAcceleration,
-    this.libraryFilterNovelDownloadType = 0,
-    this.libraryFilterNovelUnreadType = 0,
-    this.libraryFilterNovelStartedType = 0,
-    this.libraryFilterNovelBookMarkedType = 0,
-    this.novelLibraryShowCategoryTabs = false,
-    this.novelLibraryDownloadedChapters = false,
-    this.novelLibraryShowLanguage = false,
-    this.novelLibraryShowNumbersOfItems = false,
-    this.novelLibraryShowContinueReadingButton = false,
-    this.novelLibraryLocalSource,
-    this.sortLibraryNovel,
-    this.sortLibraryCategoryList,
-    this.novelDisplayType = DisplayType.comfortableGrid,
-    this.novelFontSize = 14,
-    this.novelTextAlign = NovelTextAlign.left,
-    this.novelReaderTheme = '#292832',
-    this.novelReaderTextColor = '#CCCCCC',
-    this.novelReaderPadding = 16,
-    this.novelReaderLineHeight = 1.5,
-    this.novelFontFamily,
-    this.novelShowScrollPercentage = true,
-    this.novelRemoveExtraParagraphSpacing = false,
-    this.novelTapToScroll = false,
-    this.navigationOrder,
-    this.hideItems,
-    this.keyboardShortcuts,
-    this.clearChapterCacheOnAppLaunch = false,
-    this.mangaExtensionsRepo,
-    this.animeExtensionsRepo,
-    this.novelExtensionsRepo,
-    this.androidProxyServer,
-    this.jrePath = "",
-    this.extensionServerPath = "",
-    this.autoStartExtensionServerOnLaunch = false,
-    this.lastTrackerLibraryLocation,
-    this.mergeLibraryNavMobile = false,
-    this.showNavDoubleTapTooltip = true,
-    this.useFloatingNavigationBar = false,
-    this.showUpdatesBadge = true,
-    this.updatesLastSeenAt,
-    this.tintSurfacesWithPalette = false,
-    this.groupNavDestinations = true,
-    this.showContinueShelf = true,
-    this.playerGestureHintSeen = false,
-    this.chapterNumberDisplayMangaIds = const [],
-    this.volumeKeysPaging = false,
-    this.volumeKeysInverted = false,
-    this.readerOrientation = 0,
-    this.readerScreenBrightness = -1,
-    this.enableDiscordRpc = true,
-    this.hideDiscordRpcInIncognito = true,
-    this.rpcShowReadingWatchingProgress = true,
-    this.rpcShowTitle = true,
-    this.rpcShowCoverImage = true,
-    this.useMpvConfig = true,
-    this.debandingType = DebandingType.none,
-    this.enableGpuNext = false,
-    this.useYUV420P = false,
-    this.audioPreferredLanguages,
-    this.enableAudioPitchCorrection,
-    this.audioChannels = AudioChannel.autoSafe,
-    this.volumeBoostCap,
-    this.downloadedOnlyMode = false,
-    this.algorithmWeights,
-    this.localFolders,
-    this.namedLocalFolders,
-    this.downloadLocalFolderName,
-    this.askDownloadDestination = true,
-    this.appLockEnabled = false,
-    this.libraryFilterMangasCompletedType = 0,
-    this.libraryFilterAnimeCompletedType = 0,
-    this.libraryFilterNovelCompletedType = 0,
-    this.libraryFilterMangasTrackingType = 0,
-    this.libraryFilterAnimeTrackingType = 0,
-    this.libraryFilterNovelTrackingType = 0,
-    this.keepScreenOnReader = true,
-    this.webtoonSidePadding = 0,
-    this.showPageGaps = true,
-    this.autoReadDuplicateChapters = false,
-    this.invertColors = false,
-    this.grayscale = false,
-    this.readerBrightness = 0.0,
-    this.readerContrast = 1.0,
-    this.readerSaturation = 1.0,
-    this.readerNavigationLayout = 0,
-    this.backupCompressionLevel,
-    this.backupEncryptionEnabled = false,
-    this.showNSFW = false,
-    this.showSourceBadge = false,
-    this.ttsSpeechRate = 0.5,
-    this.ttsPitch = 1.0,
-    this.ttsLanguage,
-    this.ttsVoice,
-    this.splitWidePages = false,
-    this.dualPageInvert = false,
-    this.dualPageRotateToFit = false,
-    this.dualPageRotateToFitInvert = false,
-    this.landscapeZoom = false,
-    this.zoomStartPosition = 1,
-    this.automaticBackground = false,
-    this.navigateToPan = true,
-    this.tappingInversion = 0,
-    this.flashOnPageChange = false,
-    this.flashDuration = 100,
-    this.flashInterval = 1,
-    this.flashColor = 0,
-    this.showNavigationOverlayOnStart = false,
-    this.webtoonDisableZoomOut = false,
-    this.webtoonDoubleTapZoomEnabled = true,
-    this.readerHideThreshold = 1,
-    this.chapterSwipeStartAction = 0,
-    this.chapterSwipeEndAction = 1,
-    this.autoPlayNextEpisode,
-    this.tvAnimeOnlyOverride,
-    this.tvPlayerStyle,
-    this.tvHomeStyle,
-    this.tvHomeGenreRows,
-    this.doublePageSingleFirstPage = false,
-    this.doublePageAuto = false,
-    this.rememberPlayerVolume = false,
-    this.rememberPlayerBrightness = false,
-    this.playerVolume,
-    this.playerBrightness,
-    this.playerVideoFilters,
-    this.audioDelayMs = 0,
-    this.secureScreen = 0,
-    this.appLockDelayMinutes = 0,
-    this.splitTallImages = false,
-    this.skipReadChapters = false,
-    this.skipFilteredChapters = true,
-    this.skipDuplicateChapters = true,
-    this.deleteAfterReadingSlot = 0,
-    this.deleteBookmarkedAfterReading = false,
-    this.downloadAheadWhileReading = 0,
-    this.downloadNewChapters = false,
-    this.downloadNewChaptersCategories,
-    this.downloadNewChaptersExcludedCategories,
-    this.libraryUpdateSkipCompleted = false,
-    this.libraryUpdateSkipUnread = false,
-    this.libraryUpdateSkipNotStarted = false,
-    this.hideNotificationContent = false,
-    this.developerMode = false,
-  });
+  Settings({this.id = 227});
 
-  Settings.fromJson(Map<String, dynamic> json) {
-    updatedAt = json["updatedAt"];
-    animatePageTransitions = json['animatePageTransitions'];
-    animeDisplayType = DisplayType
-        .values[json['animeDisplayType'] ?? DisplayType.compactGrid.index];
-    animeLibraryDownloadedChapters = json['animeLibraryDownloadedChapters'];
-    animeLibraryLocalSource = json['animeLibraryLocalSource'];
-    animeLibraryShowCategoryTabs = json['animeLibraryShowCategoryTabs'];
-    animeLibraryShowContinueReadingButton =
-        json['animeLibraryShowContinueReadingButton'];
-    animeLibraryShowLanguage = json['animeLibraryShowLanguage'];
-    animeLibraryShowNumbersOfItems = json['animeLibraryShowNumbersOfItems'];
-    autoExtensionsUpdates = json['autoExtensionsUpdates'];
-    autoLibraryUpdateInterval = json['autoLibraryUpdateInterval'];
-    lastAutoLibraryUpdate = json['lastAutoLibraryUpdate'];
-    autoLibraryUpdateWifiOnly = json['autoLibraryUpdateWifiOnly'];
-    backgroundColor = BackgroundColor
-        .values[json['backgroundColor'] ?? BackgroundColor.black.index];
-    if (json['chapterFilterBookmarkedList'] != null) {
-      chapterFilterBookmarkedList =
-          (json['chapterFilterBookmarkedList'] as List)
-              .map((e) => ChapterFilterBookmarked.fromJson(e))
-              .toList();
-    }
-    if (json['chapterFilterDownloadedList'] != null) {
-      chapterFilterDownloadedList =
-          (json['chapterFilterDownloadedList'] as List)
-              .map((e) => ChapterFilterDownloaded.fromJson(e))
-              .toList();
-    }
-    if (json['chapterFilterUnreadList'] != null) {
-      chapterFilterUnreadList = (json['chapterFilterUnreadList'] as List)
-          .map((e) => ChapterFilterUnread.fromJson(e))
-          .toList();
-    }
-    if (json['chapterPageIndexList'] != null) {
-      chapterPageIndexList = (json['chapterPageIndexList'] as List)
-          .map((e) => ChapterPageIndex.fromJson(e))
-          .toList();
-    }
-    enableLogs = json['enableLogs'];
-    checkForAppUpdates = json['checkForAppUpdates'];
-    checkForExtensionUpdates = json['checkForExtensionUpdates'];
-    developerMode = json['developerMode'] ?? false;
-    if (json['cookiesList'] != null) {
-      cookiesList = (json['cookiesList'] as List)
-          .map((e) => MCookie.fromJson(e))
-          .toList();
-    }
-    if (json['updateErrorsList'] != null) {
-      updateErrorsList = (json['updateErrorsList'] as List)
-          .map((e) => UpdateError.fromJson(e))
-          .toList();
-    }
-    if (json['savedSearchesList'] != null) {
-      savedSearchesList = (json['savedSearchesList'] as List)
-          .map((e) => SavedSearch.fromJson(e))
-          .toList();
-    }
-    cropBorders = json['cropBorders'];
-    dateFormat = json['dateFormat'];
-    defaultReaderMode = ReaderMode
-        .values[json['defaultReaderMode'] ?? ReaderMode.vertical.index];
-    displayType = DisplayType.values[json['displayType']];
-    doubleTapAnimationSpeed = json['doubleTapAnimationSpeed'];
-    downloadLocation = json['downloadLocation'];
-    downloadOnlyOnWifi = json['downloadOnlyOnWifi'];
-    concurrentDownloads = json['concurrentDownloads'];
-    allowConcurrentDownloads = json['allowConcurrentDownloads'] ?? true;
-    downloadDelaySeconds = json['downloadDelaySeconds'] ?? 0;
-    downloadQueueOrder = json['downloadQueueOrder']?.cast<int>();
-    filterScanlatorList = (json['filterScanlatorList'] as List?)
-        ?.map((e) => FilterScanlator.fromJson(e))
-        .toList();
-    flexColorSchemeBlendLevel = json['flexColorSchemeBlendLevel'] is double
-        ? json['flexColorSchemeBlendLevel']
-        : (json['flexColorSchemeBlendLevel'] as int).toDouble();
-    appUiScale = (json['appUiScale'] as num?)?.toDouble() ?? 1.0;
-    flexSchemeColorIndex = json['flexSchemeColorIndex'];
-    id = json['id'];
-    incognitoMode = json['incognitoMode'];
-    onboardingCompleted = json['onboardingCompleted'];
-    libraryDownloadedChapters = json['libraryDownloadedChapters'];
-    libraryFilterAnimeBookMarkedType = json['libraryFilterAnimeBookMarkedType'];
-    libraryFilterAnimeDownloadType = json['libraryFilterAnimeDownloadType'];
-    libraryFilterAnimeStartedType = json['libraryFilterAnimeStartedType'];
-    libraryFilterAnimeUnreadType = json['libraryFilterAnimeUnreadType'];
-    libraryFilterMangasBookMarkedType =
-        json['libraryFilterMangasBookMarkedType'];
-    libraryFilterMangasSourceIds =
-        (json['libraryFilterMangasSourceIds'] as List?)?.cast<String>();
-    libraryFilterAnimeSourceIds = (json['libraryFilterAnimeSourceIds'] as List?)
-        ?.cast<String>();
-    libraryFilterNovelSourceIds = (json['libraryFilterNovelSourceIds'] as List?)
-        ?.cast<String>();
-    libraryFilterMangasDownloadType = json['libraryFilterMangasDownloadType'];
-    libraryFilterMangasStartedType = json['libraryFilterMangasStartedType'];
-    libraryFilterMangasUnreadType = json['libraryFilterMangasUnreadType'];
-    libraryLocalSource = json['libraryLocalSource'];
-    libraryShowCategoryTabs = json['libraryShowCategoryTabs'];
-    libraryShowContinueReadingButton = json['libraryShowContinueReadingButton'];
-    libraryShowLanguage = json['libraryShowLanguage'];
-    libraryShowNumbersOfItems = json['libraryShowNumbersOfItems'];
-    locale = json['locale'] != null
-        ? L10nLocale.fromJson(json['locale'])
-        : null;
-    defaultSubtitleLang = json['defaultSubtitleLang'] != null
-        ? L10nLocale.fromJson(json['defaultSubtitleLang'])
-        : null;
-    onlyIncludePinnedSources = json['onlyIncludePinnedSources'];
-    pagePreloadAmount = json['pagePreloadAmount'];
-    if (json['personalPageModeList'] != null) {
-      personalPageModeList = (json['personalPageModeList'] as List)
-          .map((e) => PersonalPageMode.fromJson(e))
-          .toList();
-    }
-    if (json['personalReaderModeList'] != null) {
-      personalReaderModeList = (json['personalReaderModeList'] as List)
-          .map((e) => PersonalReaderMode.fromJson(e))
-          .toList();
-    }
-    pureBlackDarkMode = json['pureBlackDarkMode'];
-    relativeTimesTamps = json['relativeTimesTamps'];
-    saveAsCBZArchive = json['saveAsCBZArchive'];
-    deleteDownloadAfterReading = json['deleteDownloadAfterReading'];
-    scaleType =
-        ScaleType.values[json['scaleType'] ?? ScaleType.fitScreen.index];
-    showPagesNumber = json['showPagesNumber'];
-    if (json['sortChapterList'] != null) {
-      sortChapterList = (json['sortChapterList'] as List)
-          .map((e) => SortChapter.fromJson(e))
-          .toList();
-    }
-    sortLibraryAnime = json['sortLibraryAnime'] != null
-        ? SortLibraryManga.fromJson(json['sortLibraryAnime'])
-        : null;
-    sortLibraryManga = json['sortLibraryManga'] != null
-        ? SortLibraryManga.fromJson(json['sortLibraryManga'])
-        : null;
-    if (json['autoScrollPages'] != null) {
-      autoScrollPages = (json['autoScrollPages'] as List)
-          .map((e) => AutoScrollPages.fromJson(e))
-          .toList();
-    }
-    themeIsDark = json['themeIsDark'];
-    followSystemTheme = json['followSystemTheme'];
-    userAgent = json['userAgent'];
-    backupFrequency = json['backupFrequency'];
-    backupListOptions = json['backupListOptions']?.cast<int>();
-    autoBackupLocation = json['autoBackupLocation'];
-    startDatebackup = json['startDatebackup'];
-    usePageTapZones = json['usePageTapZones'];
-    markEpisodeAsSeenType = json['markEpisodeAsSeenType'];
-    defaultSkipIntroLength = json['defaultSkipIntroLength'];
-    playerVideoFit = json['playerVideoFit'];
-    subtitlesOnByDefault = json['subtitlesOnByDefault'];
-    defaultDoubleTapToSkipLength = json['defaultDoubleTapToSkipLength'];
-    defaultPlayBackSpeed = json['defaultPlayBackSpeed'] is double
-        ? json['defaultPlayBackSpeed']
-        : (json['defaultPlayBackSpeed'] as int).toDouble();
-    fullScreenPlayer = json['fullScreenPlayer'];
-    forceLandscapePlayer = json['forceLandscapePlayer'];
-    updateProgressAfterReading = json['updateProgressAfterReading'];
-    enableAniSkip = json['enableAniSkip'];
-    enableAutoSkip = json['enableAutoSkip'];
-    aniSkipTimeoutLength = json['aniSkipTimeoutLength'];
-    customDns = json['customDns'];
-    doHEnabled = json['doHEnabled'];
-    doHProviderId = json['doHProviderId'];
-    customDohUrl = json['customDohUrl'];
-    cfProxyUrl = json['cfProxyUrl'];
-    externalBrowser = json['externalBrowser'];
-    btServerAddress = json['btServerAddress'];
-    btServerPort = json['btServerPort'];
-    customColorFilter = json['customColorFilter'] != null
-        ? CustomColorFilter.fromJson(json['customColorFilter'])
-        : null;
-    enableCustomColorFilter = json['enableCustomColorFilter'];
-    colorFilterBlendMode =
-        ColorFilterBlendMode.values[json['colorFilterBlendMode'] ??
-            ColorFilterBlendMode.none.index];
-    playerSubtitleSettings = json['playerSubtitleSettings'] != null
-        ? PlayerSubtitleSettings.fromJson(json['playerSubtitleSettings'])
-        : null;
-    mangaHomeDisplayType =
-        DisplayType.values[json['mangaHomeDisplayType'] ??
-            DisplayType.comfortableGrid.index];
-    mangaGridSize = json['mangaGridSize'];
-    animeGridSize = json['animeGridSize'];
-    novelGridSize = json['novelGridSize'];
-    fullScreenReader = json['fullScreenReader'];
-    disableSectionType =
-        SectionType.values[json['disableSectionType'] ?? SectionType.all.index];
-    useLibass = json['useLibass'];
-    hwdecMode = json['hwdecMode'];
-    enableHardwareAcceleration = json['enableHardwareAcceleration'];
-    libraryFilterNovelBookMarkedType = json['libraryFilterNovelBookMarkedType'];
-    libraryFilterNovelDownloadType = json['libraryFilterNovelDownloadType'];
-    libraryFilterNovelStartedType = json['libraryFilterNovelStartedType'];
-    libraryFilterNovelUnreadType = json['libraryFilterNovelUnreadType'];
-    novelLibraryShowCategoryTabs = json['novelLibraryShowCategoryTabs'];
-    novelLibraryDownloadedChapters = json['novelLibraryDownloadedChapters'];
-    novelLibraryShowLanguage = json['novelLibraryShowLanguage'];
-    novelLibraryShowNumbersOfItems = json['novelLibraryShowNumbersOfItems'];
-    novelLibraryShowContinueReadingButton =
-        json['novelLibraryShowContinueReadingButton'];
-    novelLibraryLocalSource = json['novelLibraryLocalSource'];
-    sortLibraryNovel = json['sortLibraryNovel'] != null
-        ? SortLibraryManga.fromJson(json['sortLibraryNovel'])
-        : null;
-    if (json['sortLibraryCategoryList'] != null) {
-      sortLibraryCategoryList = (json['sortLibraryCategoryList'] as List)
-          .map((e) => SortLibraryCategory.fromJson(e))
-          .toList();
-    }
-    novelDisplayType = DisplayType
-        .values[json['novelDisplayType'] ?? DisplayType.comfortableGrid.index];
-    if (json['novelFontSize'] != null) {
-      novelFontSize = json['novelFontSize'];
-    }
-    novelTextAlign = NovelTextAlign
-        .values[json['novelTextAlign'] ?? NovelTextAlign.left.index];
-    if (json['novelReaderTheme'] != null) {
-      novelReaderTheme = json['novelReaderTheme'];
-    }
-    if (json['novelReaderTextColor'] != null) {
-      novelReaderTextColor = json['novelReaderTextColor'];
-    }
-    if (json['novelReaderPadding'] != null) {
-      novelReaderPadding = json['novelReaderPadding'];
-    }
-    if (json['novelReaderLineHeight'] != null) {
-      novelReaderLineHeight = (json['novelReaderLineHeight'] as num).toDouble();
-    }
-    if (json['novelFontFamily'] != null) {
-      novelFontFamily = json['novelFontFamily'];
-    }
-    novelShowScrollPercentage = json['novelShowScrollPercentage'];
-    novelRemoveExtraParagraphSpacing = json['novelRemoveExtraParagraphSpacing'];
-    novelTapToScroll = json['novelTapToScroll'];
-    if (json['navigationOrder'] != null) {
-      navigationOrder = (json['navigationOrder'] as List).cast<String>();
-    }
-    if (json['hideItems'] != null) {
-      hideItems = (json['hideItems'] as List).cast<String>();
-    }
-    if (json['keyboardShortcuts'] != null) {
-      keyboardShortcuts = (json['keyboardShortcuts'] as List).cast<String>();
-    }
-    clearChapterCacheOnAppLaunch = json['clearChapterCacheOnAppLaunch'];
-    if (json['mangaExtensionsRepo'] != null) {
-      mangaExtensionsRepo = json['mangaExtensionsRepo'] is String
-          ? [Repo(jsonUrl: json['mangaExtensionsRepo'])]
-          : (json['mangaExtensionsRepo'] as List)
-                .map((e) => Repo.fromJson(e))
-                .toList();
-    }
-    if (json['animeExtensionsRepo'] != null) {
-      animeExtensionsRepo = json['animeExtensionsRepo'] is String
-          ? [Repo(jsonUrl: json['animeExtensionsRepo'])]
-          : (json['animeExtensionsRepo'] as List)
-                .map((e) => Repo.fromJson(e))
-                .toList();
-    }
-    if (json['novelExtensionsRepo'] != null) {
-      novelExtensionsRepo = json['novelExtensionsRepo'] is String
-          ? [Repo(jsonUrl: json['novelExtensionsRepo'])]
-          : (json['novelExtensionsRepo'] as List)
-                .map((e) => Repo.fromJson(e))
-                .toList();
-    }
-    androidProxyServer = json['androidProxyServer'];
-    jrePath = json['jrePath'];
-    extensionServerPath = json['extensionServerPath'];
-    autoStartExtensionServerOnLaunch = json['autoStartExtensionServerOnLaunch'];
-    lastTrackerLibraryLocation = json['lastTrackerLibraryLocation'];
-    mergeLibraryNavMobile = json['mergeLibraryNavMobile'];
-    showNavDoubleTapTooltip = json['showNavDoubleTapTooltip'];
-    useFloatingNavigationBar = json['useFloatingNavigationBar'] ?? false;
-    showUpdatesBadge = json['showUpdatesBadge'] ?? true;
-    updatesLastSeenAt = json['updatesLastSeenAt'];
-    tintSurfacesWithPalette = json['tintSurfacesWithPalette'] ?? false;
-    groupNavDestinations = json['groupNavDestinations'] ?? true;
-    showContinueShelf = json['showContinueShelf'] ?? true;
-    playerGestureHintSeen = json['playerGestureHintSeen'] ?? false;
-    chapterNumberDisplayMangaIds =
-        (json['chapterNumberDisplayMangaIds'] as List?)?.cast<int>() ?? [];
-    volumeKeysPaging = json['volumeKeysPaging'] ?? false;
-    volumeKeysInverted = json['volumeKeysInverted'] ?? false;
-    readerOrientation = json['readerOrientation'] ?? 0;
-    readerScreenBrightness = json['readerScreenBrightness'] ?? -1;
-    enableDiscordRpc = json['enableDiscordRpc'];
-    hideDiscordRpcInIncognito = json['hideDiscordRpcInIncognito'];
-    rpcShowReadingWatchingProgress = json['rpcShowReadingWatchingProgress'];
-    rpcShowTitle = json['rpcShowTitle'];
-    rpcShowCoverImage = json['rpcShowCoverImage'];
-    useMpvConfig = json['useMpvConfig'];
-    debandingType =
-        DebandingType.values[json['debandingType'] ?? DebandingType.none.index];
-    enableGpuNext = json['enableGpuNext'];
-    useYUV420P = json['useYUV420P'];
-    audioPreferredLanguages = json['audioPreferredLanguages'];
-    enableAudioPitchCorrection = json['enableAudioPitchCorrection'];
-    audioChannels = AudioChannel
-        .values[json['audioChannels'] ?? AudioChannel.autoSafe.index];
-    volumeBoostCap = json['volumeBoostCap'];
-    downloadedOnlyMode = json['downloadedOnlyMode'];
-    algorithmWeights = json['algorithmWeights'] != null
-        ? AlgorithmWeights.fromJson(json['algorithmWeights'])
-        : null;
-    localFolders = (json['localFolders'] as List?)
-        ?.whereType<String>()
-        .toList();
-    namedLocalFolders = (json['namedLocalFolders'] as List?)
-        ?.map((e) => LocalFolder.fromJson(e))
-        .toList();
-    namedLocalFolders ??= localFolders
+  factory Settings.fromJson(Map<String, dynamic> json) {
+    final settings = _$SettingsFromJson(json);
+    // Backups from before named folders only list paths.
+    settings.namedLocalFolders ??= settings.localFolders
         ?.map((e) => LocalFolder.fromPath(path: e))
         .toList();
-    downloadLocalFolderName = json['downloadLocalFolderName'];
-    askDownloadDestination = json['askDownloadDestination'];
-    appLockEnabled = json['appLockEnabled'];
-    libraryFilterMangasCompletedType = json['libraryFilterMangasCompletedType'];
-    libraryFilterAnimeCompletedType = json['libraryFilterAnimeCompletedType'];
-    libraryFilterNovelCompletedType = json['libraryFilterNovelCompletedType'];
-    libraryFilterMangasTrackingType = json['libraryFilterMangasTrackingType'];
-    libraryFilterAnimeTrackingType = json['libraryFilterAnimeTrackingType'];
-    libraryFilterNovelTrackingType = json['libraryFilterNovelTrackingType'];
-    keepScreenOnReader = json['keepScreenOnReader'];
-    webtoonSidePadding = json['webtoonSidePadding'];
-    showPageGaps = json['showPageGaps'];
-    autoReadDuplicateChapters = json['autoReadDuplicateChapters'];
-    invertColors = json['invertColors'];
-    grayscale = json['grayscale'];
-    readerBrightness = json['readerBrightness']?.toDouble();
-    readerContrast = json['readerContrast']?.toDouble();
-    readerSaturation = json['readerSaturation']?.toDouble();
-    readerNavigationLayout = json['readerNavigationLayout'];
-    backupCompressionLevel = json['backupCompressionLevel'];
-    backupEncryptionEnabled = json['backupEncryptionEnabled'];
-    showNSFW = json['showNSFW'];
-    showSourceBadge = json['showSourceBadge'];
-    ttsSpeechRate = json['ttsSpeechRate']?.toDouble();
-    ttsPitch = json['ttsPitch']?.toDouble();
-    ttsLanguage = json['ttsLanguage'];
-    ttsVoice = json['ttsVoice'];
-    splitWidePages = json['splitWidePages'];
-    dualPageInvert = json['dualPageInvert'];
-    dualPageRotateToFit = json['dualPageRotateToFit'];
-    dualPageRotateToFitInvert = json['dualPageRotateToFitInvert'];
-    landscapeZoom = json['landscapeZoom'];
-    zoomStartPosition = json['zoomStartPosition'];
-    automaticBackground = json['automaticBackground'];
-    navigateToPan = json['navigateToPan'];
-    tappingInversion = json['tappingInversion'];
-    flashOnPageChange = json['flashOnPageChange'];
-    flashDuration = json['flashDuration'];
-    flashInterval = json['flashInterval'];
-    flashColor = json['flashColor'];
-    showNavigationOverlayOnStart = json['showNavigationOverlayOnStart'];
-    webtoonDisableZoomOut = json['webtoonDisableZoomOut'];
-    webtoonDoubleTapZoomEnabled = json['webtoonDoubleTapZoomEnabled'];
-    readerHideThreshold = json['readerHideThreshold'];
-    chapterSwipeStartAction = json['chapterSwipeStartAction'] ?? 0;
-    chapterSwipeEndAction = json['chapterSwipeEndAction'] ?? 1;
-    autoPlayNextEpisode = json['autoPlayNextEpisode'];
-    tvAnimeOnlyOverride = json['tvAnimeOnlyOverride'];
-    tvPlayerStyle = json['tvPlayerStyle'];
-    tvHomeStyle = json['tvHomeStyle'];
-    tvHomeGenreRows = json['tvHomeGenreRows'];
-    doublePageSingleFirstPage = json['doublePageSingleFirstPage'];
-    doublePageAuto = json['doublePageAuto'];
-    rememberPlayerVolume = json['rememberPlayerVolume'];
-    rememberPlayerBrightness = json['rememberPlayerBrightness'];
-    playerVolume = json['playerVolume'];
-    playerBrightness = json['playerBrightness'];
-    playerVideoFilters = (json['playerVideoFilters'] as List?)?.cast<int>();
-    audioDelayMs = json['audioDelayMs'];
-    secureScreen = json['secureScreen'];
-    appLockDelayMinutes = json['appLockDelayMinutes'];
-    splitTallImages = json['splitTallImages'];
-    skipReadChapters = json['skipReadChapters'];
-    skipFilteredChapters = json['skipFilteredChapters'];
-    skipDuplicateChapters = json['skipDuplicateChapters'];
-    deleteAfterReadingSlot = json['deleteAfterReadingSlot'];
-    deleteBookmarkedAfterReading = json['deleteBookmarkedAfterReading'];
-    downloadAheadWhileReading = json['downloadAheadWhileReading'];
-    downloadNewChapters = json['downloadNewChapters'];
-    downloadNewChaptersCategories =
-        (json['downloadNewChaptersCategories'] as List?)?.cast<int>();
-    downloadNewChaptersExcludedCategories =
-        (json['downloadNewChaptersExcludedCategories'] as List?)?.cast<int>();
-    libraryUpdateSkipCompleted = json['libraryUpdateSkipCompleted'];
-    libraryUpdateSkipUnread = json['libraryUpdateSkipUnread'];
-    libraryUpdateSkipNotStarted = json['libraryUpdateSkipNotStarted'];
-    hideNotificationContent = json['hideNotificationContent'];
+    return settings;
   }
 
-  Map<String, dynamic> toJson() => {
-    'updatedAt': updatedAt,
-    'animatePageTransitions': animatePageTransitions,
-    'animeDisplayType': animeDisplayType.index,
-    'animeLibraryDownloadedChapters': animeLibraryDownloadedChapters,
-    'animeLibraryLocalSource': animeLibraryLocalSource,
-    'animeLibraryShowCategoryTabs': animeLibraryShowCategoryTabs,
-    'animeLibraryShowContinueReadingButton':
-        animeLibraryShowContinueReadingButton,
-    'animeLibraryShowLanguage': animeLibraryShowLanguage,
-    'animeLibraryShowNumbersOfItems': animeLibraryShowNumbersOfItems,
-    'autoExtensionsUpdates': autoExtensionsUpdates,
-    'developerMode': developerMode,
-    'autoLibraryUpdateInterval': autoLibraryUpdateInterval,
-    'lastAutoLibraryUpdate': lastAutoLibraryUpdate,
-    'autoLibraryUpdateWifiOnly': autoLibraryUpdateWifiOnly,
-    'backgroundColor': backgroundColor.index,
-    'chapterFilterBookmarkedList': chapterFilterBookmarkedList
-        ?.map((v) => v.toJson())
-        .toList(),
-    'chapterFilterDownloadedList': chapterFilterDownloadedList
-        ?.map((v) => v.toJson())
-        .toList(),
-    'chapterFilterUnreadList': chapterFilterUnreadList
-        ?.map((v) => v.toJson())
-        .toList(),
-    'chapterPageIndexList': chapterPageIndexList
-        ?.map((v) => v.toJson())
-        .toList(),
-    'enableLogs': enableLogs,
-    'checkForAppUpdates': checkForAppUpdates,
-    'checkForExtensionUpdates': checkForExtensionUpdates,
-    'cookiesList': cookiesList,
-    'updateErrorsList': updateErrorsList,
-    'savedSearchesList': savedSearchesList,
-    'cropBorders': cropBorders,
-    'dateFormat': dateFormat,
-    'defaultReaderMode': defaultReaderMode.index,
-    'displayType': displayType.index,
-    'doubleTapAnimationSpeed': doubleTapAnimationSpeed,
-    'downloadLocation': downloadLocation,
-    'downloadOnlyOnWifi': downloadOnlyOnWifi,
-    'concurrentDownloads': concurrentDownloads,
-    'allowConcurrentDownloads': allowConcurrentDownloads,
-    'downloadDelaySeconds': downloadDelaySeconds,
-    'downloadQueueOrder': downloadQueueOrder,
-    'filterScanlatorList': filterScanlatorList,
-    'flexColorSchemeBlendLevel': flexColorSchemeBlendLevel,
-    'appUiScale': appUiScale,
-    'flexSchemeColorIndex': flexSchemeColorIndex,
-    'id': id,
-    'incognitoMode': incognitoMode,
-    'onboardingCompleted': onboardingCompleted,
-    'libraryDownloadedChapters': libraryDownloadedChapters,
-    'libraryFilterAnimeBookMarkedType': libraryFilterAnimeBookMarkedType,
-    'libraryFilterAnimeDownloadType': libraryFilterAnimeDownloadType,
-    'libraryFilterAnimeStartedType': libraryFilterAnimeStartedType,
-    'libraryFilterAnimeUnreadType': libraryFilterAnimeUnreadType,
-    'libraryFilterMangasBookMarkedType': libraryFilterMangasBookMarkedType,
-    'libraryFilterMangasSourceIds': libraryFilterMangasSourceIds,
-    'libraryFilterAnimeSourceIds': libraryFilterAnimeSourceIds,
-    'libraryFilterNovelSourceIds': libraryFilterNovelSourceIds,
-    'libraryFilterMangasDownloadType': libraryFilterMangasDownloadType,
-    'libraryFilterMangasStartedType': libraryFilterMangasStartedType,
-    'libraryFilterMangasUnreadType': libraryFilterMangasUnreadType,
-    'libraryLocalSource': libraryLocalSource,
-    'libraryShowCategoryTabs': libraryShowCategoryTabs,
-    'libraryShowContinueReadingButton': libraryShowContinueReadingButton,
-    'libraryShowLanguage': libraryShowLanguage,
-    'libraryShowNumbersOfItems': libraryShowNumbersOfItems,
-    'locale': locale?.toJson(),
-    'defaultSubtitleLang': defaultSubtitleLang?.toJson(),
-    'onlyIncludePinnedSources': onlyIncludePinnedSources,
-    'pagePreloadAmount': pagePreloadAmount,
-    'personalPageModeList': personalPageModeList
-        ?.map((v) => v.toJson())
-        .toList(),
-    'personalReaderModeList': personalReaderModeList
-        ?.map((v) => v.toJson())
-        .toList(),
-    'pureBlackDarkMode': pureBlackDarkMode,
-    'relativeTimesTamps': relativeTimesTamps,
-    'saveAsCBZArchive': saveAsCBZArchive,
-    'deleteDownloadAfterReading': deleteDownloadAfterReading,
-    'scaleType': scaleType.index,
-    'showPagesNumber': showPagesNumber,
-    'sortChapterList': sortChapterList?.map((v) => v.toJson()).toList(),
-    'autoScrollPages': autoScrollPages?.map((v) => v.toJson()).toList(),
-    'sortLibraryAnime': sortLibraryAnime?.toJson(),
-    'sortLibraryManga': sortLibraryManga?.toJson(),
-    'themeIsDark': themeIsDark,
-    'followSystemTheme': followSystemTheme,
-    'userAgent': userAgent,
-    'backupFrequency': backupFrequency,
-    'backupListOptions': backupListOptions,
-    'autoBackupLocation': autoBackupLocation,
-    'startDatebackup': startDatebackup,
-    'usePageTapZones': usePageTapZones,
-    'markEpisodeAsSeenType': markEpisodeAsSeenType,
-    'defaultSkipIntroLength': defaultSkipIntroLength,
-    'playerVideoFit': playerVideoFit,
-    'subtitlesOnByDefault': subtitlesOnByDefault,
-    'defaultDoubleTapToSkipLength': defaultDoubleTapToSkipLength,
-    'defaultPlayBackSpeed': defaultPlayBackSpeed,
-    'fullScreenPlayer': fullScreenPlayer,
-    'forceLandscapePlayer': forceLandscapePlayer,
-    'updateProgressAfterReading': updateProgressAfterReading,
-    'enableAniSkip': enableAniSkip,
-    'enableAutoSkip': enableAutoSkip,
-    'aniSkipTimeoutLength': aniSkipTimeoutLength,
-    'customDns': customDns,
-    'doHEnabled': doHEnabled,
-    'doHProviderId': doHProviderId,
-    'customDohUrl': customDohUrl,
-    'cfProxyUrl': cfProxyUrl,
-    'externalBrowser': externalBrowser,
-    'btServerAddress': btServerAddress,
-    'btServerPort': btServerPort,
-    'fullScreenReader': fullScreenReader,
-    if (customColorFilter != null)
-      'customColorFilter': customColorFilter!.toJson(),
-    'enableCustomColorFilter': enableCustomColorFilter,
-    'colorFilterBlendMode': colorFilterBlendMode.index,
-    if (playerSubtitleSettings != null)
-      'playerSubtitleSettings': playerSubtitleSettings!.toJson(),
-    'mangaHomeDisplayType': mangaHomeDisplayType.index,
-    'mangaGridSize': mangaGridSize,
-    'animeGridSize': animeGridSize,
-    'novelGridSize': novelGridSize,
-    'disableSectionType': disableSectionType.index,
-    'useLibass': useLibass,
-    'hwdecMode': hwdecMode,
-    'enableHardwareAcceleration': enableHardwareAcceleration,
-    'libraryFilterNovelBookMarkedType': libraryFilterNovelBookMarkedType,
-    'libraryFilterNovelDownloadType': libraryFilterNovelDownloadType,
-    'libraryFilterNovelStartedType': libraryFilterNovelStartedType,
-    'libraryFilterNovelUnreadType': libraryFilterNovelUnreadType,
-    'novelLibraryShowCategoryTabs': novelLibraryShowCategoryTabs,
-    'novelLibraryDownloadedChapters': novelLibraryDownloadedChapters,
-    'novelLibraryShowLanguage': novelLibraryShowLanguage,
-    'novelLibraryShowNumbersOfItems': novelLibraryShowNumbersOfItems,
-    'novelLibraryShowContinueReadingButton':
-        novelLibraryShowContinueReadingButton,
-    'novelLibraryLocalSource': novelLibraryLocalSource,
-    'sortLibraryNovel': sortLibraryNovel?.toJson(),
-    'sortLibraryCategoryList': sortLibraryCategoryList
-        ?.map((e) => e.toJson())
-        .toList(),
-    'novelDisplayType': novelDisplayType.index,
-    'novelFontSize': novelFontSize,
-    'novelTextAlign': novelTextAlign.index,
-    'novelReaderTheme': novelReaderTheme,
-    'novelReaderTextColor': novelReaderTextColor,
-    'novelReaderPadding': novelReaderPadding,
-    'novelReaderLineHeight': novelReaderLineHeight,
-    'novelFontFamily': novelFontFamily,
-    'novelShowScrollPercentage': novelShowScrollPercentage,
-    'novelRemoveExtraParagraphSpacing': novelRemoveExtraParagraphSpacing,
-    'novelTapToScroll': novelTapToScroll,
-    'navigationOrder': navigationOrder,
-    'hideItems': hideItems,
-    'keyboardShortcuts': keyboardShortcuts,
-    'clearChapterCacheOnAppLaunch': clearChapterCacheOnAppLaunch,
-    'mangaExtensionsRepo': mangaExtensionsRepo?.map((e) => e.toJson()).toList(),
-    'animeExtensionsRepo': animeExtensionsRepo?.map((e) => e.toJson()).toList(),
-    'novelExtensionsRepo': novelExtensionsRepo?.map((e) => e.toJson()).toList(),
-    'androidProxyServer': androidProxyServer,
-    'jrePath': jrePath,
-    'extensionServerPath': extensionServerPath,
-    'autoStartExtensionServerOnLaunch': autoStartExtensionServerOnLaunch,
-    'lastTrackerLibraryLocation': lastTrackerLibraryLocation,
-    'mergeLibraryNavMobile': mergeLibraryNavMobile,
-    'showNavDoubleTapTooltip': showNavDoubleTapTooltip,
-    'useFloatingNavigationBar': useFloatingNavigationBar,
-    'showUpdatesBadge': showUpdatesBadge,
-    'updatesLastSeenAt': updatesLastSeenAt,
-    'tintSurfacesWithPalette': tintSurfacesWithPalette,
-    'groupNavDestinations': groupNavDestinations,
-    'showContinueShelf': showContinueShelf,
-    'playerGestureHintSeen': playerGestureHintSeen,
-    'chapterNumberDisplayMangaIds': chapterNumberDisplayMangaIds,
-    'volumeKeysPaging': volumeKeysPaging,
-    'volumeKeysInverted': volumeKeysInverted,
-    'readerOrientation': readerOrientation,
-    'readerScreenBrightness': readerScreenBrightness,
-    'enableDiscordRpc': enableDiscordRpc,
-    'hideDiscordRpcInIncognito': hideDiscordRpcInIncognito,
-    'rpcShowReadingWatchingProgress': rpcShowReadingWatchingProgress,
-    'rpcShowTitle': rpcShowTitle,
-    'rpcShowCoverImage': rpcShowCoverImage,
-    'useMpvConfig': useMpvConfig,
-    'debandingType': debandingType.index,
-    'enableGpuNext': enableGpuNext,
-    'useYUV420P': useYUV420P,
-    'audioPreferredLanguages': audioPreferredLanguages,
-    'enableAudioPitchCorrection': enableAudioPitchCorrection,
-    'audioChannels': audioChannels.index,
-    'volumeBoostCap': volumeBoostCap,
-    'downloadedOnlyMode': downloadedOnlyMode,
-    if (algorithmWeights != null)
-      'algorithmWeights': algorithmWeights!.toJson(),
-    'localFolders': localFolders,
-    'namedLocalFolders': namedLocalFolders?.map((e) => e.toJson()).toList(),
-    'downloadLocalFolderName': downloadLocalFolderName,
-    'askDownloadDestination': askDownloadDestination,
-    'appLockEnabled': appLockEnabled,
-    'libraryFilterMangasCompletedType': libraryFilterMangasCompletedType,
-    'libraryFilterAnimeCompletedType': libraryFilterAnimeCompletedType,
-    'libraryFilterNovelCompletedType': libraryFilterNovelCompletedType,
-    'libraryFilterMangasTrackingType': libraryFilterMangasTrackingType,
-    'libraryFilterAnimeTrackingType': libraryFilterAnimeTrackingType,
-    'libraryFilterNovelTrackingType': libraryFilterNovelTrackingType,
-    'keepScreenOnReader': keepScreenOnReader,
-    'webtoonSidePadding': webtoonSidePadding,
-    'showPageGaps': showPageGaps,
-    'autoReadDuplicateChapters': autoReadDuplicateChapters,
-    'invertColors': invertColors,
-    'grayscale': grayscale,
-    'readerBrightness': readerBrightness,
-    'readerContrast': readerContrast,
-    'readerSaturation': readerSaturation,
-    'readerNavigationLayout': readerNavigationLayout,
-    'backupCompressionLevel': backupCompressionLevel,
-    'backupEncryptionEnabled': backupEncryptionEnabled,
-    'showNSFW': showNSFW,
-    'showSourceBadge': showSourceBadge,
-    'ttsSpeechRate': ttsSpeechRate,
-    'ttsPitch': ttsPitch,
-    'ttsLanguage': ttsLanguage,
-    'ttsVoice': ttsVoice,
-    'splitWidePages': splitWidePages,
-    'dualPageInvert': dualPageInvert,
-    'dualPageRotateToFit': dualPageRotateToFit,
-    'dualPageRotateToFitInvert': dualPageRotateToFitInvert,
-    'landscapeZoom': landscapeZoom,
-    'zoomStartPosition': zoomStartPosition,
-    'automaticBackground': automaticBackground,
-    'navigateToPan': navigateToPan,
-    'tappingInversion': tappingInversion,
-    'flashOnPageChange': flashOnPageChange,
-    'flashDuration': flashDuration,
-    'flashInterval': flashInterval,
-    'flashColor': flashColor,
-    'showNavigationOverlayOnStart': showNavigationOverlayOnStart,
-    'webtoonDisableZoomOut': webtoonDisableZoomOut,
-    'webtoonDoubleTapZoomEnabled': webtoonDoubleTapZoomEnabled,
-    'readerHideThreshold': readerHideThreshold,
-    'chapterSwipeStartAction': chapterSwipeStartAction,
-    'chapterSwipeEndAction': chapterSwipeEndAction,
-    'autoPlayNextEpisode': autoPlayNextEpisode,
-    'tvAnimeOnlyOverride': tvAnimeOnlyOverride,
-    'tvPlayerStyle': tvPlayerStyle,
-    'tvHomeStyle': tvHomeStyle,
-    'tvHomeGenreRows': tvHomeGenreRows,
-    'doublePageSingleFirstPage': doublePageSingleFirstPage,
-    'doublePageAuto': doublePageAuto,
-    'rememberPlayerVolume': rememberPlayerVolume,
-    'rememberPlayerBrightness': rememberPlayerBrightness,
-    'playerVolume': playerVolume,
-    'playerBrightness': playerBrightness,
-    'playerVideoFilters': playerVideoFilters,
-    'audioDelayMs': audioDelayMs,
-    'secureScreen': secureScreen,
-    'appLockDelayMinutes': appLockDelayMinutes,
-    'splitTallImages': splitTallImages,
-    'skipReadChapters': skipReadChapters,
-    'skipFilteredChapters': skipFilteredChapters,
-    'skipDuplicateChapters': skipDuplicateChapters,
-    'deleteAfterReadingSlot': deleteAfterReadingSlot,
-    'deleteBookmarkedAfterReading': deleteBookmarkedAfterReading,
-    'downloadAheadWhileReading': downloadAheadWhileReading,
-    'downloadNewChapters': downloadNewChapters,
-    'downloadNewChaptersCategories': downloadNewChaptersCategories,
-    'downloadNewChaptersExcludedCategories':
-        downloadNewChaptersExcludedCategories,
-    'libraryUpdateSkipCompleted': libraryUpdateSkipCompleted,
-    'libraryUpdateSkipUnread': libraryUpdateSkipUnread,
-    'libraryUpdateSkipNotStarted': libraryUpdateSkipNotStarted,
-    'hideNotificationContent': hideNotificationContent,
-  };
+  Map<String, dynamic> toJson() => _$SettingsToJson(this);
 }
+
+/// Settings JSON keeps enums as their index, which older backups and other
+/// synced devices expect; json_serializable would write names. It only takes
+/// converters without constructor arguments, hence one class per enum.
+abstract class _EnumIndexConverter<T extends Enum>
+    implements JsonConverter<T, int> {
+  const _EnumIndexConverter();
+
+  List<T> get values;
+
+  @override
+  T fromJson(int json) => values[json];
+
+  @override
+  int toJson(T object) => object.index;
+}
+
+class _AudioChannelIndex extends _EnumIndexConverter<AudioChannel> {
+  const _AudioChannelIndex();
+  @override
+  List<AudioChannel> get values => AudioChannel.values;
+}
+
+class _BackgroundColorIndex extends _EnumIndexConverter<BackgroundColor> {
+  const _BackgroundColorIndex();
+  @override
+  List<BackgroundColor> get values => BackgroundColor.values;
+}
+
+class _ColorFilterBlendModeIndex
+    extends _EnumIndexConverter<ColorFilterBlendMode> {
+  const _ColorFilterBlendModeIndex();
+  @override
+  List<ColorFilterBlendMode> get values => ColorFilterBlendMode.values;
+}
+
+class _DebandingTypeIndex extends _EnumIndexConverter<DebandingType> {
+  const _DebandingTypeIndex();
+  @override
+  List<DebandingType> get values => DebandingType.values;
+}
+
+class _DisplayTypeIndex extends _EnumIndexConverter<DisplayType> {
+  const _DisplayTypeIndex();
+  @override
+  List<DisplayType> get values => DisplayType.values;
+}
+
+class _NovelTextAlignIndex extends _EnumIndexConverter<NovelTextAlign> {
+  const _NovelTextAlignIndex();
+  @override
+  List<NovelTextAlign> get values => NovelTextAlign.values;
+}
+
+class _ReaderModeIndex extends _EnumIndexConverter<ReaderMode> {
+  const _ReaderModeIndex();
+  @override
+  List<ReaderMode> get values => ReaderMode.values;
+}
+
+class _ScaleTypeIndex extends _EnumIndexConverter<ScaleType> {
+  const _ScaleTypeIndex();
+  @override
+  List<ScaleType> get values => ScaleType.values;
+}
+
+class _SectionTypeIndex extends _EnumIndexConverter<SectionType> {
+  const _SectionTypeIndex();
+  @override
+  List<SectionType> get values => SectionType.values;
+}
+
+/// Repos used to be a single URL string before several were allowed.
+List<Repo>? _reposFromJson(Object? json) => switch (json) {
+  null => null,
+  String url => [Repo(jsonUrl: url)],
+  _ =>
+    (json as List)
+        .map((e) => Repo.fromJson(e as Map<String, dynamic>))
+        .toList(),
+};
+
+List<String>? _stringsFromJson(Object? json) =>
+    (json as List?)?.whereType<String>().toList();
 
 enum DebandingType { none, cpu, gpu }
 
