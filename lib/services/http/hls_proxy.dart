@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/services/http/m_client.dart';
 
 enum HlsProxyResourceType { playlist, fmp4, transportStream, subtitle, key }
 
@@ -108,7 +109,7 @@ class HlsProxyService {
   static const _sessionLifetime = Duration(hours: 4);
   static const _maxPlaylistBytes = 4 * 1024 * 1024;
 
-  final _client = http.Client();
+  final _client = MClient.plain();
   final _random = Random.secure();
   final _sessions = <String, _HlsProxySession>{};
   HttpServer? _server;

@@ -23,6 +23,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/report_swallowed.dart';
+import 'package:mangayomi/services/http/m_client.dart';
 
 /// Offers [update]. A tap beside the dialog does not close it: that would
 /// stop a download running in it.
@@ -556,7 +557,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
 
     _received = 0;
     final part = File('${file.path}.part');
-    final client = http.Client();
+    final client = MClient.plain();
     final response = await client.send(http.Request('GET', Uri.parse(url)));
     // The body of an error page is not an APK.
     if (response.statusCode != HttpStatus.ok) {
@@ -664,7 +665,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
         );
         return actual == expected;
       }
-      final head = await http.head(Uri.parse(apk.url));
+      final head = await MClient.plainHead(Uri.parse(apk.url));
       final contentLength = int.tryParse(head.headers['content-length'] ?? '');
       return contentLength != null && localSize == contentLength;
     } catch (error, stackTrace) {

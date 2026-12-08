@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/discovery/title_match.dart';
+import 'package:mangayomi/services/http/m_client.dart';
 
 const String _traktBaseUrl = 'https://api.trakt.tv';
 const String _traktClientId =
@@ -240,7 +241,7 @@ class TraktDiscovery {
     this.maxListCandidates = 9,
     this.maxListItems = 200,
     this.maxSeasons = 100,
-  }) : _get = get ?? http.get;
+  }) : _get = get ?? MClient.plainGet;
 
   final TraktHttpGet _get;
   final Duration requestTimeout;

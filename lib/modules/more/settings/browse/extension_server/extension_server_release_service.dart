@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:mangayomi/modules/more/settings/browse/extension_server/extension_server_release.dart';
 import 'package:mangayomi/modules/more/settings/browse/extension_server/extension_server_utils.dart';
 import 'package:path/path.dart' as path;
+import 'package:mangayomi/services/http/m_client.dart';
 
 /// Service for checking and downloading M-Extension-Server releases from GitHub.
 class ExtensionServerReleaseService {
@@ -20,7 +21,7 @@ class ExtensionServerReleaseService {
   }) async {
     final assetName = extensionServerAssetNameForCurrentPlatform();
     if (assetName == null) return null;
-    final httpClient = client ?? http.Client();
+    final httpClient = client ?? MClient.plain();
     try {
       final response = await httpClient.get(
         Uri.parse(extensionServerReleaseApiUrl),
@@ -63,7 +64,7 @@ class ExtensionServerReleaseService {
     required void Function(int receivedBytes, int totalBytes) onProgress,
     http.Client? client,
   }) async {
-    final httpClient = client ?? http.Client();
+    final httpClient = client ?? MClient.plain();
     try {
       final request = http.Request('GET', Uri.parse(release.downloadUrl));
       final response = await httpClient.send(request);

@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/services/http/m_client.dart';
 
 /// Kitsu, used when AniList will not answer.
 ///
@@ -30,7 +30,7 @@ Future<Map<String, dynamic>?> _get(
   final known = ServiceAvailability.outage(DiscoveryService.kitsu);
   if (known != null) throw known;
 
-  final client = http.Client();
+  final client = MClient.plain();
   try {
     final res = await client
         .get(

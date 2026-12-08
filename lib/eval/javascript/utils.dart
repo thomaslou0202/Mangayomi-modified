@@ -56,24 +56,22 @@ class JsUtils {
       return MBridge.parseDates(list, format, locale);
     });
     runtime.onMessage('evaluateJavascriptViaWebview', (dynamic args) async {
-      return http
-          .post(
-            Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
-            headers: {HttpHeaders.contentTypeHeader: 'application/json'},
-            body: jsonEncode({
-              'url': args[0]!,
-              'headers': (args[1]! as Map).toMapStringString!,
-              'scripts': (args[2]! as List).map((e) => e.toString()).toList(),
-              "time": args.length > 3 ? args[3] ?? 30 : 30,
-            }),
-          )
-          .then((res) {
-            if (res.statusCode == 200) {
-              final data = jsonDecode(res.body) as Map<String, dynamic>;
-              return data['result']?.toString() ?? '';
-            }
-            return '';
-          });
+      return MClient.plainPost(
+        Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
+        headers: {HttpHeaders.contentTypeHeader: 'application/json'},
+        body: jsonEncode({
+          'url': args[0]!,
+          'headers': (args[1]! as Map).toMapStringString!,
+          'scripts': (args[2]! as List).map((e) => e.toString()).toList(),
+          "time": args.length > 3 ? args[3] ?? 30 : 30,
+        }),
+      ).then((res) {
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body) as Map<String, dynamic>;
+          return data['result']?.toString() ?? '';
+        }
+        return '';
+      });
     });
     runtime.onMessage('createHlsProxyUrl', (dynamic args) async {
       final url = args[0]?.toString() ?? '';

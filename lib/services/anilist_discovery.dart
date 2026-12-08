@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/discovery/kitsu_discovery.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/services/http/m_client.dart';
 
 /// AniList public GraphQL discovery client. No login required for browsing, so
 /// this is separate from the AniList *tracker* (which is OAuth'd).
@@ -84,7 +84,7 @@ Future<Map<String, dynamic>?> _executeGraphQL(
   // is not a Cloudflare workaround: AniList's public API gates on Referer, not
   // on User-Agent, and this deliberately does not send one — a Referer naming
   // their website would be claiming to be their website.
-  final client = http.Client();
+  final client = MClient.plain();
   try {
     final res = await client
         .post(
