@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui show Codec, ImmutableBuffer;
 
@@ -14,6 +15,7 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/avif.dart';
+import 'package:mangayomi/utils/image_strips.dart';
 import 'package:path/path.dart';
 import 'package:extended_image_library/src/network/extended_network_image_provider.dart'
     as image_provider;
@@ -553,6 +555,12 @@ class CustomExtendedNetworkImageProvider
         );
       }
 
+      // Unscrambled before it reaches the disk cache, so the cache file, the
+      // subsampling view and prefetch all see the readable page.
+      final strips = imageStripCount(key.url);
+      if (strips > 0) {
+        return await Isolate.run(() => unscrambleImageStrips(bytes, strips));
+      }
       return bytes;
     } on OperationCanceledError catch (_) {
       if (kDebugMode) {
