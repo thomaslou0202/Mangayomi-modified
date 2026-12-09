@@ -31,7 +31,7 @@ class MyAnimeList extends _$MyAnimeList
   static const _baseOAuthUrl = 'https://myanimelist.net/v1/oauth2';
   static const _baseApiUrl = 'https://api.myanimelist.net/v2';
   String codeVerifier = "";
-  static final _isDesktop = (Platform.isWindows || Platform.isLinux);
+  static final _isDesktop = Platform.isWindows;
   static const _desktopClientId = '39e9be346b4e7dbcc59a98357e2f8472';
   static const _mobileClientId = '0c9100ccd443ddb441a319a881180f7f';
   final _clientId = _isDesktop ? _desktopClientId : _mobileClientId;
@@ -56,7 +56,6 @@ class MyAnimeList extends _$MyAnimeList
     try {
       final uri = await ExternalBrowser.openOAuth(
         loginUrl,
-        port: 43824,
         callbackUrlScheme: callbackUrlScheme,
       );
       final code = uri?.queryParameters['code'];

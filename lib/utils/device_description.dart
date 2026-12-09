@@ -14,22 +14,10 @@ Future<String> deviceDescription() async {
       return '${android.manufacturer} ${android.model}, '
           'Android ${android.version.release} (SDK ${android.version.sdkInt})';
     }
-    if (Platform.isIOS) {
-      final ios = await info.iosInfo;
-      return '${ios.model}, iOS ${ios.systemVersion}';
-    }
-    if (Platform.isMacOS) {
-      final mac = await info.macOsInfo;
-      return 'Mac ${mac.model}, macOS ${mac.osRelease}';
-    }
     if (Platform.isWindows) {
       final windows = await info.windowsInfo;
       return 'Windows ${windows.displayVersion} '
           '(build ${windows.buildNumber})';
-    }
-    if (Platform.isLinux) {
-      final linux = await info.linuxInfo;
-      return linux.prettyName;
     }
   } catch (_) {
     // Falls through to the operating system's own name.

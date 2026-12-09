@@ -27,7 +27,7 @@ class TraktTv extends _$TraktTv
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   static const _baseOAuthUrl = 'https://api.trakt.tv/oauth';
   static const _baseApiUrl = 'https://api.trakt.tv';
-  static final _isDesktop = (Platform.isWindows || Platform.isLinux);
+  static final _isDesktop = Platform.isWindows;
   static final _redirectUri = _isDesktop
       ? 'http://localhost:43824'
       : 'mangayomi://';
@@ -56,7 +56,6 @@ class TraktTv extends _$TraktTv
     try {
       final uri = await ExternalBrowser.openOAuth(
         "$loginUrl&redirect_uri=$_redirectUri",
-        port: 43824,
         callbackUrlScheme: callbackUrlScheme,
       );
       final code = uri?.queryParameters['code'];

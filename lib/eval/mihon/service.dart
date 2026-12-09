@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:http_interceptor/http_interceptor.dart';
@@ -410,7 +409,7 @@ class MihonExtensionService implements ExtensionService {
       if (cfProxyUrl.isNotEmpty) 'cf-proxy-url': cfProxyUrl,
       // Where the server reaches this app's WebViews, and the secret it must
       // present: extension WebViews then run here as real WebViews.
-      if (!Platform.isLinux && cfPort > 0) ...{
+      if (cfPort > 0) ...{
         'x-mangayomi-webview-port': cfPort.toString(),
         'x-mangayomi-webview-token': webviewBridgeToken,
       },
@@ -433,7 +432,7 @@ class MihonExtensionService implements ExtensionService {
         // solveWithCfProxy persisted the clearance cookies + user-agent, and
         // getCookie() reads them back, so the retry carries them.
         res = await _postDalvik(body);
-      } else if (!Platform.isLinux && cfPort > 0 && source.baseUrl != null) {
+      } else if (cfPort > 0 && source.baseUrl != null) {
         try {
           final resolveRes = await client.post(
             Uri.parse('http://127.0.0.1:$cfPort/resolve_cf'),
@@ -455,7 +454,7 @@ class MihonExtensionService implements ExtensionService {
   }
 
   Future<Response> _postDalvik(Map<String, dynamic> body) async {
-    if (!Platform.isLinux && cfPort == 0) {
+    if (cfPort == 0) {
       await webviewServer();
     }
     return client.post(

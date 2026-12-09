@@ -149,7 +149,7 @@ final class AutoBackupLocationStateProvider
 }
 
 String _$autoBackupLocationStateHash() =>
-    r'ef65fcd5133f4a5b45f00069b3f7030fe5487c25';
+    r'074dec6ae7c3d921a57902769f06ffd097143ce1';
 
 abstract class _$AutoBackupLocationState extends $Notifier<(String, String)> {
   (String, String) build();
@@ -200,4 +200,4 @@ final class CheckAndBackupProvider
   }
 }
 
-String _$checkAndBackupHash() => r'433c39a082ac1b6a22de555c2f00c331c15a726a';
+String _$checkAndBackupHash() => r'd2de22a0a328b1f06a7050a394d77ae5ea3569f4';

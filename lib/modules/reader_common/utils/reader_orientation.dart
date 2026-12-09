@@ -9,7 +9,7 @@ import 'package:mangayomi/services/screen_brightness.dart';
 import 'package:shiori/shiori.dart';
 
 /// Whether the screen can be held one way at all: phones and tablets.
-bool get readerOrientationSupported => Platform.isAndroid || Platform.isIOS;
+bool get readerOrientationSupported => Platform.isAndroid;
 
 /// Holds the screen as [value] says while a reader is open: 0 follows the
 /// device, 1 portrait, 2 landscape.

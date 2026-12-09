@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -114,24 +112,23 @@ class DataAndStorage extends ConsumerWidget {
                 onChanged: (v) =>
                     ref.read(backupFrequencyStateProvider.notifier).set(v),
               ),
-              if (!Platform.isIOS)
-                ShioriSettingRow(
-                  icon: Symbols.folder_rounded,
-                  title: l10n.backup_location,
-                  subtitle: autoBackupLocation.$2.isEmpty
-                      ? autoBackupLocation.$1
-                      : autoBackupLocation.$2,
-                  onTap: () async {
-                    final result = await FilePicker.getDirectoryPath(
-                      linuxOptions: const LinuxOptions(lockParentWindow: true),
-                    );
-                    if (result != null) {
-                      ref
-                          .read(autoBackupLocationStateProvider.notifier)
-                          .set(result);
-                    }
-                  },
-                ),
+              ShioriSettingRow(
+                icon: Symbols.folder_rounded,
+                title: l10n.backup_location,
+                subtitle: autoBackupLocation.$2.isEmpty
+                    ? autoBackupLocation.$1
+                    : autoBackupLocation.$2,
+                onTap: () async {
+                  final result = await FilePicker.getDirectoryPath(
+                    linuxOptions: const LinuxOptions(lockParentWindow: true),
+                  );
+                  if (result != null) {
+                    ref
+                        .read(autoBackupLocationStateProvider.notifier)
+                        .set(result);
+                  }
+                },
+              ),
               ShioriSwitchRow(
                 icon: Symbols.lock_rounded,
                 title: l10n.encrypt_backups,

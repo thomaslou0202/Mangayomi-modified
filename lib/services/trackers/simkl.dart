@@ -39,7 +39,7 @@ class Simkl extends _$Simkl implements BaseTracker {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   static const _baseOAuthUrl = 'https://simkl.com/oauth';
   static const _baseApiUrl = 'https://api.simkl.com';
-  static final _isDesktop = (Platform.isWindows || Platform.isLinux);
+  static final _isDesktop = Platform.isWindows;
   static final _redirectUri = _isDesktop
       ? 'http://localhost:43824'
       : 'mangayomi://';
@@ -68,7 +68,6 @@ class Simkl extends _$Simkl implements BaseTracker {
     try {
       final uri = await ExternalBrowser.openOAuth(
         "$loginUrl&redirect_uri=$_redirectUri",
-        port: 43824,
         callbackUrlScheme: callbackUrlScheme,
       );
       final code = uri?.queryParameters['code'];

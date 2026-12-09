@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,8 +72,6 @@ enum ReaderSwitch {
     splitTallImages => l10n.split_tall_images_subtitle,
     skipReadChapters => l10n.skip_read_chapters_subtitle,
     skipDuplicateChapters => l10n.skip_duplicate_chapters_subtitle,
-    // iOS can only watch the volume, and says what that does to it.
-    volumeKeysPaging => Platform.isIOS ? l10n.volume_keys_paging_ios : null,
     _ => null,
   };
 

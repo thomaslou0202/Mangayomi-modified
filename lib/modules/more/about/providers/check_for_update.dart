@@ -147,24 +147,12 @@ bool _hasPlatformAssets(List<UpdateAsset> assets) {
     return assetUrls.any(
       (url) => url.endsWith('.apk') && !url.contains('android-tv'),
     );
-  } else if (Platform.isIOS) {
-    return assetUrls.any((url) => url.endsWith('.ipa'));
-  } else if (Platform.isMacOS) {
-    return assetUrls.any((url) => url.endsWith('.dmg') || url.endsWith('.pkg'));
   } else if (Platform.isWindows) {
     return assetUrls.any(
       (url) =>
           url.endsWith('.exe') ||
           url.endsWith('.msix') ||
           (url.endsWith('.zip') && url.contains('windows')),
-    );
-  } else if (Platform.isLinux) {
-    return assetUrls.any(
-      (url) =>
-          url.endsWith('.appimage') ||
-          url.endsWith('.deb') ||
-          url.endsWith('.rpm') ||
-          (url.endsWith('.zip') && url.contains('linux')),
     );
   }
   return true;

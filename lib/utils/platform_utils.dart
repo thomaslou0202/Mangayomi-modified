@@ -4,15 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
-/// macOS, Linux or Windows
-final bool isDesktop =
-    Platform.isMacOS || Platform.isLinux || Platform.isWindows;
+// Only Windows and Android are supported targets. macOS, Linux and iOS used
+// to be folded into these flags too, which kept branches alive for platforms
+// that are never built or tested.
 
-/// Android or iOS
-final bool isMobile = Platform.isAndroid || Platform.isIOS;
+/// Windows (the only supported desktop).
+final bool isDesktop = Platform.isWindows;
 
-/// macOS or iOS
-final bool isApple = Platform.isMacOS || Platform.isIOS;
+/// Android (the only supported mobile platform).
+final bool isMobile = Platform.isAndroid;
 
 /// Whether this device can use the floating capsule navigation bar.
 ///

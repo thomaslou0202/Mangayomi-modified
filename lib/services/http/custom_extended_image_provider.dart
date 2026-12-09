@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' as ui show Codec, ImmutableBuffer;
+import 'dart:ui' as ui show Codec;
 
 import 'package:extended_image_library/src/extended_image_provider.dart';
 import 'package:extended_image_library/src/platform.dart';
@@ -13,7 +13,6 @@ import 'package:http_client_helper/http_client_helper.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/utils/avif.dart';
 import 'package:path/path.dart';
 import 'package:extended_image_library/src/network/extended_network_image_provider.dart'
     as image_provider;
@@ -317,20 +316,6 @@ class CustomExtendedNetworkImageProvider
       configuration: configuration,
       includeLive: includeLive,
     );
-  }
-
-  @override
-  Future<ui.Codec> instantiateImageCodec(
-    Uint8List data,
-    ImageDecoderCallback decode,
-  ) async {
-    try {
-      return await super.instantiateImageCodec(data, decode);
-    } catch (_) {
-      if (!Platform.isIOS || !isAvifImage(data)) rethrow;
-      final png = await decodeAvifToPng(data);
-      return decode(await ui.ImmutableBuffer.fromUint8List(png));
-    }
   }
 
   Future<ui.Codec> _loadAsync(

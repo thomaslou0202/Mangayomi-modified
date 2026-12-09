@@ -20,12 +20,7 @@ class JsHttpClient {
       final map = (reqcopyWith as Map?)?.toMapStringDynamic;
       return clientCache.putIfAbsent(
         jsonEncode(map ?? const <String, dynamic>{}),
-        // Linux source catalogue requests otherwise carry no browser identity.
-        // Keep other platforms unchanged and preserve any explicit source UA.
-        () => MClient.init(
-          reqcopyWith: map,
-          useDefaultUserAgent: Platform.isLinux,
-        ),
+        () => MClient.init(reqcopyWith: map),
       );
     }
 
