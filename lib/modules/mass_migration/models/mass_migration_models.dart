@@ -97,11 +97,15 @@ List<MassMigrationSourceGroup> buildMassMigrationSourceGroups({
   final libraryItems =
       selectedMangas ?? mangaRepository.getFavoritesByItemType(itemType);
 
+  // Keyed by source id, not name: two extensions can share a name (an old
+  // 禁漫天堂 and its replacement), and merging them hid the replacement as a
+  // destination.
   final grouped = <String, List<Manga>>{};
   for (final manga in libraryItems) {
     final sourceName = (manga.source ?? '').trim();
     if (sourceName.isEmpty) continue;
-    grouped.putIfAbsent(sourceName, () => []).add(manga);
+    final key = manga.sourceId?.toString() ?? '$sourceName|${manga.lang}';
+    grouped.putIfAbsent(key, () => []).add(manga);
   }
 
   final groups = grouped.entries.map((entry) {
@@ -116,7 +120,7 @@ List<MassMigrationSourceGroup> buildMassMigrationSourceGroups({
         ? sourceRepository.getById(first.sourceId!)
         : sourceRepository.findByNameAndLang(first.source, first.lang);
     return MassMigrationSourceGroup(
-      sourceName: entry.key,
+      sourceName: first.source!.trim(),
       source: source,
       lang: first.lang,
       sourceId: first.sourceId,
@@ -142,6 +146,13 @@ List<MassMigrationSourceGroup> buildMassMigrationSourceGroups({
   return groups;
 }
 
+// Same-named sources are valid destinations; only the group's own source is
+// not. Legacy entries without a source id still fall back to name + lang.
+bool isMassMigrationOrigin(Source source, MassMigrationSourceGroup group) {
+  if (group.sourceId != null) return source.id == group.sourceId;
+  return source.name == group.sourceName && source.lang == group.lang;
+}
+
 List<Source> buildMassMigrationDestinationSources({
   required MassMigrationSourceGroup sourceGroup,
   required bool showNSFW,
@@ -152,8 +163,7 @@ List<Source> buildMassMigrationDestinationSources({
         (source) =>
             source.sourceCode != null &&
             (showNSFW || !(source.isNsfw ?? false)) &&
-            !(source.name == sourceGroup.sourceName &&
-                source.lang == sourceGroup.lang),
+            !isMassMigrationOrigin(source, sourceGroup),
       )
       .toList();
 
