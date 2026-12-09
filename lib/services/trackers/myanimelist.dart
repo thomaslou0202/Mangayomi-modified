@@ -432,8 +432,15 @@ class MyAnimeList extends _$MyAnimeList
     );
     request.bodyFields = formBody;
     request.headers.addAll({'Authorization': 'Bearer $accessToken'});
-    final response = await Client().send(request);
-    final bodyStr = await response.stream.bytesToString();
+    final client = MClient.plain();
+    final StreamedResponse response;
+    final String bodyStr;
+    try {
+      response = await client.send(request);
+      bodyStr = await response.stream.bytesToString();
+    } finally {
+      client.close();
+    }
     if (response.statusCode != 200) {
       AppLogger.log(
         "MAL update failed (${response.statusCode}): $bodyStr",

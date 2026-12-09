@@ -42,7 +42,7 @@ class AidokuExtensionService implements ExtensionService {
       try {
         client = MClient.init(source: source.toMSource());
       } catch (_) {
-        client = http.Client();
+        client = MClient.plain();
       }
       final uri = Uri.parse(req.url);
       final request = http.Request(req.method.toUpperCase(), uri);

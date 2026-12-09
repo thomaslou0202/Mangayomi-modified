@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:d4rt/d4rt.dart' hide Logger;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
-import 'package:http/http.dart' as http;
 import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
@@ -352,8 +351,8 @@ class MProviderBridged {
     );
     interpreter.registertopLevelFunction(
       'evaluateJavascriptViaWebview',
-      (visitor, positionalArgs, namedArgs, _) => http
-          .post(
+      (visitor, positionalArgs, namedArgs, _) =>
+          MClient.plainPost(
             Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
             headers: {HttpHeaders.contentTypeHeader: 'application/json'},
             body: jsonEncode({
@@ -362,8 +361,7 @@ class MProviderBridged {
               'scripts': (positionalArgs[2] as List).cast(),
               "time": namedArgs.get<int?>('time') ?? 30,
             }),
-          )
-          .then((res) {
+          ).then((res) {
             if (res.statusCode == 200) {
               final data = jsonDecode(res.body) as Map<String, dynamic>;
               return data['result']?.toString() ?? '';

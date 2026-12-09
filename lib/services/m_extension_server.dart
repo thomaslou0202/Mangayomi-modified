@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:m_extension_server/m_extension_server.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/log/report_swallowed.dart';
 
@@ -20,7 +20,7 @@ class MExtensionServerPlatform {
   Future<bool> _check(String baseUrl) async {
     if (baseUrl == "http://127.0.0.1:0") return false;
     try {
-      final res = await http.get(Uri.parse("$baseUrl/"));
+      final res = await MClient.plainGet(Uri.parse("$baseUrl/"));
       if (res.statusCode == 200) {
         return true;
       }
@@ -113,8 +113,7 @@ class MExtensionServerPlatform {
   Future<bool> _isOurServer(String baseUrl) async {
     for (var i = 0; i < 20; i++) {
       try {
-        final res = await http
-            .get(Uri.parse("$baseUrl/capabilities"))
+        final res = await MClient.plainGet(Uri.parse("$baseUrl/capabilities"))
             .timeout(const Duration(milliseconds: 500));
         if (res.statusCode == 200 &&
             res.body.contains('"mangayomiMihonBridge"')) {

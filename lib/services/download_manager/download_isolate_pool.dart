@@ -482,7 +482,7 @@ void _workerEntryPoint(SendPort mainPort) async {
 }
 
 void _dartHttpWorkerEntryPoint(SendPort mainPort) async {
-  await _runWorker(mainPort, Client());
+  await _runWorker(mainPort, MClient.plain());
 }
 
 Future<void> _runWorker(SendPort mainPort, Client httpClient) async {

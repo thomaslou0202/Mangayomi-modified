@@ -6,7 +6,6 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     as flutter_inappwebview;
 import 'package:flutter_qjs/flutter_qjs.dart' hide getJavascriptRuntime;
 import 'package:mangayomi/eval/js_runtime.dart';
-import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/src/rust/aidoku_wasm/host_js.dart' as rust_js;
 
@@ -422,7 +421,7 @@ class _AidokuWebviewContext {
     // Fallback: If cfPort is active, evaluate via evaluateJavascriptViaWebview endpoint
     if (url != null && url!.isNotEmpty) {
       try {
-        final res = await http.post(
+        final res = await MClient.plainPost(
           Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
           headers: {HttpHeaders.contentTypeHeader: 'application/json'},
           body: jsonEncode({

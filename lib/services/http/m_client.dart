@@ -157,6 +157,48 @@ class MClient {
     );
   }
 
+  /// A bare Dart client for requests that must not carry the user's browsing
+  /// identity: the local loopback bridges, third-party metadata APIs and
+  /// GitHub downloads. [init] would attach stored cookies for the host, fill
+  /// in the configured User-Agent and pop the Cloudflare dialog; those
+  /// callers used to build `http.Client()` themselves to avoid that, which
+  /// left HTTP construction scattered outside this class. Kept a plain
+  /// `IOClient` (not the shared rhttp pool) so behaviour stays exactly what
+  /// `package:http` gave them, and it is safe to call from any isolate since
+  /// it reads no settings. The caller owns it and must [http.Client.close] it.
+  static http.Client plain() => http.Client();
+
+  /// One-shot request on a [plain] client that is closed afterwards, the same
+  /// lifecycle as `package:http`'s top-level functions these replace.
+  static Future<T> _withPlain<T>(Future<T> Function(http.Client) fn) async {
+    final client = plain();
+    try {
+      return await fn(client);
+    } finally {
+      client.close();
+    }
+  }
+
+  static Future<http.Response> plainGet(
+    Uri url, {
+    Map<String, String>? headers,
+  }) => _withPlain((client) => client.get(url, headers: headers));
+
+  static Future<http.Response> plainHead(
+    Uri url, {
+    Map<String, String>? headers,
+  }) => _withPlain((client) => client.head(url, headers: headers));
+
+  static Future<http.Response> plainPost(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) => _withPlain(
+    (client) =>
+        client.post(url, headers: headers, body: body, encoding: encoding),
+  );
+
   // Matches request/stored hosts either way (exact, or one a subdomain of
   // the other) on a real dot boundary - a plain host.contains(stored) check
   // only matched when the stored host happened to be the shorter one, so a
