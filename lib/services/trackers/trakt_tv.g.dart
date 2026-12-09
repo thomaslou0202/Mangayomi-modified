@@ -58,7 +58,7 @@ final class TraktTvProvider extends $NotifierProvider<TraktTv, void> {
   }
 }
 
-String _$traktTvHash() => r'0069affa34167d7846e191a7076f39f38ca16772';
+String _$traktTvHash() => r'b8f0cceaa0c1be4b0d4441b08a938c7e26c42c21';
 
 final class TraktTvFamily extends $Family
     with

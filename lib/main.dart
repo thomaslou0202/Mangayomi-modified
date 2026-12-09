@@ -239,10 +239,7 @@ Future<void> _deleteLegacyHiveCache() async {
     final docs = await getApplicationDocumentsDirectory();
     final dir = Platform.isAndroid
         ? docs.path
-        : p.join(
-            docs.path,
-            isApple ? "databases" : p.join("Mangayomi", "databases"),
-          );
+        : p.join(docs.path, "Mangayomi", "databases");
     for (final name in ["tracker_library.hive", "tracker_library.lock"]) {
       final file = File(p.join(dir, name));
       if (await file.exists()) await file.delete();
@@ -271,7 +268,7 @@ Future<void> _postLaunchInit(StorageProvider storage) async {
   // active message pump, which doesn't exist yet during main()'s pre-launch
   // setup. Running it here (post-first-frame territory) avoids the
   // "CoInitialize has not been called" PlatformException.
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+  if (defaultTargetPlatform == TargetPlatform.windows) {
     final availableVersion = await WebViewEnvironment.getAvailableVersion();
     if (availableVersion != null) {
       final document = await getApplicationDocumentsDirectory();
@@ -336,10 +333,7 @@ class _MyAppState extends ConsumerState<MyApp>
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!Platform.isIOS ||
-          ref.read(autoStartExtensionServerOnLaunchStateProvider)) {
-        MExtensionServerPlatform(ref).startServer();
-      }
+      MExtensionServerPlatform(ref).startServer();
       if (ref.read(clearChapterCacheOnAppLaunchStateProvider)) {
         // Watch before calling clearcache to keep it alive, so that _getTotalDiskSpace completes safely
         ref.watch(totalChapterCacheSizeStateProvider);
@@ -369,10 +363,6 @@ class _MyAppState extends ConsumerState<MyApp>
   /// When the app last left the screen, for the lock delay.
   DateTime? _backgroundedAt;
 
-  /// Whether the app is off screen or on its way, on iOS, where a secure
-  /// screen is covered so the app switcher's preview shows nothing.
-  bool _obscured = false;
-
   /// The scheduled library refresh, when due; starts the download queue when
   /// it queued new chapters.
   Future<void> _autoUpdateLibrary() async {
@@ -385,16 +375,8 @@ class _MyAppState extends ConsumerState<MyApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    // iOS takes the app switcher's preview as the app goes inactive.
-    if (Platform.isIOS) {
-      final obscured = state != AppLifecycleState.resumed;
-      if (obscured != _obscured) setState(() => _obscured = obscured);
-    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      if (Platform.isLinux) {
-        return;
-      }
       // Lock the app when going to background (if lock is enabled), or note
       // when it left for a lock delay to count from.
       if (_backgroundedAt == null) unawaited(handoffSync(ref, leaving: true));
@@ -496,25 +478,13 @@ class _MyAppState extends ConsumerState<MyApp>
             ? _MouseBackButtonHandler(router: router, child: base)
             : base;
 
-        if (_obscured && ref.watch(secureScreenOnProvider)) {
+        final isUnlocked = ref.watch(appUnlockedStateProvider);
+        final lockEnabled = ref.watch(appLockEnabledStateProvider);
+        if (lockEnabled && !isUnlocked) {
           return Stack(
             fit: StackFit.expand,
-            children: [
-              withBackHandler,
-              ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
-            ],
+            children: [withBackHandler, const AppLockScreen()],
           );
-        }
-
-        if (!Platform.isLinux) {
-          final isUnlocked = ref.watch(appUnlockedStateProvider);
-          final lockEnabled = ref.watch(appLockEnabledStateProvider);
-          if (lockEnabled && !isUnlocked) {
-            return Stack(
-              fit: StackFit.expand,
-              children: [withBackHandler, const AppLockScreen()],
-            );
-          }
         }
 
         // Sits above everything, including the lock screen, because a
@@ -596,8 +566,6 @@ class _MyAppState extends ConsumerState<MyApp>
   @override
   void onWindowClose() {
     WindowGeometry.save();
-    // Workaround for libepoxy error when closing app; caused by media-kit
-    if (Platform.isLinux) exit(0);
   }
 
   Future<void> _initDeepLinks() async {

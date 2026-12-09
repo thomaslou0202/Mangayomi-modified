@@ -58,7 +58,7 @@ final class MyAnimeListProvider extends $NotifierProvider<MyAnimeList, void> {
   }
 }
 
-String _$myAnimeListHash() => r'c16b574a08f451d91fe4ad80d93a89b55023f530';
+String _$myAnimeListHash() => r'7d1cf416387d772397d241f91876e9ce57dfcced';
 
 final class MyAnimeListFamily extends $Family
     with

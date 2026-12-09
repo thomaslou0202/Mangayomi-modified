@@ -2,3 +2,6 @@ rust_root: rust/
 rust_input: crate::api
 dart_output: lib/src/rust
 enable_lifetime: true
+# Only Windows and Android are shipped, so skip the web/wasm bindings
+# (frb_generated.web.dart) that nothing builds or loads.
+web: false

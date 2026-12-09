@@ -848,20 +848,14 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
               final url = chapter.url!.startsWith('/')
                   ? '${source.baseUrl}/${chapter.url!}'
                   : chapter.url!;
-              if (Platform.isLinux) {
-                // The chosen browser, or the system default: the reader cannot
-                // show a page on Linux, so the link leaves the app.
-                await ExternalBrowser.open(url);
-              } else {
-                context.push(
-                  '/mangawebview',
-                  extra: {
-                    'url': url,
-                    'sourceId': source.id.toString(),
-                    'title': chapter.name!,
-                  },
-                );
-              }
+              context.push(
+                '/mangawebview',
+                extra: {
+                  'url': url,
+                  'sourceId': source.id.toString(),
+                  'title': chapter.name!,
+                },
+              );
             },
     );
   }

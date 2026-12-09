@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:window_manager/window_manager.dart' show windowManager;
@@ -15,7 +14,7 @@ mixin AlwaysOnTopStateMixin<T extends StatefulWidget> on State<T> {
   bool get alwaysOnTop => _alwaysOnTop;
 
   // Whether the platform support AlwaysOnTop feature.
-  bool get supportsAlwaysOnTop => !kIsWeb && isDesktop;
+  bool get supportsAlwaysOnTop => isDesktop;
 
   @override
   void initState() {

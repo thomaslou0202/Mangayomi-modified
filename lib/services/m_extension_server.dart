@@ -9,9 +9,6 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class MExtensionServerPlatform {
-  static Future<void>? _iosStartOperation;
-  static String? _iosActiveBaseUrl;
-
   final dynamic ref;
   MExtensionServerPlatform([this.ref]);
 
@@ -30,22 +27,9 @@ class MExtensionServerPlatform {
     }
   }
 
-  Future<void> startServer({bool forceLocal = false}) {
-    if (!Platform.isIOS) return _startServer();
-
-    return _iosStartOperation ??=
-        _startServer(
-          baseUrl: forceLocal
-              ? _iosActiveBaseUrl ?? 'http://127.0.0.1:0'
-              : null,
-        ).whenComplete(() {
-          _iosStartOperation = null;
-        });
-  }
-
-  Future<void> _startServer({String? baseUrl}) async {
+  Future<void> startServer() async {
     try {
-      final isRunning = baseUrl == null ? await check() : await _check(baseUrl);
+      final isRunning = await check();
       if (!isRunning) {
         // Binding then immediately closing just to learn a free port number
         // is inherently racy: JVM startup takes real time, and on Windows
@@ -93,7 +77,6 @@ class MExtensionServerPlatform {
           }
         }
         if (localBaseUrl == null) return;
-        if (Platform.isIOS) _iosActiveBaseUrl = localBaseUrl;
         if (ref != null) {
           ref.read(androidProxyServerStateProvider.notifier).set(localBaseUrl);
         } else {
@@ -130,16 +113,11 @@ class MExtensionServerPlatform {
 
   Future<void> stopServer() async {
     try {
-      if (Platform.isIOS) await _iosStartOperation;
       await MExtensionServer().stopServer();
-      if (Platform.isIOS) _iosActiveBaseUrl = null;
     } catch (e, st) {
       reportSwallowed(e, st, context: 'MExtensionServer: stop server');
     }
   }
-
-  Future<bool> checkLocalServer() async =>
-      _iosActiveBaseUrl != null && await _check(_iosActiveBaseUrl!);
 
   String get _baseUrl => ref != null
       ? ref.read(androidProxyServerStateProvider) as String

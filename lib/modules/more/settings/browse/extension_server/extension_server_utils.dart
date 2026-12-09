@@ -59,21 +59,8 @@ Future<String?> findExtensionServerJar(Directory root) async {
 
 String? extensionServerAssetNameForCurrentPlatform() {
   final abi = Abi.current();
-  if (Platform.isIOS) {
-    return abi == Abi.iosArm64 ? 'macOS-arm64-bundle.zip' : null;
-  }
   if (Platform.isWindows) {
     return abi == Abi.windowsX64 ? 'windows-x64-bundle.zip' : null;
-  }
-  if (Platform.isLinux) {
-    return abi == Abi.linuxX64 ? 'linux-x64-bundle.zip' : null;
-  }
-  if (Platform.isMacOS) {
-    return switch (abi) {
-      Abi.macosArm64 => 'macOS-arm64-bundle.zip',
-      Abi.macosX64 => 'macOS-x64-bundle.zip',
-      _ => null,
-    };
   }
   return null;
 }

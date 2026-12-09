@@ -169,7 +169,7 @@ void _logDirectoryProbe(String logContext, String stage, DirectoryProbe probe) {
 }
 
 Future<List<String>> _externalPathDirectoryCandidates(String dirPath) async {
-  if (!Platform.isAndroid && !Platform.isIOS) return [];
+  if (!Platform.isAndroid) return [];
   final roots = await _externalPathRoots();
   final normalizedOriginal = normalizePath(dirPath);
   final suffixes = _externalPathSuffixes(dirPath);
@@ -285,15 +285,6 @@ List<String> _externalPathSuffixes(String dirPath) {
 List<String> _externalPathPublicDirectoryTypes() {
   if (Platform.isAndroid) {
     return [ExternalPath.DIRECTORY_DOCUMENTS, ExternalPath.DIRECTORY_DOWNLOAD];
-  }
-  if (Platform.isIOS) {
-    return [
-      ExternalPath.DIRECTORY_DOCUMENTS,
-      ExternalPath.DIRECTORY_DOWNLOAD,
-      ExternalPath.DIRECTORY_CACHES,
-      ExternalPath.DIRECTORY_LIBRARY,
-      ExternalPath.DIRECTORY_APPLICATION_SUPPORT,
-    ];
   }
   return [];
 }
