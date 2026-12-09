@@ -280,8 +280,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_waiting_next_item =>
-      'Attesa di 2 secondi prima del prossimo elemento...';
+  String mass_migration_waiting_next_item(int seconds) {
+    return 'Attesa di $seconds secondi prima del prossimo elemento...';
+  }
+
+  @override
+  String get mass_migration_delay => 'Delay between items';
+
+  @override
+  String get mass_migration_delay_subtitle =>
+      'Wait between searches so sources don\'t block the requests';
 
   @override
   String get mass_migration_waiting_next_migration =>

@@ -276,8 +276,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_waiting_next_item =>
-      'Sıradaki öğeden önce 2 saniye bekleniyor...';
+  String mass_migration_waiting_next_item(int seconds) {
+    return 'Sıradaki öğeden önce $seconds saniye bekleniyor...';
+  }
+
+  @override
+  String get mass_migration_delay => 'Delay between items';
+
+  @override
+  String get mass_migration_delay_subtitle =>
+      'Wait between searches so sources don\'t block the requests';
 
   @override
   String get mass_migration_waiting_next_migration =>

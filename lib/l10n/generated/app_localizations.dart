@@ -589,8 +589,20 @@ abstract class AppLocalizations {
   /// No description provided for @mass_migration_waiting_next_item.
   ///
   /// In en, this message translates to:
-  /// **'Waiting 2 seconds before the next item...'**
-  String get mass_migration_waiting_next_item;
+  /// **'Waiting {seconds} seconds before the next item...'**
+  String mass_migration_waiting_next_item(int seconds);
+
+  /// No description provided for @mass_migration_delay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay between items'**
+  String get mass_migration_delay;
+
+  /// No description provided for @mass_migration_delay_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait between searches so sources don\'t block the requests'**
+  String get mass_migration_delay_subtitle;
 
   /// No description provided for @mass_migration_waiting_next_migration.
   ///

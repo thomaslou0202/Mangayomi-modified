@@ -699,7 +699,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "Menunggu 2 detik sebelum item berikutnya...",
+  "mass_migration_waiting_next_item": "Menunggu {seconds} detik sebelum item berikutnya...",
   "mass_migration_waiting_next_migration": "Menunggu 2 detik sebelum migrasi berikutnya...",
   "mass_migration_matched_so_far": "Cocok sejauh ini: {count}",
   "@mass_migration_matched_so_far": {

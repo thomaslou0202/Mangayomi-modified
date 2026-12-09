@@ -75,7 +75,7 @@
   "mass_migration_select_destination_source": "انتخاب منبع مقصد",
   "mass_migration_finding_matches": "یافتن موارد منطبق در {source} · {language}",
   "mass_migration_processing_item": "در حال پردازش مورد {current} از {total}",
-  "mass_migration_waiting_next_item": "در حال انتظار به مدت ۲ ثانیه قبل از مورد بعدی...",
+  "mass_migration_waiting_next_item": "در حال انتظار به مدت {seconds} ثانیه قبل از مورد بعدی...",
   "mass_migration_waiting_next_migration": "در حال انتظار به مدت ۲ ثانیه قبل از مهاجرت بعدی...",
   "mass_migration_matched_so_far": "موارد منطبق تاکنون: {count}",
   "mass_migration_no_match_count": "بدون تطابق: {count}",

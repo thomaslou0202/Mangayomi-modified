@@ -280,8 +280,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_waiting_next_item =>
-      'Esperando 2 segundos antes del siguiente elemento...';
+  String mass_migration_waiting_next_item(int seconds) {
+    return 'Esperando $seconds segundos antes del siguiente elemento...';
+  }
+
+  @override
+  String get mass_migration_delay => 'Delay between items';
+
+  @override
+  String get mass_migration_delay_subtitle =>
+      'Wait between searches so sources don\'t block the requests';
 
   @override
   String get mass_migration_waiting_next_migration =>
@@ -5205,8 +5213,9 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
-  String get mass_migration_waiting_next_item =>
-      'Esperando 2 segundos antes del siguiente elemento...';
+  String mass_migration_waiting_next_item(int seconds) {
+    return 'Esperando $seconds segundos antes del siguiente elemento...';
+  }
 
   @override
   String get mass_migration_waiting_next_migration =>

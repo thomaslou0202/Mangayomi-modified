@@ -789,7 +789,7 @@
   "mass_migration_select_destination_source": "Select destination source",
   "mass_migration_finding_matches": "Finding matches in {source} · {language}",
   "mass_migration_processing_item": "Processing item {current} of {total}",
-  "mass_migration_waiting_next_item": "Waiting 2 seconds before the next item...",
+  "mass_migration_waiting_next_item": "Waiting {seconds} seconds before the next item...",
   "mass_migration_waiting_next_migration": "Waiting 2 seconds before the next migration...",
   "mass_migration_matched_so_far": "Matched so far: {count}",
   "mass_migration_no_match_count": "No match: {count}",

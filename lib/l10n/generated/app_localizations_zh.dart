@@ -270,7 +270,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_waiting_next_item => '等待2秒后处理下一个项目...';
+  String mass_migration_waiting_next_item(int seconds) {
+    return '等待$seconds秒后处理下一个项目...';
+  }
+
+  @override
+  String get mass_migration_delay => '项目之间的间隔';
+
+  @override
+  String get mass_migration_delay_subtitle => '每次搜索之间等待一下，避免来源因请求太密集而阻挡';
 
   @override
   String get mass_migration_waiting_next_migration => '等待2秒后处理下一项迁移...';
@@ -4963,7 +4971,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get mass_migration_waiting_next_item => '等待 2 秒後處理下一個項目…';
+  String mass_migration_waiting_next_item(int seconds) {
+    return '等待 $seconds 秒後處理下一個項目…';
+  }
+
+  @override
+  String get mass_migration_delay => '項目之間的間隔';
+
+  @override
+  String get mass_migration_delay_subtitle => '每次搜尋之間等待一下，避免來源因請求太密集而阻擋';
 
   @override
   String get mass_migration_waiting_next_migration => '等待 2 秒後進行下一項遷移…';

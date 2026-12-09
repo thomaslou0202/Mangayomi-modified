@@ -58,7 +58,7 @@ final class AnilistProvider extends $NotifierProvider<Anilist, void> {
   }
 }
 
-String _$anilistHash() => r'ec1fc8c8df6d69cf70f3811fcb93748ba559a992';
+String _$anilistHash() => r'790d893680b8ad03f389906596e0b316fe4dc401';
 
 final class AnilistFamily extends $Family
     with

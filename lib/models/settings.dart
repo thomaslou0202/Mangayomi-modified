@@ -142,6 +142,10 @@ class Settings {
 
   bool? onlyIncludePinnedSources = false;
 
+  // Pause between mass-migration searches so a source isn't flooded.
+  @JsonKey(defaultValue: 2)
+  int? massMigrationDelaySeconds = 2;
+
   bool? pureBlackDarkMode = false;
 
   bool? downloadOnlyOnWifi = false;

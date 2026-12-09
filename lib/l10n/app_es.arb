@@ -699,7 +699,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "Esperando 2 segundos antes del siguiente elemento...",
+  "mass_migration_waiting_next_item": "Esperando {seconds} segundos antes del siguiente elemento...",
   "mass_migration_waiting_next_migration": "Esperando 2 segundos antes de la siguiente migración...",
   "mass_migration_matched_so_far": "Coincidencias hasta ahora: {count}",
   "@mass_migration_matched_so_far": {

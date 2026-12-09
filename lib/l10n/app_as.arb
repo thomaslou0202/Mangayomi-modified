@@ -700,7 +700,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "পৰৱৰ্তী আইটেমৰ বাবে ২ চেকেণ্ড অপেক্ষা কৰা হৈছে...",
+  "mass_migration_waiting_next_item": "পৰৱৰ্তী আইটেমৰ বাবে {seconds} চেকেণ্ড অপেক্ষা কৰা হৈছে...",
   "mass_migration_waiting_next_migration": "পৰৱৰ্তী স্থানান্তৰৰ বাবে ২ চেকেণ্ড অপেক্ষা কৰা হৈছে...",
   "mass_migration_matched_so_far": "এতিয়ালৈকে মিলা আইটেম: {count}",
   "@mass_migration_matched_so_far": {

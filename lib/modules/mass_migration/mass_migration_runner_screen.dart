@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/mass_migration/widgets/mass_migration_matching
 import 'package:mangayomi/modules/mass_migration/widgets/mass_migration_resolved_item_card.dart';
 import 'package:mangayomi/modules/mass_migration/widgets/mass_migration_summary_phase.dart';
 import 'package:mangayomi/modules/mass_migration/widgets/mass_migration_widgets.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:shiori/shiori.dart';
@@ -42,6 +43,7 @@ class _MassMigrationRunnerScreenState
   final Set<int> _loadingCandidateIndexes = {};
   final List<MassMigrationResolvedItem> _resolvedItems = [];
   bool _isWaitingForNextItem = false;
+  late final int _delaySeconds = ref.read(massMigrationDelayStateProvider);
 
   @override
   void initState() {
@@ -60,7 +62,7 @@ class _MassMigrationRunnerScreenState
           destinationSource: widget.destinationSource,
           currentIndex: _currentIndex,
           resolvedItems: _resolvedItems,
-          isWaitingForNextItem: _isWaitingForNextItem,
+          waitingSeconds: _isWaitingForNextItem ? _delaySeconds : null,
         ),
         _MassMigrationPhase.review => _buildReviewPhase(context),
         _MassMigrationPhase.applying => MassMigrationApplyingPhase(
@@ -198,11 +200,11 @@ class _MassMigrationRunnerScreenState
       setState(() {
         _resolvedItems.add(resolvedItem);
       });
-      if (i < widget.sourceGroup.items.length - 1) {
+      if (_delaySeconds > 0 && i < widget.sourceGroup.items.length - 1) {
         setState(() {
           _isWaitingForNextItem = true;
         });
-        await Future.delayed(const Duration(seconds: 2));
+        await Future.delayed(Duration(seconds: _delaySeconds));
         if (!mounted) return;
         setState(() {
           _isWaitingForNextItem = false;

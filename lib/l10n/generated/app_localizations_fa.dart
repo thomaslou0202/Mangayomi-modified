@@ -276,8 +276,16 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_waiting_next_item =>
-      'در حال انتظار به مدت ۲ ثانیه قبل از مورد بعدی...';
+  String mass_migration_waiting_next_item(int seconds) {
+    return 'در حال انتظار به مدت $seconds ثانیه قبل از مورد بعدی...';
+  }
+
+  @override
+  String get mass_migration_delay => 'Delay between items';
+
+  @override
+  String get mass_migration_delay_subtitle =>
+      'Wait between searches so sources don\'t block the requests';
 
   @override
   String get mass_migration_waiting_next_migration =>

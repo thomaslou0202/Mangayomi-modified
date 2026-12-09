@@ -712,7 +712,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "الانتظار لمدة ثانيتين قبل العنصر التالي...",
+  "mass_migration_waiting_next_item": "الانتظار {seconds} ثانية قبل العنصر التالي...",
   "mass_migration_waiting_next_migration": "الانتظار لمدة ثانيتين قبل الهجرة التالية...",
   "mass_migration_matched_so_far": "المطابقات حتى الآن: {count}",
   "@mass_migration_matched_so_far": {

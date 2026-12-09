@@ -699,7 +699,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "Sıradaki öğeden önce 2 saniye bekleniyor...",
+  "mass_migration_waiting_next_item": "Sıradaki öğeden önce {seconds} saniye bekleniyor...",
   "mass_migration_waiting_next_migration": "Sıradaki taşımadan önce 2 saniye bekleniyor...",
   "mass_migration_matched_so_far": "Şu ana kadar eşleşen: {count}",
   "@mass_migration_matched_so_far": {

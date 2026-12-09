@@ -172,6 +172,59 @@ abstract class _$OnlyIncludePinnedSourceState extends $Notifier<bool> {
   }
 }
 
+@ProviderFor(MassMigrationDelayState)
+final massMigrationDelayStateProvider = MassMigrationDelayStateProvider._();
+
+final class MassMigrationDelayStateProvider
+    extends $NotifierProvider<MassMigrationDelayState, int> {
+  MassMigrationDelayStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'massMigrationDelayStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$massMigrationDelayStateHash();
+
+  @$internal
+  @override
+  MassMigrationDelayState create() => MassMigrationDelayState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$massMigrationDelayStateHash() =>
+    r'df1a6f58ab244e8173dbb0bfd2b59266b2fdf6f1';
+
+abstract class _$MassMigrationDelayState extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(ShowNSFWState)
 final showNSFWStateProvider = ShowNSFWStateProvider._();
 

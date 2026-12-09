@@ -298,7 +298,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "Warte 2 Sekunden vor dem nächsten Eintrag...",
+  "mass_migration_waiting_next_item": "Warte {seconds} Sekunden vor dem nächsten Eintrag...",
   "mass_migration_waiting_next_migration": "Warte 2 Sekunden vor der nächsten Migration...",
   "mass_migration_matched_so_far": "Bisher übereinstimmend: {count}",
   "@mass_migration_matched_so_far": {

@@ -173,7 +173,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "다음 항목 처리 전 2초 대기 중...",
+  "mass_migration_waiting_next_item": "다음 항목 처리 전 {seconds}초 대기 중...",
   "mass_migration_waiting_next_migration": "다음 마이그레이션 전 2초 대기 중...",
   "mass_migration_matched_so_far": "지금까지 일치한 항목: {count}",
   "@mass_migration_matched_so_far": {

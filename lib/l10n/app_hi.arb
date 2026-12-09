@@ -700,7 +700,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "अगले आइटम से पहले 2 सेकंड प्रतीक्षा कर रहे हैं...",
+  "mass_migration_waiting_next_item": "अगले आइटम से पहले {seconds} सेकंड प्रतीक्षा कर रहे हैं...",
   "mass_migration_waiting_next_migration": "अगले प्रवासन से पहले 2 सेकंड प्रतीक्षा कर रहे हैं...",
   "mass_migration_matched_so_far": "अब तक मिलान हुआ: {count}",
   "@mass_migration_matched_so_far": {

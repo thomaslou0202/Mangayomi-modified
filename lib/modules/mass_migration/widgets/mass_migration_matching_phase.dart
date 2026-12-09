@@ -14,14 +14,15 @@ class MassMigrationMatchingPhase extends StatelessWidget {
     required this.destinationSource,
     required this.currentIndex,
     required this.resolvedItems,
-    required this.isWaitingForNextItem,
+    required this.waitingSeconds,
   });
 
   final MassMigrationSourceGroup sourceGroup;
   final Source destinationSource;
   final int currentIndex;
   final List<MassMigrationResolvedItem> resolvedItems;
-  final bool isWaitingForNextItem;
+  // Seconds left to wait before the next search; null while not waiting.
+  final int? waitingSeconds;
 
   @override
   Widget build(BuildContext context) {
@@ -94,10 +95,10 @@ class MassMigrationMatchingPhase extends StatelessWidget {
               ),
             ),
           ),
-          if (isWaitingForNextItem) ...[
+          if (waitingSeconds != null) ...[
             const SizedBox(height: ShioriSpace.s12),
             Text(
-              l10n.mass_migration_waiting_next_item,
+              l10n.mass_migration_waiting_next_item(waitingSeconds!),
               style: context.shiori.caption,
             ),
           ],

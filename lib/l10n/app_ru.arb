@@ -699,7 +699,7 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "Ожидание 2 секунд перед следующим элементом...",
+  "mass_migration_waiting_next_item": "Ожидание {seconds} секунд перед следующим элементом...",
   "mass_migration_waiting_next_migration": "Ожидание 2 секунд перед следующей миграцией...",
   "mass_migration_matched_so_far": "Найдено совпадений: {count}",
   "@mass_migration_matched_so_far": {

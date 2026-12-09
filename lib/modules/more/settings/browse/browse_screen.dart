@@ -23,6 +23,7 @@ class BrowseSScreen extends ConsumerWidget {
       onlyIncludePinnedSourceStateProvider,
     );
     final showNSFW = ref.watch(showNSFWStateProvider);
+    final massMigrationDelay = ref.watch(massMigrationDelayStateProvider);
     final checkForExtensionUpdates = ref.watch(
       checkForExtensionsUpdateStateProvider,
     );
@@ -126,6 +127,23 @@ class BrowseSScreen extends ConsumerWidget {
                 onChanged: (v) => ref
                     .read(onlyIncludePinnedSourceStateProvider.notifier)
                     .set(v),
+              ),
+            ],
+          ),
+          ShioriSettingsGroup(
+            title: l10n.mass_migration_title,
+            children: [
+              ShioriSliderRow(
+                title: l10n.mass_migration_delay,
+                subtitle: l10n.mass_migration_delay_subtitle,
+                value: massMigrationDelay.toDouble(),
+                min: 0,
+                max: 10,
+                divisions: 10,
+                valueLabel: (v) => l10n.skip_seconds(v.round().toString()),
+                onChanged: (v) => ref
+                    .read(massMigrationDelayStateProvider.notifier)
+                    .set(v.round()),
               ),
             ],
           ),

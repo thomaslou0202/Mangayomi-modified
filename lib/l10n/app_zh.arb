@@ -703,7 +703,9 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "等待2秒后处理下一个项目...",
+  "mass_migration_waiting_next_item": "等待{seconds}秒后处理下一个项目...",
+  "mass_migration_delay": "项目之间的间隔",
+  "mass_migration_delay_subtitle": "每次搜索之间等待一下，避免来源因请求太密集而阻挡",
   "mass_migration_waiting_next_migration": "等待2秒后处理下一项迁移...",
   "mass_migration_matched_so_far": "目前已匹配: {count}",
   "@mass_migration_matched_so_far": {

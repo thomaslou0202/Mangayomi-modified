@@ -114,7 +114,9 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "等待 2 秒後處理下一個項目…",
+  "mass_migration_waiting_next_item": "等待 {seconds} 秒後處理下一個項目…",
+  "mass_migration_delay": "項目之間的間隔",
+  "mass_migration_delay_subtitle": "每次搜尋之間等待一下，避免來源因請求太密集而阻擋",
   "mass_migration_waiting_next_migration": "等待 2 秒後進行下一項遷移…",
   "mass_migration_matched_so_far": "目前找到相符項目：{count}",
   "@mass_migration_matched_so_far": {

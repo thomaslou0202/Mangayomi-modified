@@ -90,6 +90,19 @@ class OnlyIncludePinnedSourceState extends _$OnlyIncludePinnedSourceState {
 }
 
 @riverpod
+class MassMigrationDelayState extends _$MassMigrationDelayState {
+  @override
+  int build() {
+    return settingsRepository.current.massMigrationDelaySeconds ?? 2;
+  }
+
+  void set(int value) {
+    state = value;
+    settingsRepository.update((s) => s.massMigrationDelaySeconds = value);
+  }
+}
+
+@riverpod
 class ShowNSFWState extends _$ShowNSFWState {
   @override
   bool build() {

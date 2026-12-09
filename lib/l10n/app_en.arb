@@ -114,7 +114,16 @@
       }
     }
   },
-  "mass_migration_waiting_next_item": "Waiting 2 seconds before the next item...",
+  "mass_migration_waiting_next_item": "Waiting {seconds} seconds before the next item...",
+  "@mass_migration_waiting_next_item": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "mass_migration_delay": "Delay between items",
+  "mass_migration_delay_subtitle": "Wait between searches so sources don't block the requests",
   "mass_migration_waiting_next_migration": "Waiting 2 seconds before the next migration...",
   "mass_migration_matched_so_far": "Matched so far: {count}",
   "@mass_migration_matched_so_far": {

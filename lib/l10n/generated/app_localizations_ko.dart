@@ -270,7 +270,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_waiting_next_item => '다음 항목 처리 전 2초 대기 중...';
+  String mass_migration_waiting_next_item(int seconds) {
+    return '다음 항목 처리 전 $seconds초 대기 중...';
+  }
+
+  @override
+  String get mass_migration_delay => 'Delay between items';
+
+  @override
+  String get mass_migration_delay_subtitle =>
+      'Wait between searches so sources don\'t block the requests';
 
   @override
   String get mass_migration_waiting_next_migration => '다음 마이그레이션 전 2초 대기 중...';
