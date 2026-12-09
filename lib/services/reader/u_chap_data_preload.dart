@@ -71,6 +71,11 @@ class UChapDataPreload {
   /// Cached resolved local file path for SubsamplingScaleImageView to avoid resolving on scroll
   String? resolvedFilePath;
 
+  /// Set once the page is found to be animated (GIF, animated WebP, APNG), so
+  /// a page scrolled back into view plays again instead of showing the cached
+  /// first frame.
+  bool isAnimated = false;
+
   UChapDataPreload(
     this.chapter,
     this.directory,

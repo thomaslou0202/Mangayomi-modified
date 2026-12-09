@@ -93,6 +93,39 @@ bool isWebpImage(Uint8List bytes) {
       bytes[11] == 0x50; // 'P'
 }
 
+/// Whether [bytes], the start of an image file, holds more than one frame:
+/// any GIF, an animated WebP (VP8X animation flag) or an APNG (acTL before
+/// IDAT). The reader's tiled decoder only draws a first frame, so these
+/// pages go to Flutter's own Image, which plays them.
+bool isAnimatedImage(Uint8List bytes) {
+  if (isGifImage(bytes)) return true;
+  if (isWebpImage(bytes)) {
+    return bytes.length > 20 &&
+        String.fromCharCodes(bytes, 12, 16) == 'VP8X' &&
+        bytes[20] & 0x02 != 0;
+  }
+  if (isPngImage(bytes)) {
+    // Chunks: 4-byte length, 4-byte type, data, 4-byte CRC.
+    final view = ByteData.sublistView(bytes);
+    for (var i = 8; i + 8 <= bytes.length; i += 12 + view.getUint32(i)) {
+      final type = String.fromCharCodes(bytes, i + 4, i + 8);
+      if (type == 'acTL') return true;
+      if (type == 'IDAT') return false;
+    }
+  }
+  return false;
+}
+
+/// [isAnimatedImage] for a file, reading only its start.
+Future<bool> isAnimatedImageFile(String path) async {
+  final raf = await File(path).open();
+  try {
+    return isAnimatedImage(await raf.read(4096));
+  } finally {
+    await raf.close();
+  }
+}
+
 bool isGifImage(Uint8List bytes) {
   return bytes.length >= 6 &&
       bytes[0] == 0x47 && // 'G'

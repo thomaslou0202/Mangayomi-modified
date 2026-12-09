@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 class MinSubsamplingImage extends ConsumerStatefulWidget {
@@ -53,6 +54,16 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
   ImageStreamListener? _streamListener;
   ImageStream? _imageStream;
   ImageChunkEvent? _loadingProgress;
+  Future<bool> _isAnimated(String? path) async {
+    try {
+      final bytes = widget.data.archiveImage;
+      if (bytes != null) return isAnimatedImage(bytes);
+      return path != null && await isAnimatedImageFile(path);
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'reader: read image header');
+      return false;
+    }
+  }
 
   @override
   void initState() {
@@ -164,8 +175,15 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
     if (path != null) {
       widget.data.resolvedFilePath = path;
     }
-    // A slice of a page is decoded on its own, from the file.
-    if (path != null && (widget.cropBorders || widget.data.srcRect != null)) {
+    if (!widget.data.isAnimated) {
+      widget.data.isAnimated = await _isAnimated(path);
+    }
+    if (!mounted) return;
+    // A slice of a page is decoded on its own, from the file. Animated pages
+    // skip it: that decode keeps only the first frame.
+    if (path != null &&
+        !widget.data.isAnimated &&
+        (widget.cropBorders || widget.data.srcRect != null)) {
       await _loadFromPath(path);
     } else {
       final provider = widget.data.getImageProvider(ref, true);
@@ -178,8 +196,13 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
               await widget.data.getLocalFilePath;
           if (cachedPath != null) {
             widget.data.resolvedFilePath = cachedPath;
+            // A network page has no file until now.
+            if (!widget.data.isAnimated) {
+              widget.data.isAnimated = await _isAnimated(cachedPath);
+            }
           }
-          if (widget.cropBorders || widget.data.srcRect != null) {
+          if (!widget.data.isAnimated &&
+              (widget.cropBorders || widget.data.srcRect != null)) {
             if (cachedPath != null) {
               await _loadFromPath(cachedPath);
               return;
@@ -432,13 +455,23 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
       );
     }
 
-    final Widget rawImage = RawImage(
-      image: _uiImage,
-      fit: widget.fit,
-      color: widget.color,
-      colorBlendMode: widget.colorBlendMode,
-      filterQuality: FilterQuality.medium,
-    );
+    // Drawn by Flutter's Image so it plays; RawImage shows one frame.
+    final Widget rawImage = widget.data.isAnimated
+        ? Image(
+            image: widget.data.getImageProvider(ref, true),
+            fit: widget.fit,
+            color: widget.color,
+            colorBlendMode: widget.colorBlendMode,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          )
+        : RawImage(
+            image: _uiImage,
+            fit: widget.fit,
+            color: widget.color,
+            colorBlendMode: widget.colorBlendMode,
+            filterQuality: FilterQuality.medium,
+          );
 
     if (widget.rotation != 0) {
       final quarterTurns = (widget.rotation ~/ 90) % 4;

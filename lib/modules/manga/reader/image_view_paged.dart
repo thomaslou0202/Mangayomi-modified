@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:mangayomi/modules/manga/reader/utils/reader_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,47 +79,22 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
 
   Future<void> _checkIfAnimated() async {
     bool isAnimated = false;
-    final url = widget.data.pageUrl?.url.trim().toLowerCase() ?? '';
-    if (url.contains('.gif')) {
-      isAnimated = true;
-    } else if (widget.data.archiveImage != null &&
-        widget.data.archiveImage!.length > 5) {
-      if (isGifImage(widget.data.archiveImage!)) isAnimated = true;
-    } else if (widget.data.localImagePath != null) {
-      // Local image-folder page: sniff the real file's bytes directly rather
-      // than trusting its extension.
-      try {
-        final raf = await File(widget.data.localImagePath!).open();
-        try {
-          if (isGifImage(await raf.read(6))) isAnimated = true;
-        } finally {
-          await raf.close();
-        }
-      } catch (e, st) {
-        reportSwallowed(e, st, context: 'reader: read image header');
+    final data = widget.data;
+    final url = data.pageUrl?.url.trim().toLowerCase() ?? '';
+    try {
+      if (url.contains('.gif')) {
+        isAnimated = true;
+      } else if (data.archiveImage != null) {
+        isAnimated = isAnimatedImage(data.archiveImage!);
+      } else {
+        // Sniff the real bytes, not the extension: downloads made before
+        // pages kept their format are labeled .jpg, and a network page has
+        // no file until it is cached (re-checked from onImageLoaded).
+        final path = await data.getLocalFilePath;
+        if (path != null) isAnimated = await isAnimatedImageFile(path);
       }
-    } else if (widget.data.directory != null && widget.data.index != null) {
-      try {
-        // Look up whatever extension this page was actually saved under
-        // (findDownloadedPageFile), rather than assuming .jpg - still
-        // sniffing the real bytes here rather than trusting the extension,
-        // so this keeps working for pages downloaded before this fix that
-        // may still be labeled .jpg despite actually being a GIF.
-        final file = await findDownloadedPageFileAsync(
-          widget.data.directory!,
-          widget.data.index!,
-        );
-        if (file != null) {
-          final raf = await file.open();
-          try {
-            if (isGifImage(await raf.read(6))) isAnimated = true;
-          } finally {
-            await raf.close();
-          }
-        }
-      } catch (e, st) {
-        reportSwallowed(e, st, context: 'reader: read image header');
-      }
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'reader: read image header');
     }
 
     if (mounted && _isAnimated != isAnimated) {
@@ -311,7 +284,10 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
         panEnabled: widget.panEnabled,
         cropBorders: cropBorders,
         srcRect: widget.data.srcRect,
-        onImageLoaded: widget.onImageLoaded,
+        onImageLoaded: (width, height) {
+          widget.onImageLoaded?.call(width, height);
+          _checkIfAnimated();
+        },
         loadStateChanged: widget.loadStateChanged,
         pageController: widget.pageController,
         rotation: rotation,
