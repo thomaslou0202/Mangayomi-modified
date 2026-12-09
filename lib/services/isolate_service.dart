@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -7,9 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/lib.dart';
+import 'package:mangayomi/eval/warm_service_cache.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/log/log.dart';
@@ -60,6 +64,32 @@ Future<Object?> _dispatch(
     default:
       throw Exception('Unknown service type: $serviceType');
   }
+}
+
+/// What a warm service captured when it was built, beyond the source itself,
+/// so a change to it starts a fresh one (see [WarmServiceCache.run]).
+///
+/// - The source's preferences: an extension may read them once, in its
+///   constructor, and a warm engine would keep answering with the old value
+///   after the reader changed it.
+/// - DNS settings: a JavaScript extension builds its HTTP clients once per
+///   engine (MClient.init reads DoH and the custom DNS then), so switching DoH
+///   would not reach a warm engine until it was evicted.
+String _warmServiceFingerprint(Source source) {
+  final prefs =
+      sourcePreferenceRepository
+          .getAllForSource(source.id)
+          .map((p) => jsonEncode(p.toJson()))
+          .toList()
+        ..sort();
+  final settings = settingsRepository.currentOrNull;
+  return [
+    prefs.join(',').hashCode,
+    settings?.doHEnabled,
+    settings?.doHProviderId,
+    settings?.customDohUrl,
+    customDns,
+  ].join('|');
 }
 
 class _IsolateData {
@@ -255,6 +285,10 @@ class GetIsolateService {
       });
     };
 
+    // Lives as long as the worker; a call for the source asked last reuses
+    // its engine instead of building one (see WarmServiceCache).
+    final warmServices = WarmServiceCache();
+
     final receivePort = ReceivePort();
     Zone.current
         .fork(
@@ -280,9 +314,10 @@ class GetIsolateService {
                 if (useLoggerValue != null) {
                   useLogger = useLoggerValue;
                 }
-                final result = await withExtensionService(
+                final result = await warmServices.run(
                   source!,
                   proxyServer ?? '',
+                  fingerprint: _warmServiceFingerprint(source),
                   (service) => _dispatch(
                     service,
                     serviceType: message['serviceType'] as String?,
@@ -297,13 +332,17 @@ class GetIsolateService {
                 responsePort.send({'success': false, 'error': e.toString()});
               } finally {
                 useLogger = false;
-                // After the service was disposed, so a leak shows up as a
-                // non-zero count on the root isolate's memory overlay.
+                // After the call let go of its service. Warm services are
+                // counted too (they do hold native memory), so up to
+                // WarmServiceCache.defaultCapacity per worker is expected
+                // between calls; more than that is a service that skipped
+                // dispose().
                 isolateData.sendPort.send({
                   'nativeResources': NativeResources.liveHere,
                 });
               }
             } else if (message == 'dispose') {
+              warmServices.clear();
               receivePort.close();
             }
           });
