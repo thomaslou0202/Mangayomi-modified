@@ -538,7 +538,9 @@ class GetIsolateService {
         'source': source,
         'proxyServer': ?proxyServer,
         'responsePort': responsePort.sendPort,
-        'useLogger': ?useLogger,
+        // With logs on, extension requests reach logs.txt too.
+        'useLogger':
+            useLogger ?? settingsRepository.current.enableLogs ?? false,
         'cfPort': cfPort,
         'webviewBridgeToken': webviewBridgeToken,
         'customDns': ?customDns,

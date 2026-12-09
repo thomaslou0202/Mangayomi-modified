@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:mangayomi/utils/log/logger.dart';
+
 bool useLogger = false;
 
 class Logger {
@@ -16,7 +18,11 @@ class Logger {
 
   static void add(LoggerLevel level, String content) {
     _logStreamController.add((level, content, DateTime.now()));
+    // Bounded: with logs on, every extension request lands here.
+    if (_logs.length >= 1000) _logs.removeAt(0);
     _logs.add((level, content, DateTime.now()));
+    // Reaches logs.txt only when logs are on.
+    AppLogger.log(content, logLevel: LogLevel.values.byName(level.name));
   }
 
   static void clear() {
