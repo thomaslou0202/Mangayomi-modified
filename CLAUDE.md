@@ -47,7 +47,7 @@ flutter build windows --release --build-name=<版號> --build-number=<組建編�
 - **資料庫（Isar）**：`isar` 實例在 `lib/repositories/db.dart`，只透過 repository 存取。主執行緒的寫入都要經過 `dbWriteQueue.run(...)` 串成一條，寫入是非同步交易：存檔後立刻同步讀回（`getSync`）可能拿到舊值，這曾造成同步檢查點回退。需要時以記憶體中的狀態為準，或 `await` 存檔。
 - **背景執行緒**：
   - `DatabaseWorker`（`lib/services/database_worker.dart`）：一個專用 isolate，負責大量讀取，例如書庫統計（`'summary'`）。
-  - `GetIsolateService`（`lib/services/isolate_service.dart`）：擴充程式的 worker pool。JS／Dart／Mihon／LNReader 擴充在 worker 裡執行，每個請求都建一個新的 service，用完即 `dispose()`；Aidoku 只能在主 isolate 執行。worker 需要 WebView 或 Cloudflare 驗證時，經 `m_client.dart` 的本機 loopback bridge 回到主 isolate。
+  - `GetIsolateService`（`lib/services/isolate_service.dart`）：擴充程式的 worker pool。JS／Dart／Mihon／LNReader 擴充在 worker 裡執行。Dart／Mihon 每個請求都建一個新的 service，用完即 `dispose()`；JS／LNReader（QuickJS）經 `WarmServiceCache`（`lib/eval/warm_service_cache.dart`）每個 worker 最多保留 2 個暖機的 service（LRU，閒置 2 分鐘釋放；來源、偏好或 DNS 設定改變、呼叫丟例外時都會換新）；Aidoku 只能在主 isolate 執行。worker 需要 WebView 或 Cloudflare 驗證時，經 `m_client.dart` 的本機 loopback bridge 回到主 isolate。
   - 主 isolate 上同步呼叫的擴充功能（標頭、篩選、偏好、baseUrl、supportsLatest）走 `getCachedExtensionService`（`lib/eval/lib.dart`），只放同步呼叫；被淘汰的 service 會被 dispose。
   - 下載有自己的 `download_manager/download_isolate_pool.dart`。
 - **擴充執行環境（`lib/eval/`）**：`ExtensionService` 介面，依 `SourceCodeLanguage` 分成 dart（d4rt 直譯）、javascript、lnreader（QuickJS，`flutter_qjs`）、mihon（經 Android proxy server 執行 APK）、aidoku（Rust 的 Wasm）。QuickJS 執行環境是原生記憶體，service 的 `dispose()` 必須釋放（`disposeJsRuntime`）。
