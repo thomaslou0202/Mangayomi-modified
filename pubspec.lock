@@ -1084,11 +1084,9 @@ packages:
   m_extension_server:
     dependency: "direct main"
     description:
-      path: "."
-      ref: HEAD
-      resolved-ref: "6c48ad82116b64384a977a179334570d0986c498"
-      url: "https://github.com/kodjodevf/m_extension_server.git"
-    source: git
+      path: "packages/m_extension_server"
+      relative: true
+    source: path
     version: "0.1.2"
   marquee:
     dependency: "direct main"

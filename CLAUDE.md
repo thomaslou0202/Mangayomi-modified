@@ -67,6 +67,6 @@ flutter build windows --release --build-name=<版號> --build-number=<組建編�
 - 排程的邊界：不建置安裝檔、不發行、不改版號與 `app-release.json`、不碰 `D:\Mangayomi\Windows`、`Android`、`signing`、不連書庫、不推 `main`、不合併。發行與本機安裝仍由人工依上面的流程做。
 - 排程的驗證只跑 `dart analyze`、架構測試與相關測試，並和乾淨的 `origin/main` 比對既有失敗；測試沒過會開成 draft PR。
 - indy 上 `~/mangayomi-autodev/` 的內容：`prompt.md`（完整 prompt，要改任務行為就改這個）、`run.sh`、`Dockerfile`、`logs/`（每次執行的紀錄）、`pub-cache/`（Flutter 依賴快取）、`secrets/`（GitHub fine-grained token、Claude OAuth token、Discord webhook，權限 600，不要印出或 commit）。GitHub token 只授權本倉庫，到期（建議 90 天）要重做並更新 `secrets/env`。
-- `pubspec.yaml` 的 `m_extension_server` 依賴（`kodjodevf/m_extension_server`）在 GitHub 上已不存在，容器靠 indy 上複製過去的 pub 快取才能 `pub get --enforce-lockfile`。這份快取不能刪；改了依賴版本（`pubspec.lock` 的 git 項目）時，要把這台電腦 `%LOCALAPPDATA%\Pub\Cache\git` 重新複製到 indy 的 `~/mangayomi-autodev/pub-cache/git`。長期要換掉或自行 fork 這個依賴。
+- `m_extension_server`（原 `kodjodevf/m_extension_server`，GitHub 上已不存在）已改放在 `packages/m_extension_server`，以 path 依賴引用，CI 與容器不再需要預先複製的 pub 快取。
 - 容器只做 `dart analyze` 與測試，無法建置 Windows／Android；發行與本機安裝仍由人工做。
 - 手動要做 issue 時：先看 issue 有沒有 `in-progress` 或 `auto/issue-<N>` 分支，避免和排程做重複的事；要自己做的 issue 貼 `manual`。
