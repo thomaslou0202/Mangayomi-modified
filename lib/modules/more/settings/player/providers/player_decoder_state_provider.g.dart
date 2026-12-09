@@ -132,7 +132,7 @@ final class EnableHardwareAccelStateProvider
 }
 
 String _$enableHardwareAccelStateHash() =>
-    r'add4c13e774f2957d0675c7f0ec03356fbc44e77';
+    r'7ac41f108b667290c3fbfdcdf0f3060540257dab';
 
 abstract class _$EnableHardwareAccelState extends $Notifier<bool> {
   bool build();

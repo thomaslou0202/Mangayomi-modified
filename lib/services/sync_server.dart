@@ -99,7 +99,7 @@ class SyncServer extends _$SyncServer {
       final challenge = _codeChallengeFromVerifier(verifier);
       final state = _generatePkceVerifier();
       final (:redirectUri, :callbackUrlScheme, :useWebview) = syncOAuthCallback(
-        loopback: Platform.isWindows || Platform.isLinux,
+        loopback: Platform.isWindows,
       );
 
       final authorizeUrl = Uri.parse('$server/api/oauth/authorize').replace(
@@ -113,7 +113,6 @@ class SyncServer extends _$SyncServer {
 
       final resultUri = await ExternalBrowser.openOAuth(
         authorizeUrl.toString(),
-        port: _desktopOAuthCallbackPort,
         callbackUrlScheme: callbackUrlScheme,
         useWebview: useWebview,
       );

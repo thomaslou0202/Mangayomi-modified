@@ -18,8 +18,6 @@ import 'subsampling_types.dart';
 import 'tiling_engine.dart';
 import '../../u_chap_data_preload.dart';
 
-import 'package:mangayomi/utils/error_toast.dart';
-
 import '../../utils/reader_motion.dart';
 
 import 'package:mangayomi/utils/log/report_swallowed.dart';
@@ -737,29 +735,6 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
       path,
       cropBorders: widget.cropBorders,
     );
-
-    if (!mounted || _resolvedFilePath != path) return;
-
-    if (outSize == null || outSize[0] == 0 || outSize[1] == 0) {
-      try {
-        // What the native decoder cannot read on this system, as a PNG
-        // decoded by Flutter.
-        final convertedPath =
-            await convertLegacyIosAvifToPng(path) ??
-            await convertLinuxJpegToPng(path);
-        if (!mounted || _resolvedFilePath != path) return;
-        if (convertedPath != null) {
-          path = convertedPath;
-          _resolvedFilePath = path;
-          outSize = await ffiImageDecoder.getImageDimensionsAsync(
-            path,
-            cropBorders: widget.cropBorders,
-          );
-        }
-      } catch (e, st) {
-        recordError(e, stack: st, source: 'reader image conversion');
-      }
-    }
 
     if (!mounted || _resolvedFilePath != path) return;
 

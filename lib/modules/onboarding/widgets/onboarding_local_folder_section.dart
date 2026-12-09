@@ -11,7 +11,6 @@ import 'package:mangayomi/modules/onboarding/widgets/onboarding_folder_status.da
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
 
@@ -79,11 +78,9 @@ class _OnboardingLocalFolderSectionState
 
   /// Adds a folder of the user's own files.
   Future<void> _addLocalFolder() async {
-    final path =
-        await LocalDirectoryAccess.pickDirectory() ??
-        await FilePicker.getDirectoryPath(
-          linuxOptions: const LinuxOptions(lockParentWindow: true),
-        );
+    final path = await FilePicker.getDirectoryPath(
+      linuxOptions: const LinuxOptions(lockParentWindow: true),
+    );
     if (path == null || !mounted) return;
     final folders = ref.read(localFoldersStateProvider).toList();
     if (!folders.any((folder) => folder.path == path)) {

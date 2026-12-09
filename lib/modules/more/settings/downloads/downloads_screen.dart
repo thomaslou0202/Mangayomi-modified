@@ -9,7 +9,6 @@ import 'package:mangayomi/modules/more/settings/downloads/providers/downloads_st
 import 'package:mangayomi/modules/more/settings/downloads/widgets/auto_download_group.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
-import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:path/path.dart' as p;
 
@@ -194,11 +193,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     );
   }
 
-  Future<String?> _pickDirectory() async =>
-      await LocalDirectoryAccess.pickDirectory() ??
-      await FilePicker.getDirectoryPath(
-        linuxOptions: const LinuxOptions(lockParentWindow: true),
-      );
+  Future<String?> _pickDirectory() => FilePicker.getDirectoryPath(
+    linuxOptions: const LinuxOptions(lockParentWindow: true),
+  );
 
   Future<void> _addLocalFolder(List<LocalFolder> localFolders) async {
     final result = await _pickDirectory();

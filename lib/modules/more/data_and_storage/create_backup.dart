@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shiori/shiori.dart';
@@ -8,7 +6,6 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 
 class CreateBackup extends ConsumerStatefulWidget {
   const CreateBackup({super.key});
@@ -72,18 +69,9 @@ class _CreateBackupState extends ConsumerState<CreateBackup> {
             onPressed: indexList.isEmpty
                 ? null
                 : () async {
-                    String? result;
-                    if (Platform.isIOS) {
-                      result =
-                          (await StorageProvider().getIosBackupDirectory())!
-                              .path;
-                    } else {
-                      result = await FilePicker.getDirectoryPath(
-                        linuxOptions: const LinuxOptions(
-                          lockParentWindow: true,
-                        ),
-                      );
-                    }
+                    final result = await FilePicker.getDirectoryPath(
+                      linuxOptions: const LinuxOptions(lockParentWindow: true),
+                    );
                     if (result != null && context.mounted) {
                       ref.read(
                         doBackUpProvider(

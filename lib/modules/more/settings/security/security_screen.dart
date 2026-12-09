@@ -109,7 +109,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                 ),
             ],
           ),
-          if (Platform.isAndroid || Platform.isIOS)
+          if (Platform.isAndroid)
             ShioriSettingsGroup(
               children: [
                 ShioriValueRow<SecureScreenMode>(

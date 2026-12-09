@@ -6,7 +6,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
-import 'package:mangayomi/services/remote_webview/darwin_request_interceptor.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_channel.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_config.dart';
 import 'package:mangayomi/utils/log/log.dart';
@@ -37,7 +36,6 @@ class RemoteWebViewSession {
   InAppWebViewController? _controller;
   Future<InAppWebViewController>? _creating;
   RemoteWebViewConfig _config = const RemoteWebViewConfig();
-  bool _nativeInterception = false;
   bool _disposed = false;
 
   /// The navigation this session started itself. Android does not consult
@@ -47,12 +45,10 @@ class RemoteWebViewSession {
   /// Keeps events in engine order even when building one awaits (cookies).
   Future<void> _events = Future.value();
 
-  static bool get _isApple => Platform.isIOS || Platform.isMacOS;
-
   JavascriptInterfaceTransport get _javascriptTransport {
-    // Apple's WKUIDelegate and Android answer prompt() synchronously; WebView2
-    // has no prompt callback in the plugin but intercepts requests.
-    if (_isApple || Platform.isAndroid) {
+    // Android answers prompt() synchronously; WebView2 has no prompt callback
+    // in the plugin but intercepts requests.
+    if (Platform.isAndroid) {
       return JavascriptInterfaceTransport.prompt;
     }
     if (Platform.isWindows) return JavascriptInterfaceTransport.syncXhr;
@@ -128,31 +124,6 @@ class RemoteWebViewSession {
     }
   }
 
-  /// Native `shouldInterceptRequest` for iOS and macOS, see
-  /// [DarwinRequestInterceptor]. Returns null to load from the network.
-  Future<Map<String, Object?>?> interceptForDarwin(
-    Map<String, dynamic> request,
-  ) async {
-    if (_disposed || !_config.interceptRequests) return null;
-    final result = await _ask('shouldInterceptRequest', {
-      'url': request['url'],
-      'method': request['method'] ?? 'GET',
-      'headers': _stringMap(request['headers']),
-      'isForMainFrame': request['isForMainFrame'] ?? false,
-      'isRedirect': false,
-      'hasGesture': false,
-    });
-    if (result is! Map) return null;
-    return {
-      'statusCode': (result['statusCode'] as num?)?.toInt() ?? 200,
-      'reasonPhrase': result['reasonPhrase'] as String? ?? 'OK',
-      'mimeType': result['mimeType'],
-      'encoding': result['encoding'],
-      'headers': _stringMap(result['headers']),
-      'body': base64Decode(result['body'] as String? ?? ''),
-    };
-  }
-
   Future<void> dispose() async {
     _disposed = true;
     await _disposeWebView();
@@ -214,10 +185,6 @@ class RemoteWebViewSession {
 
   Future<InAppWebViewController> _create(RemoteWebViewConfig config) async {
     _config = config;
-    _nativeInterception =
-        _isApple &&
-        config.interceptRequests &&
-        await DarwinRequestInterceptor.available;
     final created = Completer<InAppWebViewController>();
     final webView = HeadlessInAppWebView(
       webViewEnvironment: webViewEnvironment,
@@ -330,9 +297,6 @@ class RemoteWebViewSession {
         useShouldInterceptRequest:
             Platform.isWindows ||
             (Platform.isAndroid && config.interceptRequests),
-        resourceCustomSchemes: _nativeInterception
-            ? [DarwinRequestInterceptor.markerScheme(id)]
-            : const [],
       );
 
   List<UserScript> _userScripts(RemoteWebViewConfig config) => [

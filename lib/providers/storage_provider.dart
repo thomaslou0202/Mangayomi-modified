@@ -61,6 +61,10 @@ class StorageProvider {
   /// `path_provider_linux` asks `xdg-user-dir` for Documents. Minimal desktop
   /// environments may not provide that executable, which must not prevent the
   /// database or downloads from initializing. Fall back to HOME on Linux.
+  ///
+  /// Linux is not a shipped target, but this fallback stays on purpose: the
+  /// automated test runs happen in a minimal Linux container without
+  /// `xdg-user-dir`, and storage code reached from tests would throw there.
   Future<Directory> _documentsDirectory() async {
     try {
       return await getApplicationDocumentsDirectory();
@@ -93,10 +97,6 @@ class StorageProvider {
       directory = Directory("/storage/emulated/0/Mangayomi/");
     } else {
       final dir = await _documentsDirectory();
-      // The documents dir in iOS is already named "Mangayomi".
-      // Appending "Mangayomi" to the documents dir would create
-      // unnecessarily nested Mangayomi/Mangayomi/ folder.
-      if (Platform.isIOS) return dir;
       directory = Directory(path.join(dir.path, 'Mangayomi'));
     }
     return directory;
@@ -162,13 +162,6 @@ class StorageProvider {
     return path.join(defaultDirectory!.path, 'tmp');
   }
 
-  Future<Directory?> getIosBackupDirectory() async {
-    final defaultDirectory = await getDefaultDirectory();
-    String dbDir = path.join(defaultDirectory!.path, 'backup');
-    await createDirectorySafely(dbDir);
-    return Directory(dbDir);
-  }
-
   Future<Directory?> getDirectory({Settings? settings}) async {
     Directory? directory;
     String dPath = "";
@@ -187,10 +180,6 @@ class StorageProvider {
     } else {
       final dir = await _documentsDirectory();
       final p = dPath.isEmpty ? dir.path : dPath;
-      // The documents dir in iOS is already named "Mangayomi".
-      // Appending "Mangayomi" to the documents dir would create
-      // unnecessarily nested Mangayomi/Mangayomi/ folder.
-      if (Platform.isIOS) return Directory(p);
       directory = Directory(path.join(p, 'Mangayomi'));
     }
     return directory;
@@ -236,66 +225,11 @@ class StorageProvider {
   }
 
   Future<Directory?> getDatabaseDirectory() async {
-    // On macOS, host the libmdbx / Isar database under Application Support
-    // (app-private, not TCC-gated) instead of Documents. macOS denies
-    // unsigned/sideloaded/dev builds access to ~/Documents when iCloud
-    // "Desktop & Documents Folders" sync is enabled, surfacing as
-    // `IsarError: Cannot open Environment: MdbxError (13): Permission denied`
-    // and a black screen on launch. iOS keeps Documents so the DB remains
-    // visible alongside backups via the Files app. Windows / Linux are
-    // untouched — Documents is the conventional location there.
-    final dir = Platform.isMacOS
-        ? await getApplicationSupportDirectory()
-        : await _documentsDirectory();
-    String dbDir;
+    final dir = await _documentsDirectory();
     if (Platform.isAndroid) return dir;
-    if (Platform.isIOS) {
-      // Put the database files inside /databases like on Windows, Linux
-      // So they are not just in the app folders root dir
-      dbDir = path.join(dir.path, 'databases');
-    } else {
-      dbDir = path.join(dir.path, 'Mangayomi', 'databases');
-    }
-    if (Platform.isMacOS) {
-      await _migrateLegacyMacosDatabase(dbDir);
-    }
+    final dbDir = path.join(dir.path, 'Mangayomi', 'databases');
     await createDirectorySafely(dbDir);
     return Directory(dbDir);
-  }
-
-  /// One-shot migration: if a pre-existing macOS user has their database
-  /// under the legacy Documents path and the new Application Support path
-  /// is empty, rename it across so library / history / progress are not
-  /// silently reset. Subsequent launches skip this branch because the new
-  /// path already exists.
-  Future<void> _migrateLegacyMacosDatabase(String newDbDir) async {
-    try {
-      final docs = await getApplicationDocumentsDirectory();
-      final legacyDir = Directory(
-        path.join(docs.path, 'Mangayomi', 'databases'),
-      );
-      if (!await legacyDir.exists()) return;
-      final newDir = Directory(newDbDir);
-      if (await newDir.exists()) {
-        // Only migrate when the new location is empty — never overwrite.
-        final entries = await newDir.list(followLinks: false).take(1).toList();
-        if (entries.isNotEmpty) return;
-      }
-      await Directory(path.dirname(newDbDir)).create(recursive: true);
-      await legacyDir.rename(newDbDir);
-      if (kDebugMode) {
-        debugPrint(
-          '[storage] Migrated macOS DB from ${legacyDir.path} to $newDbDir',
-        );
-      }
-    } catch (e) {
-      // Migration is best-effort. Falling back to a fresh DB is preferable
-      // to crashing on launch — the user can manually move the legacy
-      // ~/Documents/Mangayomi/databases/ contents if needed.
-      if (kDebugMode) {
-        debugPrint('[storage] macOS DB migration skipped: $e');
-      }
-    }
   }
 
   Future<Directory?> getGalleryDirectory() async {

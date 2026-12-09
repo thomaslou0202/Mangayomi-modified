@@ -6,7 +6,6 @@ import 'package:shiori/shiori.dart';
 class ExtensionServerStatusGroup extends StatelessWidget {
   const ExtensionServerStatusGroup({
     super.key,
-    required this.requiresJre,
     required this.jrePath,
     required this.jreExists,
     required this.extensionServerPath,
@@ -16,7 +15,6 @@ class ExtensionServerStatusGroup extends StatelessWidget {
     this.releaseCheckMessage,
   });
 
-  final bool requiresJre;
   final String jrePath;
   final bool jreExists;
   final String extensionServerPath;
@@ -35,8 +33,7 @@ class ExtensionServerStatusGroup extends StatelessWidget {
           ? releaseCheckMessage
           : null,
       children: [
-        if (requiresJre)
-          _fileRow(context, l10n.jre_executable, jrePath, jreExists),
+        _fileRow(context, l10n.jre_executable, jrePath, jreExists),
         _fileRow(
           context,
           l10n.extension_server_jar,

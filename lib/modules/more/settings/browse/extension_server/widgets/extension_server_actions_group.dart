@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
@@ -21,7 +19,6 @@ class ExtensionServerActionsGroup extends StatelessWidget {
     required this.totalBytes,
     required this.receivedBytes,
     required this.selectedInstallDirectory,
-    required this.requiresJre,
     required this.onChooseInstallDirectory,
     required this.canDetectFilesInSelectedFolder,
     required this.onUseExistingLocation,
@@ -40,7 +37,6 @@ class ExtensionServerActionsGroup extends StatelessWidget {
   final int totalBytes;
   final int receivedBytes;
   final String selectedInstallDirectory;
-  final bool requiresJre;
   final VoidCallback onChooseInstallDirectory;
   final bool canDetectFilesInSelectedFolder;
   final VoidCallback onUseExistingLocation;
@@ -94,21 +90,15 @@ class ExtensionServerActionsGroup extends StatelessWidget {
           ),
         ShioriSettingRow(
           icon: Symbols.folder_open_rounded,
-          title: Platform.isIOS
-              ? l10n.app_install_location
-              : l10n.install_location,
+          title: l10n.install_location,
           subtitle: selectedInstallDirectory.isEmpty
               ? l10n.not_configured
               : selectedInstallDirectory,
-          onTap: requiresJre && !isDownloading
-              ? onChooseInstallDirectory
-              : null,
+          onTap: !isDownloading ? onChooseInstallDirectory : null,
         ),
         ShioriSettingRow(
           icon: Symbols.link_rounded,
-          title: Platform.isIOS
-              ? l10n.import_existing_jar
-              : l10n.detect_files_in_selected_folder,
+          title: l10n.detect_files_in_selected_folder,
           enabled: !isDownloading && canDetectFilesInSelectedFolder,
           onTap: onUseExistingLocation,
         ),

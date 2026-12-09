@@ -54,7 +54,7 @@ class EnableHardwareAccelState extends _$EnableHardwareAccelState {
     if (userSetting != null) {
       return userSetting;
     }
-    return !(Platform.isMacOS || Platform.isWindows);
+    return !Platform.isWindows;
   }
 
   void set(bool value) {

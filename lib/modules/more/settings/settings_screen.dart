@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,13 +49,12 @@ class SettingsScreen extends StatelessWidget {
                   icon: Symbols.palette_rounded,
                   onTap: () => context.push('/appearance'),
                 ),
-                if (!Platform.isLinux)
-                  ListTileWidget(
-                    title: l10n.security,
-                    subtitle: l10n.settings_security_summary,
-                    icon: Symbols.security_rounded,
-                    onTap: () => context.push('/security'),
-                  ),
+                ListTileWidget(
+                  title: l10n.security,
+                  subtitle: l10n.settings_security_summary,
+                  icon: Symbols.security_rounded,
+                  onTap: () => context.push('/security'),
+                ),
               ],
             ),
             // The readers and the player follow the libraries shown: one

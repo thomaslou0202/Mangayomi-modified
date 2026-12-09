@@ -258,7 +258,7 @@ class MClient {
           .split(RegExp('(?<=)(,)(?=[^;]+?=)'))
           .where((cookie) => cookie.isNotEmpty)
           .toList();
-    } else if (!Platform.isLinux) {
+    } else {
       cookies =
           (await flutter_inappwebview.CookieManager.instance(
                 webViewEnvironment: webViewEnvironment,
@@ -536,26 +536,15 @@ void _showCloudflareAlert(BaseResponse response) {
 /// The Cloudflare toast, with its button to solve the challenge in a WebView.
 /// Root isolate only; worker isolates reach it via [cloudflareAlertForwarder].
 void showCloudflareAlertFor({required String? url, required int statusCode}) {
-  // The in-app resolver is disabled on Linux, and cookies cannot be read back
-  // from a webview there either, so the offer to solve it manually in one is
-  // an offer nobody on Linux can take. A proxy is the only thing that gets
-  // past this, so say that instead.
-  final noResolverAvailable =
-      Platform.isLinux && CfProxyStore.url.trim().isEmpty;
   try {
     botToast(
-      noResolverAvailable
-          ? "Cloudflare check. Add bypass URL: Settings > General."
-          : "Cloudflare verification required (HTTP $statusCode)",
-      // The button opens the webview resolver, which does nothing on Linux.
-      hasCloudFlare: !noResolverAvailable,
+      "Cloudflare verification required (HTTP $statusCode)",
+      hasCloudFlare: true,
       url: url,
-      maxLines: noResolverAvailable ? 6 : 2,
+      maxLines: 2,
     );
   } catch (e) {
-    throw noResolverAvailable
-        ? "Blocked by Cloudflare.\n\n\nThe in-app resolver is not available on Linux. Set a FlareSolverr or Byparr URL in Settings > General.\n\n\nstatusCode: $statusCode"
-        : "Failed to bypass Cloudflare.\n\n\nYou can try to bypass it manually in the webview \n\n\nstatusCode: $statusCode";
+    throw "Failed to bypass Cloudflare.\n\n\nYou can try to bypass it manually in the webview \n\n\nstatusCode: $statusCode";
   }
 }
 
@@ -583,15 +572,13 @@ class ResolveCloudFlareChallenge extends RetryPolicy {
     final url = response.request!.url.toString();
 
     // Prefer an external Cloudflare-bypass proxy (FlareSolverr / Byparr) when
-    // one is configured. It also works on Linux, where the in-app webview
-    // resolver below is disabled.
+    // one is configured.
     final proxyUrl = CfProxyStore.url.trim();
     if (proxyUrl.isNotEmpty) {
       return solveWithCfProxy(proxyUrl, url);
     }
 
-    // Fall back to the bundled webview resolver (not available on Linux).
-    if (Platform.isLinux) return false;
+    // Fall back to the bundled webview resolver.
     try {
       return await http
           .post(

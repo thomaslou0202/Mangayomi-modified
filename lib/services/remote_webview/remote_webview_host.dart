@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:mangayomi/services/remote_webview/darwin_request_interceptor.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_channel.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_session.dart';
 import 'package:mangayomi/utils/log/log.dart';
@@ -94,10 +93,7 @@ class RemoteWebViewHost {
   }
 
   Future<void> _sendHello() async {
-    final interceptsRequests =
-        Platform.isAndroid ||
-        Platform.isWindows ||
-        await DarwinRequestInterceptor.available;
+    final interceptsRequests = Platform.isAndroid || Platform.isWindows;
     _channel.event('hello', {
       'protocol': protocolVersion,
       'platform': Platform.operatingSystem,

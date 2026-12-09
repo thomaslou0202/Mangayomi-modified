@@ -20,12 +20,6 @@ Future<int> start(String mcfg) async {
 const String _libName = 'libmtorrentserver';
 
 final DynamicLibrary _dylib = () {
-  if (Platform.isMacOS) {
-    return DynamicLibrary.open('$_libName.dylib');
-  }
-  if (Platform.isLinux) {
-    return DynamicLibrary.open('$_libName.so');
-  }
   if (Platform.isWindows) {
     return DynamicLibrary.open('$_libName.dll');
   }

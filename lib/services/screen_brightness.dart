@@ -20,8 +20,7 @@ class ScreenBrightness {
   @visibleForTesting
   static bool? debugSupported;
 
-  static bool get isSupported =>
-      debugSupported ?? (Platform.isAndroid || Platform.isIOS);
+  static bool get isSupported => debugSupported ?? Platform.isAndroid;
 
   /// Sets the brightness, from 0 to 1.
   static Future<void> set(double value) =>

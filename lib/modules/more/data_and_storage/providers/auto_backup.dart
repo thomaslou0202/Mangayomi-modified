@@ -51,13 +51,9 @@ class AutoBackupLocationState extends _$AutoBackupLocationState {
   Directory? _storageProvider;
 
   Future _refresh() async {
-    _storageProvider = Platform.isIOS
-        ? await StorageProvider().getIosBackupDirectory()
-        : await StorageProvider().getDefaultDirectory();
+    _storageProvider = await StorageProvider().getDefaultDirectory();
     state = (
-      Platform.isIOS
-          ? _storageProvider!.path
-          : p.join(_storageProvider!.path, "backup"),
+      p.join(_storageProvider!.path, "backup"),
       settingsRepository.current.autoBackupLocation ?? "",
     );
   }
@@ -77,18 +73,13 @@ Future<void> checkAndBackup(Ref ref) async {
   _setBackupFrequency(settings.backupFrequency!);
   final storageProvider = StorageProvider();
   final backupLocation = ref.read(autoBackupLocationStateProvider).$2;
-  Directory? backupDirectory;
-  if (Platform.isIOS) {
-    backupDirectory = await (storageProvider.getIosBackupDirectory());
-  } else {
-    final defaultDirectory = await storageProvider.getDefaultDirectory();
-    backupDirectory = Directory(
-      backupLocation.isEmpty
-          ? p.join(defaultDirectory!.path, "backup")
-          : backupLocation,
-    );
-  }
-  await storageProvider.createDirectorySafely(backupDirectory!.path);
+  final defaultDirectory = await storageProvider.getDefaultDirectory();
+  final backupDirectory = Directory(
+    backupLocation.isEmpty
+        ? p.join(defaultDirectory!.path, "backup")
+        : backupLocation,
+  );
+  await storageProvider.createDirectorySafely(backupDirectory.path);
   ref.read(
     doBackUpProvider(
       list: ref.read(backupFrequencyOptionsStateProvider),

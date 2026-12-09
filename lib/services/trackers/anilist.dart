@@ -27,7 +27,7 @@ part 'anilist.g.dart';
 @riverpod
 class Anilist extends _$Anilist implements BaseTracker {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
-  static final _isDesktop = Platform.isWindows || Platform.isLinux;
+  static final _isDesktop = Platform.isWindows;
   final String _clientId = _isDesktop ? '13587' : '13588';
   static const String _baseApiUrl = "https://graphql.anilist.co/";
   final String _redirectUri = _isDesktop
@@ -55,7 +55,6 @@ class Anilist extends _$Anilist implements BaseTracker {
     try {
       final uri = await ExternalBrowser.openOAuth(
         loginUrl,
-        port: 43824,
         callbackUrlScheme: callbackUrlScheme,
       );
       final code = uri?.queryParameters['code'];

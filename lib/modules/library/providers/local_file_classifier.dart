@@ -6,42 +6,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
-import 'package:mangayomi/utils/local_directory_access.dart';
 import 'package:path/path.dart' as p;
-import 'package:mangayomi/utils/log/report_swallowed.dart';
 
 Future<List<FileSystemEntity>> listLocalDirectory(
   Directory directory, {
   required String logContext,
 }) async {
-  if (Platform.isIOS) {
-    try {
-      final entries = await LocalDirectoryAccess.listDirectory(directory.path);
-      if (entries != null) {
-        debugPrint(
-          '[LocalLibraryScanner] $logContext native iOS list: '
-          'path=${directory.path}, entries=${entries.length}, '
-          'preview=${entries.take(8).map((e) => '${e.type}:${p.basename(e.path)}').join(', ')}',
-        );
-        return entries.map((entry) {
-          if (entry.isDirectory) return Directory(entry.path);
-          if (entry.isFile) return File(entry.path);
-          return FileSystemEntity.typeSync(entry.path) ==
-                  FileSystemEntityType.directory
-              ? Directory(entry.path)
-              : File(entry.path);
-        }).toList();
-      }
-    } catch (e, stackTrace) {
-      // Falls through to Directory.list below.
-      reportSwallowed(
-        e,
-        stackTrace,
-        context: 'LocalLibraryScanner: $logContext native iOS list',
-      );
-    }
-  }
-
   try {
     return await directory.list(followLinks: true).toList();
   } catch (e, stackTrace) {
