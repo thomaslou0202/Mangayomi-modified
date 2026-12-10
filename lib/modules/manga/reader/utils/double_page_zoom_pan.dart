@@ -1,5 +1,5 @@
 import 'package:flutter/animation.dart';
-import 'package:photo_view/photo_view.dart';
+import 'package:mangayomi/modules/manga/reader/utils/spread_zoom_controller.dart';
 import 'package:shiori/shiori.dart';
 
 /// Pure geometry for "pan to the edge, then turn the page" in a zoomed
@@ -75,11 +75,11 @@ class DoublePagePanAnimator {
     _controller?.dispose();
   }
 
-  /// Animates the spread's currently-active [PhotoViewController] (looked up
+  /// Animates the spread's currently-active [SpreadZoomController] (looked up
   /// fresh on every tick via [controllerLookup], since which spread is
   /// "current" can change mid-animation) to [targetDx].
   void animateTo({
-    required PhotoViewController? Function() controllerLookup,
+    required SpreadZoomController? Function() controllerLookup,
     required double targetDx,
   }) {
     final controller = controllerLookup();

@@ -3,14 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart'
     as ssiv;
 import 'package:mangayomi/modules/manga/reader/utils/double_page_zoom_pan.dart';
-import 'package:photo_view/photo_view.dart';
+import 'package:mangayomi/modules/manga/reader/utils/spread_zoom_controller.dart';
 
 /// Manages single-page and double-page zoom state, keyboard zoom steps,
 /// and pan navigation across zoomed double-page spreads.
 mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
     on ConsumerState<T>, TickerProviderStateMixin<T> {
   final Map<int, ssiv.SubsamplingScaleImageViewController> pageControllers = {};
-  final Map<int, PhotoViewController> doublePageControllers = {};
+  final Map<int, SpreadZoomController> doublePageControllers = {};
 
   /// The scale a double spread had before the keyboard zoomed it, so
   /// zooming back out stops there.
@@ -52,7 +52,7 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
     if (controller == null) return;
 
     final screenWidth = MediaQuery.of(context).size.width;
-    final scale = controller.scale ?? 1.0;
+    final scale = controller.scale;
     final maxX = screenWidth * (scale - 1.0) / 2.0;
 
     final targetDx = _zoomNav.nextPanTarget(
@@ -76,7 +76,7 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
     if (controller == null) return;
 
     final screenWidth = MediaQuery.of(context).size.width;
-    final scale = controller.scale ?? 1.0;
+    final scale = controller.scale;
     final maxX = screenWidth * (scale - 1.0) / 2.0;
 
     final targetDx = _zoomNav.previousPanTarget(
@@ -97,12 +97,12 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
 
   /// Zooms the page on show by [factor] from the keyboard, about its centre:
   /// the single page through its image view, a double spread through its
-  /// photo view. The continuous modes zoom with the pointer only.
+  /// zoom controller. The continuous modes zoom with the pointer only.
   void zoomBy(double factor) {
     final index = currentZoomPageViewIndex ?? 0;
     final spread = doublePageControllers[index];
     if (isDoublePageActiveForZoom && spread != null) {
-      final current = spread.scale ?? 1.0;
+      final current = spread.scale;
       final base = _doublePageBaseScale[index] ??= current;
       final next = (current * factor).clamp(base, base * 8);
       if (next <= base * 1.01) {

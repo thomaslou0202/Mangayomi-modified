@@ -18,7 +18,7 @@ import 'package:mangayomi/modules/manga/reader/widgets/transition_view_paged.dar
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
-import 'package:photo_view/photo_view.dart';
+import 'package:mangayomi/modules/manga/reader/utils/spread_zoom_controller.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 /// The reader's actual page content: the continuous (webtoon) list, or the
@@ -77,7 +77,7 @@ class ReaderPageContent extends ConsumerWidget {
   final void Function(int index) onWideSinglePageLoaded;
 
   final void Function(int index, bool zoomed) onDoublePageZoomChanged;
-  final void Function(int index, PhotoViewController controller, bool attached)
+  final void Function(int index, SpreadZoomController controller, bool attached)
   onDoublePageControllerChanged;
   final Future<void> Function(int index) onPageChanged;
 

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:mangayomi/modules/manga/reader/image_view_vertical.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +12,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
 import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
-import 'package:photo_view/photo_view.dart';
+import 'package:mangayomi/modules/manga/reader/utils/spread_zoom_controller.dart';
 
 /// Unified double page view for both paged and continuous reading modes.
 ///
@@ -33,24 +31,24 @@ class DoublePageView extends StatefulWidget {
   /// Callback for image load failure state.
   final Function(bool)? onFailedToLoadImage;
 
-  /// Whether to use the paged mode (with PhotoView zoom) or vertical mode.
+  /// Whether to use the paged mode (with zoom) or vertical mode.
   ///
-  /// - `true`: Paged mode with pinch-to-zoom support (uses PhotoViewGallery)
+  /// - `true`: Paged mode with pinch-to-zoom support
   /// - `false`: Vertical/Continuous mode (simple Column layout)
   final bool isPagedMode;
 
   /// Whether to add top padding for the first page (vertical mode only).
   final bool addTopPadding;
 
-  /// The scroll direction of the parent PageView (for gesture interception).
+  /// The scroll direction of the parent PageView.
   final Axis scrollDirection;
 
   /// Callback when the zoom state changes.
   final Function(bool isZoomed)? onZoomChanged;
 
-  /// Called with this view's PhotoViewController and true once it exists,
-  /// then with false when the view is disposed.
-  final void Function(PhotoViewController controller, bool attached)?
+  /// Called with this view's zoom controller and true once it exists, then
+  /// with false when the view is disposed.
+  final void Function(SpreadZoomController controller, bool attached)?
   onControllerChanged;
 
   /// Callback when an image finishes loading with its dimensions.
@@ -110,107 +108,68 @@ class DoublePageView extends StatefulWidget {
 
 class _DoublePageViewState extends State<DoublePageView>
     with TickerProviderStateMixin {
-  // Controllers for paged mode zoom
-  late AnimationController _scaleAnimationController;
-  late Animation<double> _animation;
-  late VoidCallback _animationListener;
-  Alignment _scalePosition = Alignment.center;
-  final PhotoViewController _photoViewController = PhotoViewController();
-  final PhotoViewScaleStateController _photoViewScaleStateController =
-      PhotoViewScaleStateController();
-  StreamSubscription? _zoomSubscription;
+  // Paged mode zoom: InteractiveViewer's matrix, wrapped so the reader can
+  // drive it in scale/position terms, and the double-tap animation.
+  final SpreadZoomController _zoom = SpreadZoomController();
+  late final AnimationController _doubleTapController;
+  Animation<Matrix4>? _doubleTapAnimation;
+  bool _wasZoomed = false;
 
   Duration _doubleTapAnimationDuration() => ReaderMotion.doubleTapZoom(
     settingsRepository.current.doubleTapAnimationSpeed,
   );
 
-  void _onScaleEnd(
-    BuildContext context,
-    ScaleEndDetails details,
-    PhotoViewControllerValue controllerValue,
-  ) {
-    if (controllerValue.scale! < 1) {
-      _photoViewScaleStateController.reset();
-    }
+  void _onDoubleTapTick() {
+    final animation = _doubleTapAnimation;
+    if (animation != null) _zoom.transformation.value = animation.value;
   }
 
-  double get pixelRatio => View.of(context).devicePixelRatio;
-  Size get size => View.of(context).physicalSize / pixelRatio;
-
-  Alignment _computeAlignmentByTapOffset(Offset offset) {
-    return Alignment(
-      (offset.dx - size.width / 2) / (size.width / 2),
-      (offset.dy - size.height / 2) / (size.height / 2),
-    );
+  void _onTransformChanged() {
+    final zoomed = _zoom.scale > 1.01;
+    if (zoomed == _wasZoomed) return;
+    _wasZoomed = zoomed;
+    widget.onZoomChanged?.call(zoomed);
   }
 
   @override
   void initState() {
     super.initState();
     if (widget.isPagedMode) {
-      _scaleAnimationController = AnimationController(
+      _doubleTapController = AnimationController(
         duration: _doubleTapAnimationDuration(),
         vsync: this,
-      );
-      _animation = Tween(begin: 1.0, end: 2.0).animate(
-        CurvedAnimation(
-          curve: Curves.easeInOutQuad,
-          parent: _scaleAnimationController,
-        ),
-      );
-      _animationListener = () {
-        _photoViewController.scale = _animation.value;
-      };
-      _animation.addListener(_animationListener);
-
-      _zoomSubscription = _photoViewController.outputStateStream.listen((
-        value,
-      ) {
-        final isZoomed = value.scale! > 1.01;
-        widget.onZoomChanged?.call(isZoomed);
-      });
-
-      widget.onControllerChanged?.call(_photoViewController, true);
+      )..addListener(_onDoubleTapTick);
+      _zoom.transformation.addListener(_onTransformChanged);
+      widget.onControllerChanged?.call(_zoom, true);
     }
   }
 
   @override
   void dispose() {
     if (widget.isPagedMode) {
-      widget.onControllerChanged?.call(_photoViewController, false);
-      _animation.removeListener(_animationListener);
-      _scaleAnimationController.dispose();
-      _zoomSubscription?.cancel();
-      _photoViewController.dispose();
-      _photoViewScaleStateController.dispose();
+      widget.onControllerChanged?.call(_zoom, false);
+      _doubleTapController.dispose();
+      _zoom.transformation.removeListener(_onTransformChanged);
+      _zoom.dispose();
     }
     super.dispose();
   }
 
+  /// Double tap zooms to 2x about the tapped point, or back out to fit.
   void _toggleScale(Offset tapPosition) {
     if (!widget.isPagedMode || !mounted) return;
-
-    setState(() {
-      if (_scaleAnimationController.isAnimating) return;
-
-      if (_photoViewController.scale == 1.0) {
-        _scalePosition = _computeAlignmentByTapOffset(tapPosition);
-
-        if (_scaleAnimationController.isCompleted) {
-          _scaleAnimationController.reset();
-        }
-
-        _scaleAnimationController.forward();
-        return;
-      }
-
-      if (_photoViewController.scale == 2.0) {
-        _scaleAnimationController.reverse();
-        return;
-      }
-
-      _photoViewScaleStateController.reset();
-    });
+    if (_doubleTapController.isAnimating) return;
+    final end = _zoom.scale > 1.01
+        ? Matrix4.identity()
+        : _zoom.matrixZoomedAt(2.0, tapPosition);
+    _doubleTapAnimation =
+        Matrix4Tween(begin: _zoom.transformation.value, end: end).animate(
+          CurvedAnimation(
+            parent: _doubleTapController,
+            curve: Curves.easeInOutQuad,
+          ),
+        );
+    _doubleTapController.forward(from: 0);
   }
 
   @override
@@ -240,20 +199,27 @@ class _DoublePageViewState extends State<DoublePageView>
   }
 
   Widget _buildPagedMode() {
-    return PhotoViewGestureDetectorScope(
-      axis: widget.scrollDirection,
-      child: PhotoView.customChild(
-        controller: _photoViewController,
-        scaleStateController: _photoViewScaleStateController,
-        basePosition: _scalePosition,
-        onScaleEnd: _onScaleEnd,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onDoubleTapDown: (details) => _toggleScale(details.globalPosition),
-          onDoubleTap: () {},
-          child: _buildPageRow(),
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _zoom.viewport = constraints.biggest;
+        return InteractiveViewer(
+          transformationController: _zoom.transformation,
+          maxScale: 8,
+          // The reader handles the mouse wheel itself (Ctrl+wheel zooms,
+          // the plain wheel turns the page or pans); an infinite factor
+          // makes InteractiveViewer's own wheel zoom a no-op. Pinch is not
+          // affected.
+          scaleFactor: double.infinity,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            // The child is the unzoomed spread, so this is a viewport point
+            // whenever the spread is at 1x, which is when it zooms in.
+            onDoubleTapDown: (details) => _toggleScale(details.localPosition),
+            onDoubleTap: () {},
+            child: Center(child: _buildPageRow()),
+          ),
+        );
+      },
     );
   }
 

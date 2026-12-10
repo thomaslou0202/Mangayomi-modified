@@ -216,7 +216,7 @@ mixin ReaderInputAndModeMixin<T extends ConsumerStatefulWidget>
   }
 
   /// Moves the zoomed page on show by a wheel's [delta]: the single page
-  /// through its image view, a double spread through its photo view.
+  /// through its image view, a double spread through its zoom controller.
   void _scrollZoomedPage(Offset delta) {
     final curIdx = currentDoublePageViewIndex;
     if (curIdx == null) return;

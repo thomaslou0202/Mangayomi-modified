@@ -1,5 +1,7 @@
 # 看圖實作盤點：photo_view／extended_image／自製 subsampling
 
+> **更新（#60）**：`photo_view` 已移除。三個預覽對話框改用 `ZoomableImage`（`InteractiveViewer`），雙頁模式改用 `InteractiveViewer` 加 `SpreadZoomController`（`lib/modules/manga/reader/utils/spread_zoom_controller.dart`）。下面 photo_view 的段落是當時的現況。
+>
 > 來源：issue #27（父 issue #7）。依 `b8e011ca`（2026-12-08 的 `main`）盤點，只整理現況與可收斂的方向，**沒有改任何程式**。實際移除套件與實機確認屬於 #7 的 manual 部分。
 
 ## 一句話結論
