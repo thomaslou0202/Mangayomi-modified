@@ -2189,5 +2189,6 @@
   },
   "update_all_foreign": "部分更新來自其他儲存庫",
   "update_all_foreign_msg": "更新後，這些擴充套件將從新儲存庫獲取更新。請僅在信任它時才包含。",
-  "update_all_skip_foreign": "僅來自其原有儲存庫"
+  "update_all_skip_foreign": "僅來自其原有儲存庫",
+  "source_runtime_retired": "「{name}」使用的 Aidoku 執行環境已不再支援，請把作品遷移到其他來源。"
 }

@@ -4706,6 +4706,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hide_action => 'Hide';
+
+  @override
+  String source_runtime_retired(String name) {
+    return '「$name」使用的 Aidoku 运行环境已不再支持，请把作品迁移到其他来源。';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -9401,4 +9406,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get hide_action => '隱藏';
+
+  @override
+  String source_runtime_retired(String name) {
+    return '「$name」使用的 Aidoku 執行環境已不再支援，請把作品遷移到其他來源。';
+  }
 }

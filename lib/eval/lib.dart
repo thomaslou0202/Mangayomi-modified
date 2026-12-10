@@ -5,7 +5,7 @@ import 'dart/service.dart';
 import 'javascript/service.dart';
 import 'mihon/service.dart';
 import 'lnreader/service.dart';
-import 'aidoku/service.dart';
+import 'retired_runtime_service.dart';
 
 ExtensionService getExtensionService(Source source, String androidProxyServer) {
   return switch (source.sourceCodeLanguage) {
@@ -16,7 +16,7 @@ ExtensionService getExtensionService(Source source, String androidProxyServer) {
       androidProxyServer,
     ),
     SourceCodeLanguage.lnreader => LNReaderExtensionService(source),
-    SourceCodeLanguage.aidoku => AidokuExtensionService(source),
+    SourceCodeLanguage.aidoku => RetiredRuntimeService(source),
   };
 }
 

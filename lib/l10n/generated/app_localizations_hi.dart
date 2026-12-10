@@ -4877,4 +4877,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hide_action => 'Hide';
+
+  @override
+  String source_runtime_retired(String name) {
+    return '$name used the Aidoku runtime, which is no longer supported. Migrate its entries to another source.';
+  }
 }

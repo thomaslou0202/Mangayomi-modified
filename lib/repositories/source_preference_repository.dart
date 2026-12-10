@@ -83,8 +83,7 @@ class SourcePreferenceRepository {
     SourcePreference? existing,
   ) => dbWriteQueue.run(
     () => isar.writeTxn(() async {
-      if ((source.sourceCodeLanguage == SourceCodeLanguage.mihon ||
-              source.sourceCodeLanguage == SourceCodeLanguage.aidoku) &&
+      if (source.sourceCodeLanguage == SourceCodeLanguage.mihon &&
           source.preferenceList != null) {
         final prefs = (jsonDecode(source.preferenceList!) as List)
             .map((e) => SourcePreference.fromJson(e))

@@ -249,7 +249,7 @@ Future<Repo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final cleanUrl = jsonUrl.trim();
 
-  // Normalize URLs that don't end with a file name (e.g. https://aidoku-community.github.io/sources)
+  // Normalize URLs that don't end with a file name (e.g. https://example.github.io/sources)
   final urlsToTry = <String>[cleanUrl];
   if (!cleanUrl.endsWith('.json') && !cleanUrl.endsWith('.pb')) {
     final normalized = cleanUrl.endsWith('/')
@@ -263,7 +263,7 @@ Future<Repo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
     ]);
   }
 
-  // 1. Try ExtensionStoreService (.pb, NetworkExtensionStore JSON, Aidoku JSON index, legacy JSON store)
+  // 1. Try ExtensionStoreService (.pb, NetworkExtensionStore JSON, legacy JSON store)
   for (final url in urlsToTry) {
     try {
       final result = await ExtensionStoreService.fetchStore(url, http);

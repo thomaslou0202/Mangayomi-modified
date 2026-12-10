@@ -8,7 +8,7 @@
 
 ## 1. Purpose & Core Philosophy
 
-Mangayomi is a multi-platform, multi-media client (Manga, Anime, Light Novel) supporting multiple extension runtimes (Dart, JavaScript, MBridge, Aidoku/Wasm), offline archiving, tracker synchronization, and P2P/server sync.
+Mangayomi is a multi-platform, multi-media client (Manga, Anime, Light Novel) supporting multiple extension runtimes (Dart, JavaScript, MBridge), offline archiving, tracker synchronization, and P2P/server sync.
 
 To guarantee high maintainability, performance, and long-term stability, the codebase enforces a **Layered Feature-First Architecture** with **strict unidirectional dependency rules**.
 

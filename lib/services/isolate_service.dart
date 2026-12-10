@@ -29,8 +29,10 @@ import 'package:mangayomi/utils/log/report_swallowed.dart';
 /// (WebView pages, Cloudflare solving) goes through the loopback bridge in
 /// m_client.dart, so those run in the pool.
 ///
-/// Aidoku is the exception: it drives HeadlessInAppWebView and CookieManager
-/// itself, and the plugin's callbacks into Dart only reach the root isolate.
+/// Aidoku is the exception. Its runtime is no longer shipped, and an old
+/// Aidoku source only answers that it needs migrating
+/// (`RetiredRuntimeService`); on the root isolate that message is in the
+/// app's language, which the workers cannot read.
 bool runsInWorkerIsolate(Source source) =>
     source.sourceCodeLanguage != SourceCodeLanguage.aidoku;
 

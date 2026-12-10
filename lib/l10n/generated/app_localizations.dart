@@ -8660,6 +8660,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide'**
   String get hide_action;
+
+  /// No description provided for @source_runtime_retired.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} used the Aidoku runtime, which is no longer supported. Migrate its entries to another source.'**
+  String source_runtime_retired(String name);
 }
 
 class _AppLocalizationsDelegate

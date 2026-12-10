@@ -2196,5 +2196,7 @@
     }
   },
   "memory_reset_hint": "Toggle off and on in settings to reset",
-  "hide_action": "Hide"
+  "hide_action": "Hide",
+  "source_runtime_retired": "{name} used the Aidoku runtime, which is no longer supported. Migrate its entries to another source.",
+  "@source_runtime_retired": {"placeholders": {"name": {"type": "String"}}}
 }

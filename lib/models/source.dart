@@ -228,4 +228,12 @@ class Source {
   }
 }
 
+/// Stored by index, in the library and in synced data: never reorder or
+/// remove a value, even one whose runtime is gone.
 enum SourceCodeLanguage { dart, javascript, mihon, lnreader, aidoku }
+
+extension SourceRetirement on Source {
+  /// Its runtime is no longer shipped (Aidoku): it can only be migrated from,
+  /// and is shown and uninstalled as obsolete.
+  bool get isRetired => sourceCodeLanguage == SourceCodeLanguage.aidoku;
+}

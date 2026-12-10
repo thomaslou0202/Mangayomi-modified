@@ -264,7 +264,9 @@ class SourceRepository {
         .idProperty()
         .findAllSync();
     isar.writeTxnSync(() {
-      if ((source.isObsolete ?? false) || (source.isLocal ?? false)) {
+      if ((source.isObsolete ?? false) ||
+          source.isRetired ||
+          (source.isLocal ?? false)) {
         isar.sources.deleteSync(source.id!);
         changedPartRepository.recordIfSyncOn(
           ActionType.removeExtension,

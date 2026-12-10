@@ -1776,5 +1776,6 @@
   "update_from_other_repo_msg": "{name} 是从 {origin} 安装的。版本 {version} 来自 {other}：安装后，{name} 将从 {other} 获取更新。请仅在信任该存储库时继续。",
   "update_all_foreign": "部分更新来自其他存储库",
   "update_all_foreign_msg": "更新后，这些扩展将从新存储库获取更新。请仅在信任它时才包含。",
-  "update_all_skip_foreign": "仅来自其原有存储库"
+  "update_all_skip_foreign": "仅来自其原有存储库",
+  "source_runtime_retired": "「{name}」使用的 Aidoku 运行环境已不再支持，请把作品迁移到其他来源。"
 }

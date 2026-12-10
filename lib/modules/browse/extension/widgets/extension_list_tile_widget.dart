@@ -31,6 +31,7 @@ class _ExtensionListTileWidgetState
   bool get _updateAvailable =>
       (widget.source.isAdded ?? false) &&
       !(widget.source.isObsolete ?? false) &&
+      !widget.source.isRetired &&
       compareVersions(
             widget.source.version ?? '',
             widget.source.versionLast ?? '',
@@ -151,7 +152,7 @@ class _ExtensionListTileWidgetState
               ),
               tone: tokens.color.newChapter,
             ),
-          if (widget.source.isObsolete ?? false)
+          if ((widget.source.isObsolete ?? false) || widget.source.isRetired)
             EntryBadgeChip(
               label: context.l10n.obsolete.toUpperCase(),
               tone: tokens.color.offline,

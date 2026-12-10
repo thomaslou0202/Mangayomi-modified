@@ -7,8 +7,6 @@ import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/get_source_preference.dart';
 
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
-
 void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
   final sourcePref = sourcePreferenceRepository.findByKey(
     source.id,
@@ -20,8 +18,7 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
         .catchError((_) {}),
   );
 
-  if ((source.sourceCodeLanguage == SourceCodeLanguage.aidoku ||
-          source.sourceCodeLanguage == SourceCodeLanguage.lnreader) &&
+  if (source.sourceCodeLanguage == SourceCodeLanguage.lnreader &&
       sourcePreference.key != null) {
     final key = sourcePreference.key!;
     dynamic val;
@@ -43,10 +40,7 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
       val = sourcePreference.editTextPreference!.value;
     }
     if (val != null) {
-      if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku) {
-        aidoku.SettingsStore.shared.setValue(key, val);
-      } else if (source.sourceCodeLanguage == SourceCodeLanguage.lnreader &&
-          source.id != null) {
+      if (source.id != null) {
         final str = val is String ? val : jsonEncode(val);
         final existing = sourcePreferenceRepository.findStringValueByKey(
           source.id,

@@ -23,9 +23,9 @@ import 'package:mangayomi/models/source.dart';
 /// for [idleTimeout] is disposed, so a worker that goes quiet gives all of its
 /// native memory back.
 ///
-/// Only QuickJS-backed services are kept ([isWarmable]). The others either do
-/// not own an engine (Mihon talks to a proxy) or must not leave the root
-/// isolate (Aidoku), and keep the old one-service-per-call behaviour.
+/// Only QuickJS-backed services are kept ([isWarmable]). The others do not
+/// own an engine (Mihon talks to a proxy, Dart is plain Dart), and keep the
+/// old one-service-per-call behaviour.
 class WarmServiceCache {
   WarmServiceCache({
     this.capacity = defaultCapacity,

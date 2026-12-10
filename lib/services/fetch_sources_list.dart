@@ -4,7 +4,6 @@ import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
-import 'package:mangayomi/eval/aidoku/service.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
@@ -50,8 +49,9 @@ Future<List<Source>> fetchRepoSources({
         .where(
           (source) =>
               source.itemType == itemType &&
-              (source.sourceCodeLanguage == SourceCodeLanguage.aidoku ||
-                  source.sourceCodeLanguage == SourceCodeLanguage.lnreader ||
+              // Aidoku is no longer shipped: its sources are not offered.
+              source.sourceCodeLanguage != SourceCodeLanguage.aidoku &&
+              (source.sourceCodeLanguage == SourceCodeLanguage.lnreader ||
                   source.appMinVerReq == null ||
                   source.appMinVerReq!.isEmpty ||
                   compareVersions(info.version, source.appMinVerReq!) > -1),
@@ -284,9 +284,7 @@ Future<void> updateSource(
 ) async {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final req = await http.get(Uri.parse(source.sourceCodeUrl!));
-  final sourceCode =
-      (source.sourceCodeLanguage == SourceCodeLanguage.mihon ||
-          source.sourceCodeLanguage == SourceCodeLanguage.aidoku)
+  final sourceCode = source.sourceCodeLanguage == SourceCodeLanguage.mihon
       ? base64.encode(req.bodyBytes)
       : req.body;
 
@@ -308,15 +306,6 @@ Future<void> updateSource(
       source,
       androidProxyServer,
     );
-  } else if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku) {
-    final service = AidokuExtensionService(source);
-    try {
-      headers = service.getHeaders();
-      supportLatest = service.supportsLatest;
-      filterList = await service.fetchFilterList();
-    } finally {
-      service.dispose();
-    }
   } else {
     headers = await getIsolateService.get<Map<String, String>>(
       source: source,
