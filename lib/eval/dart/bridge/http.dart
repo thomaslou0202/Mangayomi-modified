@@ -1,13 +1,13 @@
 import 'dart:convert';
 
 import 'package:d4rt/d4rt.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/model/m_source.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 
 class HttpBridge {
   final clientBridgedClass = BridgedClass(
-    nativeType: InterceptedClient,
+    nativeType: MHttpClient,
     name: 'Client',
     constructors: {
       '': (visitor, positionalArgs, namedArgs) {

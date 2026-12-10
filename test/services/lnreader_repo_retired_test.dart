@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/services/extension_store_service.dart';
 
 /// LNReader plugin repositories are no longer supported. Adding one has to be
@@ -20,15 +19,12 @@ void main() {
     'iconUrl': 'https://plugins.example/$id.png',
   };
 
-  InterceptedClient clientServing(String body) => InterceptedClient.build(
-    client: MockClient((request) async {
-      if (request.url.path.endsWith('repo.json')) {
-        return http.Response('not found', 404);
-      }
-      return http.Response(body, 200);
-    }),
-    interceptors: [],
-  );
+  http.Client clientServing(String body) => MockClient((request) async {
+    if (request.url.path.endsWith('repo.json')) {
+      return http.Response('not found', 404);
+    }
+    return http.Response(body, 200);
+  });
 
   test('an LNReader plugin index is recognised and lists nothing', () async {
     final result = await ExtensionStoreService.fetchStore(

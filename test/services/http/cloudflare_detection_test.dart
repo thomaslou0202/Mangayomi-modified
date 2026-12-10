@@ -83,8 +83,7 @@ void main() {
 
         final result = await scope.run<bool>(() async {
           await Future<void>.delayed(Duration.zero);
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          reportFinalResponse(challengeResponse(), showCloudFlareError: true);
           return true;
         }, hasUsableResult: (result) => result);
 
@@ -98,12 +97,12 @@ void main() {
       final scope = CloudflareAlertScope(onShow: shown.add);
 
       final result = await scope.run<bool>(() async {
-        await LoggerInterceptor(true).interceptResponse(
-          response: challengeResponse('https://first-blocked.example/video'),
+        reportFinalResponse(
+          challengeResponse('https://first-blocked.example/video'),
+          showCloudFlareError: true,
         );
         await Future<void>.delayed(Duration.zero);
-        await LoggerInterceptor(true)
-            .interceptResponse(response: challengeResponse());
+        reportFinalResponse(challengeResponse(), showCloudFlareError: true);
         return false;
       }, hasUsableResult: (result) => result);
 
@@ -119,8 +118,7 @@ void main() {
       await expectLater(
         scope.run<void>(() async {
           await Future<void>.delayed(Duration.zero);
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          reportFinalResponse(challengeResponse(), showCloudFlareError: true);
           throw StateError('No playable videos');
         }, hasUsableResult: (_) => false),
         throwsStateError,
@@ -139,13 +137,11 @@ void main() {
       final results = await Future.wait([
         usableScope.run<bool>(() async {
           await Future<void>.delayed(Duration.zero);
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          reportFinalResponse(challengeResponse(), showCloudFlareError: true);
           return true;
         }, hasUsableResult: (result) => result),
         failedScope.run<bool>(() async {
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          reportFinalResponse(challengeResponse(), showCloudFlareError: true);
           await Future<void>.delayed(Duration.zero);
           return false;
         }, hasUsableResult: (result) => result),

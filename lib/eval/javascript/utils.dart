@@ -8,7 +8,6 @@ import 'package:flutter_qjs/quickjs/ffi.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:path/path.dart' as p;
-import 'package:http_interceptor/http/intercepted_client.dart';
 import 'package:js_packer/js_packer.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
@@ -23,7 +22,7 @@ class JsUtils {
 
   void init() {
     registerJsCommon(runtime);
-    InterceptedClient client() {
+    http.Client client() {
       return MClient.init();
     }
 

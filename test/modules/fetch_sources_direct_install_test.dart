@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
@@ -16,10 +15,7 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       });
-      final intercepted = InterceptedClient.build(
-        interceptors: [],
-        client: mockClient,
-      );
+      final intercepted = mockClient;
 
       final source = Source()
         ..id = 123
@@ -43,10 +39,7 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       });
-      final intercepted = InterceptedClient.build(
-        interceptors: [],
-        client: mockClient,
-      );
+      final intercepted = mockClient;
 
       final source = Source()
         ..id = 123
@@ -70,10 +63,7 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       });
-      final intercepted = InterceptedClient.build(
-        interceptors: [],
-        client: mockClient,
-      );
+      final intercepted = mockClient;
 
       final source = Source()
         ..id = 123

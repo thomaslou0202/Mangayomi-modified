@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
@@ -461,7 +461,7 @@ int _comparePreReleases(String preRelease1, String preRelease2) {
 }
 
 Future<Map<String, String>> fetchHeadersDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async {
@@ -491,7 +491,7 @@ Future<Map<String, String>> fetchHeadersDalvik(
 }
 
 Future<bool> fetchSupportLatestDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async {
@@ -515,7 +515,7 @@ Future<bool> fetchSupportLatestDalvik(
 }
 
 Future<FilterList?> fetchFilterListDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async {
@@ -617,7 +617,7 @@ List<dynamic> filtersFromJson(List<dynamic> json) {
 }
 
 Future<List<SourcePreference>?> fetchPreferencesDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async {

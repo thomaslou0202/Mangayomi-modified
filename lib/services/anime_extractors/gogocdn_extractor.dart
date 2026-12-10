@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:html/dom.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:html/parser.dart' as parser;
@@ -10,9 +10,7 @@ import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 class GogoCdnExtractor {
-  final InterceptedClient client = MClient.init(
-    reqcopyWith: {'useDartHttpClient': true},
-  );
+  final Client client = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final JsonCodec json = const JsonCodec();
 
   Future<List<Video>> videosFromUrl(String serverUrl) async {

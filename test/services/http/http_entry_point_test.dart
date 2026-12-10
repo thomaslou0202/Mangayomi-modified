@@ -17,7 +17,7 @@ void main() {
 
   final constructors = <RegExp>[
     RegExp(r'\bIOClient\s*\('),
-    RegExp(r'\bInterceptedClient\s*\.\s*build\s*\('),
+    RegExp(r'\bMHttpClient\s*\('),
   ];
   const topLevelCalls = r'(get|post|put|patch|delete|head|read|readBytes)\s*\(';
 
@@ -45,7 +45,7 @@ void main() {
 
       // Imported without a prefix: a bare `Client()` is the package's.
       final unprefixed = RegExp(
-        r'''import\s+'package:(http/http|http_interceptor/http_interceptor)\.dart'\s*;''',
+        r'''import\s+'package:http/http\.dart'\s*;''',
       ).hasMatch(source);
       if (unprefixed) patterns.add(RegExp(r'(?<![\w.])Client\s*\(\s*\)'));
 

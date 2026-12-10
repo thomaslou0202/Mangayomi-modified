@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:mangayomi/services/external_browser.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:intl/intl.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';

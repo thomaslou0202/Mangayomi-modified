@@ -7,7 +7,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart' show BaseRequest, BaseResponse, Client;
 import 'package:mangayomi/eval/model/m_bridge.dart';
 
 import 'dart:async';
@@ -106,7 +106,7 @@ class MClient {
     return defaultClient;
   }
 
-  static InterceptedClient init({
+  static MHttpClient init({
     MSource? source,
     Map<String, dynamic>? reqcopyWith,
     rhttp.ClientSettings? settings,
@@ -142,18 +142,16 @@ class MClient {
       dnsKey = 'static:$dns';
     }
 
-    return InterceptedClient.build(
-      client: httpClient(
+    return MHttpClient(
+      httpClient(
         settings: settings,
         reqcopyWith: reqcopyWith,
         dnsSettings: dnsSettings,
         dnsKey: dnsKey,
       ),
-      retryPolicy: ResolveCloudFlareChallenge(showCloudFlareError),
-      interceptors: [
-        MCookieManager(reqcopyWith, useDefaultUserAgent: useDefaultUserAgent),
-        LoggerInterceptor(showCloudFlareError),
-      ],
+      reqcopyWith: reqcopyWith,
+      showCloudFlareError: showCloudFlareError,
+      useDefaultUserAgent: useDefaultUserAgent,
     );
   }
 
@@ -304,15 +302,90 @@ class MClient {
   }
 }
 
-class MCookieManager extends InterceptorContract {
-  MCookieManager(this.reqcopyWith, {this.useDefaultUserAgent = false});
+/// The client [MClient.init] hands out. Before every send it attaches the
+/// stored cookies and User-Agent for the host and logs the request; when the
+/// answer is a Cloudflare challenge it solves it (FlareSolverr/Byparr proxy or
+/// the WebView bridge) and sends again, at most [maxRetryAttempts] times.
+///
+/// This used to be `http_interceptor`'s `InterceptedClient`, which broke on
+/// exactly these paths: a retry inside `send()` returned a `Response` where a
+/// `StreamedResponse` was expected (TypeError right after a solved
+/// challenge), every send went through `Request.copyWith`, which decodes
+/// `bodyBytes` as UTF-8 (binary bodies threw) and turned an empty body into
+/// `content-type: text/plain`, a copied `StreamedRequest` never received its
+/// body and hung, and the retry counter lived on the client, so concurrent
+/// requests through one cached client used up each other's retries.
+///
+/// Public because the d4rt bridge (`lib/eval/dart/bridge/http.dart`) names it
+/// as the `nativeType` of a Dart extension's `Client`.
+class MHttpClient extends http.BaseClient {
+  MHttpClient(
+    this._inner, {
+    this.reqcopyWith,
+    this.showCloudFlareError = true,
+    this.useDefaultUserAgent = false,
+    @visibleForTesting Future<bool> Function(Uri url)? solveChallenge,
+    @visibleForTesting Settings? Function()? readSettings,
+  }) : _solveChallenge = solveChallenge ?? _resolveCloudflareChallenge,
+       _readSettings = readSettings ?? _currentSettings;
 
-  Map<String, dynamic>? reqcopyWith;
+  static const maxRetryAttempts = 2;
+
+  final http.Client _inner;
+  final Map<String, dynamic>? reqcopyWith;
+
+  /// False for background work (image loading, downloads, optional APIs):
+  /// no challenge solving, no response log and no Cloudflare prompt.
+  final bool showCloudFlareError;
   final bool useDefaultUserAgent;
+  final Future<bool> Function(Uri url) _solveChallenge;
+  final Settings? Function() _readSettings;
+
+  static Settings? _currentSettings() => settingsRepository.currentOrNull;
 
   @override
-  Future<BaseRequest> interceptRequest({required BaseRequest request}) async {
-    final settings = settingsRepository.currentOrNull;
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    // Only a plain Request can be sent twice: its body is a byte buffer that
+    // can be copied. A streamed or multipart body is consumed by the first
+    // send, so those go out once, as given, and a challenge only prompts.
+    final replayable = request is http.Request;
+    var retries = 0;
+    while (true) {
+      final outgoing = request is http.Request ? copyRequest(request) : request;
+      _applyRequestOptions(outgoing);
+      _logRequest(outgoing);
+      final response = await _inner.send(outgoing);
+      if (replayable &&
+          retries < maxRetryAttempts &&
+          showCloudFlareError &&
+          isCloudflare(response)) {
+        final bool solved;
+        try {
+          solved = await _solveChallenge(outgoing.url);
+        } catch (_) {
+          await _discard(response);
+          rethrow;
+        }
+        if (solved) {
+          retries++;
+          // The challenge page is not handed to anyone; release its
+          // connection instead of leaving the body unread.
+          await _discard(response);
+          continue;
+        }
+      }
+      reportFinalResponse(response, showCloudFlareError: showCloudFlareError);
+      return response;
+    }
+  }
+
+  @override
+  void close() => _inner.close();
+
+  /// Re-read on every attempt, so a retry after a solved challenge carries
+  /// the `cf_clearance` cookie the solver just stored.
+  void _applyRequestOptions(http.BaseRequest request) {
+    final settings = _readSettings();
     final cookie = MClient.getCookiesPref(
       request.url.toString(),
       cookiesList: settings?.cookiesList ?? const <MCookie>[],
@@ -323,33 +396,59 @@ class MCookieManager extends InterceptorContract {
       userAgent: settings?.userAgent ?? defaultUserAgent,
       useDefaultUserAgent: useDefaultUserAgent,
     );
+    final options = reqcopyWith;
+    if (options == null) return;
     try {
-      if (reqcopyWith != null) {
-        if (reqcopyWith!["followRedirects"] != null) {
-          request.followRedirects = reqcopyWith!["followRedirects"];
-        }
-        if (reqcopyWith!["maxRedirects"] != null) {
-          request.maxRedirects = reqcopyWith!["maxRedirects"];
-        }
-        if (reqcopyWith!["contentLength"] != null) {
-          request.contentLength = reqcopyWith!["contentLength"];
-        }
-        if (reqcopyWith!["persistentConnection"] != null) {
-          request.persistentConnection = reqcopyWith!["persistentConnection"];
-        }
+      if (options["followRedirects"] != null) {
+        request.followRedirects = options["followRedirects"];
+      }
+      if (options["maxRedirects"] != null) {
+        request.maxRedirects = options["maxRedirects"];
+      }
+      // A plain Request derives its length from the body and throws on this
+      // setter; it only means something for streamed bodies.
+      if (options["contentLength"] != null && request is! http.Request) {
+        request.contentLength = options["contentLength"];
+      }
+      if (options["persistentConnection"] != null) {
+        request.persistentConnection = options["persistentConnection"];
       }
     } catch (e, st) {
       reportSwallowed(e, st, context: 'MClient: apply request options');
     }
-    return request;
   }
 
-  @override
-  Future<BaseResponse> interceptResponse({
-    required BaseResponse response,
-  }) async {
-    return response;
+  void _logRequest(http.BaseRequest request) {
+    if (!(kDebugMode || useLogger)) return;
+    final head = "----- Request -----\n${request.toString()}\nheaders: ";
+    // The console keeps the real headers for debugging; only the log file,
+    // which gets shared, has them redacted.
+    // ignore: avoid_print
+    print("$head${request.headers}");
+    Logger.add(LoggerLevel.info, "$head${redactHeaders(request.headers)}");
   }
+
+  static Future<void> _discard(http.StreamedResponse response) async {
+    try {
+      await response.stream.listen(null).cancel();
+    } catch (e, st) {
+      reportSwallowed(e, st, context: 'MClient: discard challenge response');
+    }
+  }
+}
+
+/// A fresh, unfinalized copy of [request] for one send. The body is copied as
+/// bytes: going through `body` would decode it as text (binary bodies throw)
+/// and would add a `content-type` header to a bodiless GET.
+@visibleForTesting
+http.Request copyRequest(http.Request request) {
+  final copy = http.Request(request.method, request.url)
+    ..followRedirects = request.followRedirects
+    ..maxRedirects = request.maxRedirects
+    ..persistentConnection = request.persistentConnection;
+  copy.headers.addAll(request.headers);
+  copy.bodyBytes = request.bodyBytes;
+  return copy;
 }
 
 /// Linux WebViews can persist `navigator.userAgent` as a JSON string, including
@@ -429,49 +528,32 @@ final _redactedHeaderInText = RegExp(
 String redactHeadersInText(String text) =>
     text.replaceAllMapped(_redactedHeaderInText, (m) => '${m[1]}: <redacted>');
 
-class LoggerInterceptor extends InterceptorContract {
-  LoggerInterceptor(this.showCloudFlareError);
-  bool showCloudFlareError;
-  @override
-  Future<BaseRequest> interceptRequest({required BaseRequest request}) async {
-    final head = "----- Request -----\n${request.toString()}\nheaders: ";
+/// Logs the response a caller finally gets (not the challenge pages that
+/// were solved and retried) and raises the Cloudflare prompt when it is
+/// still a challenge: deferred to an enclosing [CloudflareAlertScope] if
+/// there is one, forwarded to the root isolate from a worker isolate.
+@visibleForTesting
+void reportFinalResponse(
+  BaseResponse response, {
+  required bool showCloudFlareError,
+}) {
+  if (!showCloudFlareError) return;
+  final cloudflare = isCloudflare(response);
+  final content =
+      "----- Response -----\n${response.request?.method}: ${response.request?.url}, statusCode: ${response.statusCode} ${cloudflare ? "Failed to bypass Cloudflare" : ""}";
 
-    if (kDebugMode || useLogger) {
-      // The console keeps the real headers for debugging; only the log file,
-      // which gets shared, has them redacted.
-      // ignore: avoid_print
-      print("$head${request.headers}");
-      Logger.add(LoggerLevel.info, "$head${redactHeaders(request.headers)}");
-    }
-
-    return request;
+  if (kDebugMode || useLogger) {
+    // ignore: avoid_print
+    print(content);
+    Logger.add(LoggerLevel.info, content);
   }
-
-  @override
-  Future<BaseResponse> interceptResponse({
-    required BaseResponse response,
-  }) async {
-    if (showCloudFlareError) {
-      final cloudflare = isCloudflare(response);
-      final content =
-          "----- Response -----\n${response.request?.method}: ${response.request?.url}, statusCode: ${response.statusCode} ${cloudflare ? "Failed to bypass Cloudflare" : ""}";
-
-      if (kDebugMode || useLogger) {
-        // ignore: avoid_print
-        print(content);
-        Logger.add(LoggerLevel.info, content);
-      }
-      if (cloudflare) {
-        final scope = Zone.current[_cloudflareAlertScopeKey];
-        if (scope is CloudflareAlertScope) {
-          scope._record(response);
-        } else {
-          _showCloudflareAlert(response);
-        }
-      }
+  if (cloudflare) {
+    final scope = Zone.current[_cloudflareAlertScopeKey];
+    if (scope is CloudflareAlertScope) {
+      scope._record(response);
+    } else {
+      _showCloudflareAlert(response);
     }
-
-    return response;
   }
 }
 
@@ -560,43 +642,36 @@ bool isCloudflare(BaseResponse response) {
   return false;
 }
 
-class ResolveCloudFlareChallenge extends RetryPolicy {
-  bool showCloudFlareError;
-  ResolveCloudFlareChallenge(this.showCloudFlareError);
-  @override
-  int get maxRetryAttempts => 2;
-  @override
-  Future<bool> shouldAttemptRetryOnResponse(BaseResponse response) async {
-    if (!showCloudFlareError) return false;
-    if (!isCloudflare(response)) return false;
-    final url = response.request!.url.toString();
+/// Tries to clear the challenge on [targetUrl] so the request can be sent
+/// again; true when cookies for a retry were stored.
+Future<bool> _resolveCloudflareChallenge(Uri targetUrl) async {
+  final url = targetUrl.toString();
 
-    // Prefer an external Cloudflare-bypass proxy (FlareSolverr / Byparr) when
-    // one is configured.
-    final proxyUrl = CfProxyStore.url.trim();
-    if (proxyUrl.isNotEmpty) {
-      return solveWithCfProxy(proxyUrl, url);
-    }
+  // Prefer an external Cloudflare-bypass proxy (FlareSolverr / Byparr) when
+  // one is configured.
+  final proxyUrl = CfProxyStore.url.trim();
+  if (proxyUrl.isNotEmpty) {
+    return solveWithCfProxy(proxyUrl, url);
+  }
 
-    // Fall back to the bundled webview resolver.
-    try {
-      return await http
-          .post(
-            Uri.parse('http://localhost:$cfPort/resolve_cf'),
-            headers: {HttpHeaders.contentTypeHeader: 'application/json'},
-            body: jsonEncode({'url': url}),
-          )
-          .then((res) {
-            if (res.statusCode == 200) {
-              final data = jsonDecode(res.body) as Map<String, dynamic>;
-              return data['result'] as bool;
-            }
-            return false;
-          });
-    } catch (e, stackTrace) {
-      recordError(e, stack: stackTrace, source: 'm_client');
-      return false;
-    }
+  // Fall back to the bundled webview resolver.
+  try {
+    return await http
+        .post(
+          Uri.parse('http://localhost:$cfPort/resolve_cf'),
+          headers: {HttpHeaders.contentTypeHeader: 'application/json'},
+          body: jsonEncode({'url': url}),
+        )
+        .then((res) {
+          if (res.statusCode == 200) {
+            final data = jsonDecode(res.body) as Map<String, dynamic>;
+            return data['result'] as bool;
+          }
+          return false;
+        });
+  } catch (e, stackTrace) {
+    recordError(e, stack: stackTrace, source: 'm_client');
+    return false;
   }
 }
 
