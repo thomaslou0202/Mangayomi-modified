@@ -965,7 +965,6 @@
   "source_type_torrent": "トレント",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "LNReaderコンパイル済みJS",
   "source_created_successfully": "ソースが正常に作成されました",
   "source_already_exists": "ソースは既に存在します",
   "error_when_creating_source": "ソース作成エラー",

@@ -1027,7 +1027,6 @@
   "source_type_torrent": "تورنت",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "JS مجمع لـ LNReader",
   "source_created_successfully": "تم إنشاء المصدر بنجاح",
   "source_already_exists": "المصدر موجود بالفعل",
   "error_when_creating_source": "خطأ أثناء إنشاء المصدر",

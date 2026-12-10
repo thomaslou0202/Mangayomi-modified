@@ -5,16 +5,12 @@ import 'package:path/path.dart' as p;
 
 /// Empty catch blocks left in lib/. This number may only go down.
 ///
-/// The one remaining block is inside the minified third-party
-/// URLSearchParams polyfill in lib/eval/lnreader/js_polyfills.dart, which is
-/// JavaScript source kept verbatim as a Dart string.
-///
 /// An empty `catch (_) {}` drops the error without a trace, which is what made
 /// several cache and extension failures impossible to diagnose. Call
 /// `reportSwallowed` (lib/utils/log/report_swallowed.dart) instead, or, if the
 /// exception is genuinely expected, keep the catch and put a comment inside it
 /// saying why. When you remove an empty catch, lower this number to match.
-const _maxEmptyCatches = 1;
+const _maxEmptyCatches = 0;
 
 // `catch (e)`, `catch (e, st)`, followed by a body with nothing but
 // whitespace. A comment inside the braces counts as a deliberate, explained

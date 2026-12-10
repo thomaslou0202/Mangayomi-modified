@@ -10,6 +10,8 @@ import 'package:mangayomi/modules/browse/providers/browse_initial_tab_provider.d
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/unified_restore.dart';
 import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/services/extension_store_service.dart'
+    show LnreaderRepoRetiredException;
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
 import 'package:mangayomi/modules/onboarding/widgets/language_list.dart';
@@ -340,6 +342,8 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
         _addedFor = _repoType;
         _controller.clear();
       });
+    } on LnreaderRepoRetiredException {
+      if (mounted) setState(() => _error = l10n.lnreader_repo_retired);
     } catch (e, stack) {
       // Whatever went wrong, the user's move is the same: check the address
       // or the connection. A raw exception under a text field is noise, but

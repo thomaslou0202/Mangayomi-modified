@@ -25,16 +25,15 @@ import 'package:mangayomi/utils/log/report_swallowed.dart';
 /// Building an extension service evaluates the whole extension, and its
 /// parsing runs synchronously. On the root isolate that blocks the UI, which
 /// is what froze the app while opening a title or loading a list. Everything
-/// a JavaScript, Dart, Mihon or LNReader extension needs from the root isolate
+/// a JavaScript, Dart or Mihon extension needs from the root isolate
 /// (WebView pages, Cloudflare solving) goes through the loopback bridge in
 /// m_client.dart, so those run in the pool.
 ///
-/// Aidoku is the exception. Its runtime is no longer shipped, and an old
-/// Aidoku source only answers that it needs migrating
+/// Retired runtimes (LNReader, Aidoku) are the exception. They are no longer
+/// shipped, and an old source of theirs only answers that it needs migrating
 /// (`RetiredRuntimeService`); on the root isolate that message is in the
 /// app's language, which the workers cannot read.
-bool runsInWorkerIsolate(Source source) =>
-    source.sourceCodeLanguage != SourceCodeLanguage.aidoku;
+bool runsInWorkerIsolate(Source source) => !source.isRetired;
 
 /// Runs one service call. Shared by the worker isolates and the root-isolate
 /// fallback so both answer the same way.

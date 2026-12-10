@@ -995,7 +995,6 @@
   "source_type_torrent": "torrent",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "LNReader derlenmiş JS",
   "source_created_successfully": "Kaynak başarıyla oluşturuldu",
   "source_already_exists": "Kaynak zaten mevcut",
   "error_when_creating_source": "Kaynak oluşturulurken hata oluştu",

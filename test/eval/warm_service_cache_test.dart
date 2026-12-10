@@ -30,16 +30,6 @@ class DefaultExtension extends MProvider {
 }
 ''';
 
-Source _lnReaderSource({int id = 9102}) => Source()
-  ..id = id
-  ..name = 'WarmLnReader$id'
-  ..sourceCodeLanguage = SourceCodeLanguage.lnreader
-  // Picked once per evaluation of the source, so the same value on two calls
-  // means the same engine answered both.
-  ..sourceCode = '''
-exports.default = { headers: { "load": String(Math.random()) } };
-''';
-
 /// Makes one call through [cache] and returns what the source counted.
 Future<String?> _call(WarmServiceCache cache, Source source) =>
     cache.run(source, '', (service) async => service.getHeaders()['calls']);
@@ -76,24 +66,6 @@ void main() {
       expect(cache.length, 1);
     });
   });
-
-  test(
-    'consecutive calls to the same LNReader source reuse one engine',
-    () async {
-      cache = WarmServiceCache();
-      await _quiet(() async {
-        Future<String?> load() => cache.run(
-          _lnReaderSource(),
-          '',
-          (service) async => service.getHeaders()['load'],
-        );
-        final first = await load();
-        expect(first, isNotNull);
-        expect(await load(), first);
-        expect(liveJsRuntimes, 1);
-      });
-    },
-  );
 
   test('the same service instance is handed out again', () async {
     cache = WarmServiceCache();
@@ -246,7 +218,7 @@ void main() {
     await _quiet(() async {
       await _call(cache, _jsSource(id: 1));
       await _call(cache, _jsSource(id: 2));
-      await _call(cache, _lnReaderSource(id: 3));
+      await _call(cache, _jsSource(id: 3));
       expect(liveJsRuntimes, 3);
       cache.clear();
       expect(liveJsRuntimes, 0);

@@ -927,9 +927,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get source_language_javascript => 'JavaScript';
 
   @override
-  String get source_language_lnreader_compiled_js => 'JS คอมไพล์ของ LNReader';
-
-  @override
   String get source_created_successfully => 'สร้างแหล่งที่มาเรียบร้อยแล้ว';
 
   @override
@@ -4858,7 +4855,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get hide_action => 'Hide';
 
   @override
-  String source_runtime_retired(String name) {
-    return '$name used the Aidoku runtime, which is no longer supported. Migrate its entries to another source.';
+  String source_runtime_retired(String name, String runtime) {
+    return '$name used the $runtime runtime, which is no longer supported. Migrate its entries to another source.';
   }
+
+  @override
+  String get lnreader_repo_retired =>
+      'This is an LNReader plugin repository. LNReader plugins are no longer supported.';
 }

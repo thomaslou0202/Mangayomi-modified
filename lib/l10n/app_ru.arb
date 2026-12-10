@@ -1025,7 +1025,6 @@
   "source_type_torrent": "торрент",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "Скомпилированный JS LNReader",
   "source_created_successfully": "Источник успешно создан",
   "source_already_exists": "Источник уже существует",
   "error_when_creating_source": "Ошибка при создании источника",

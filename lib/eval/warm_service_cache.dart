@@ -12,7 +12,7 @@ import 'package:mangayomi/models/source.dart';
 /// re-evaluate the whole extension every time.
 ///
 /// The extension worker used to make a service per request and dispose it
-/// right after. For a JavaScript or LNReader source that meant a new QuickJS
+/// right after. For a JavaScript source that meant a new QuickJS
 /// runtime, the bridge setup and a full parse of the source for every page of
 /// a catalogue or every chapter opened, even when the same source was asked
 /// again a second later.
@@ -55,8 +55,7 @@ class WarmServiceCache {
 
   /// Whether services for [source] are worth keeping warm.
   static bool isWarmable(Source source) =>
-      source.sourceCodeLanguage == SourceCodeLanguage.javascript ||
-      source.sourceCodeLanguage == SourceCodeLanguage.lnreader;
+      source.sourceCodeLanguage == SourceCodeLanguage.javascript;
 
   /// Warm services waiting for their next call.
   @visibleForTesting

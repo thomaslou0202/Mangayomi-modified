@@ -262,7 +262,6 @@
   "source_type_torrent": "تورنت",
   "source_language_dart": "زبان Dart",
   "source_language_javascript": "زبان JavaScript",
-  "source_language_lnreader_compiled_js": "کد کامپایل‌شده LNReader JS",
   "source_created_successfully": "منبع با موفقیت ایجاد شد",
   "source_already_exists": "منبع از قبل وجود دارد",
   "error_when_creating_source": "خطا هنگام ایجاد منبع",

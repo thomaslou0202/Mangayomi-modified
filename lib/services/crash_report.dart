@@ -212,12 +212,7 @@ bool isExtensionFailure(Object error, {String? source, String? stack}) {
       // source answering 500 and the extension's deserialisation reporting a
       // missing field, named by its JVM package.
       text.contains('eu.kanade.tachiyomi.extension') ||
-      text.contains("is required for type with serial name") ||
-      // LNReader plugins. #936 is a plugin returning a novel with no path.
-      // The old wording is still matched because reports keep arriving from
-      // builds that predate the clearer message.
-      text.contains('path is null') ||
-      text.contains('returned a novel with no path');
+      text.contains("is required for type with serial name");
 }
 
 enum CrashReportScope { app, extension, external }
