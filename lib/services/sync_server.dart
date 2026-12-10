@@ -33,6 +33,7 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/sync/sync_api_client.dart';
 import 'package:mangayomi/services/sync/sync_change_collector.dart';
+import 'package:mangayomi/services/sync/sync_event_stream.dart';
 import 'package:mangayomi/services/sync/sync_loop.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -78,6 +79,20 @@ class SyncServer extends _$SyncServer {
   String _serverAtStart = '', _tokenAtStart = '';
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   late final _apiClient = SyncApiClient(http);
+
+  /// The server's `syncedAt` of the last round that finished. The saved
+  /// `since` is held back below it while uploading (nextSyncCheckpoint), so a
+  /// pushed event echoing this device's own upload would look newer than
+  /// `since` and trigger a pointless second sync.
+  int _serverSyncedAt = 0;
+  int? _responseSyncedAt;
+
+  /// Newest server time this device is known to have caught up to; a pushed
+  /// change event at or below it carries nothing new.
+  int get pushWatermark => max(
+    _serverSyncedAt,
+    ref.read(synchingProvider(syncId: syncId)).since ?? 0,
+  );
 
   @override
   void build({required int syncId}) {
@@ -304,12 +319,18 @@ class SyncServer extends _$SyncServer {
       currentCheckpoint: () =>
           ref.read(synchingProvider(syncId: syncId)).since ?? 0,
       saveCheckpoint: (since, lastSync) {
+        // Only a finished round reaches here; a page of one that later failed
+        // must not mark the server's changes as already pulled.
+        _serverSyncedAt = max(_serverSyncedAt, _responseSyncedAt ?? 0);
         notifier.setSince(since);
         notifier.setLastSync(lastSync);
       },
       onChunksPlanned: progress.addTotal,
       onChunkSent: () => progress.addDone(1),
-      onResponse: (response) => _trackDownloadProgress(progress, response),
+      onResponse: (response) {
+        _responseSyncedAt = response['syncedAt'] as int?;
+        _trackDownloadProgress(progress, response);
+      },
     );
   }
 
@@ -464,6 +485,74 @@ Future<void> handoffSync(dynamic ref, {required bool leaving}) async {
   }
   // A desktop window resumes on every refocus; this keeps that to one pull.
   return autoSyncIfDue(ref, minIntervalMs: 30 * 1000);
+}
+
+/// Listens to the sync server's change feed while the app is on screen, so a
+/// reading position saved on another device is pulled within seconds.
+///
+/// It follows the auto-sync settings: no feed unless sync is on, logged in
+/// and auto sync has an interval, since each event starts a sync the user
+/// would otherwise only get from the timer. In the background the feed is
+/// closed - a long-lived socket on Android keeps the radio awake - and
+/// handoffSync pulls once when the app comes back.
+class SyncPush {
+  SyncPush(this._ref, {this.syncId = 1}) {
+    _scheduler = SyncPushScheduler(
+      watermark: () =>
+          _ref.read(syncServerProvider(syncId: syncId).notifier).pushWatermark
+              as int,
+      isSyncing: () =>
+          _ref.read(syncProgressProvider(syncId: syncId)).active as bool,
+      runSync: () => autoSyncIfDue(_ref, syncId: syncId, minIntervalMs: 0),
+      lastSyncAt: () =>
+          (_ref.read(synchingProvider(syncId: syncId)).lastSync as int?) ?? 0,
+    );
+    _stream = SyncEventStream(
+      clientFactory: MClient.plain,
+      onSync: _scheduler.onSync,
+      onConnected: ({required reconnect}) {
+        // The first feed after launch is covered by the launch sync.
+        if (reconnect || _resumed) _scheduler.requestSync();
+        _resumed = false;
+      },
+    );
+  }
+
+  final dynamic _ref;
+  final int syncId;
+  late final SyncPushScheduler _scheduler;
+  late final SyncEventStream _stream;
+  bool _foreground = true;
+  bool _resumed = false;
+
+  /// Opens, keeps or closes the feed for the current sync settings. Cheap to
+  /// call on every settings change: an unchanged server and login is a no-op.
+  void update({bool? foreground}) {
+    if (foreground == true && !_foreground) _resumed = true;
+    _foreground = foreground ?? _foreground;
+    final prefs = _ref.read(synchingProvider(syncId: syncId));
+    final server = (prefs.server as String?) ?? '';
+    final token = (prefs.authToken as String?) ?? '';
+    final wanted =
+        _foreground &&
+        prefs.syncOn == true &&
+        (prefs.autoSyncFrequency as int) > 0 &&
+        server.isNotEmpty &&
+        token.isNotEmpty;
+    if (wanted) {
+      _stream.start(
+        server.endsWith('/') ? server.substring(0, server.length - 1) : server,
+        token,
+      );
+    } else {
+      dispose();
+    }
+  }
+
+  void dispose() {
+    _stream.stop();
+    _scheduler.cancel();
+  }
 }
 
 /// Rows one sync response carries, counted the way the server's totalCounts
