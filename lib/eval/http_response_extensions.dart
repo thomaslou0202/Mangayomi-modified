@@ -1,5 +1,5 @@
 // Wire-serialization helpers shared by the eval backends' JS-bridge HTTP
-// glue (eval/javascript/http.dart, eval/lnreader/http.dart): turning a
+// glue (eval/javascript/http.dart): turning a
 // package:http Response into the JSON shape the JS side expects, and
 // normalizing whatever key/value types come back from the JS runtime's
 // maps. Pure data mapping, so unlike the rest of that glue - which differs

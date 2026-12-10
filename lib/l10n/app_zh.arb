@@ -1031,7 +1031,6 @@
   "source_type_torrent": "种子 (Torrent)",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "LNReader 编译 JS",
   "source_created_successfully": "图源创建成功",
   "source_already_exists": "图源已存在",
   "error_when_creating_source": "创建图源时出错",
@@ -1777,5 +1776,6 @@
   "update_all_foreign": "部分更新来自其他存储库",
   "update_all_foreign_msg": "更新后，这些扩展将从新存储库获取更新。请仅在信任它时才包含。",
   "update_all_skip_foreign": "仅来自其原有存储库",
-  "source_runtime_retired": "「{name}」使用的 Aidoku 运行环境已不再支持，请把作品迁移到其他来源。"
+  "source_runtime_retired": "「{name}」使用的 {runtime} 运行环境已不再支持，请把作品迁移到其他来源。",
+  "lnreader_repo_retired": "这是 LNReader 插件库，LNReader 插件已不再支持。"
 }

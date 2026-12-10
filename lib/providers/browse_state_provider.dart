@@ -267,6 +267,9 @@ Future<Repo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
   for (final url in urlsToTry) {
     try {
       final result = await ExtensionStoreService.fetchStore(url, http);
+      if (result?.isLnreaderIndex ?? false) {
+        throw const LnreaderRepoRetiredException();
+      }
       if (result != null &&
           (result.sources.isNotEmpty || result.name.isNotEmpty)) {
         String repoName = result.name;
@@ -282,6 +285,9 @@ Future<Repo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
           jsonUrl: result.indexUrl,
         );
       }
+    } on LnreaderRepoRetiredException {
+      // Not a fetch failure: the screen tells the user the format is gone.
+      rethrow;
     } catch (error, stackTrace) {
       recordError(error, stack: stackTrace, source: 'browse_state_provider');
     }

@@ -456,7 +456,6 @@
   "source_type_torrent": "토렌트",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "LNReader 컴파일 JS",
   "source_created_successfully": "소스가 성공적으로 생성되었습니다",
   "source_already_exists": "소스가 이미 존재합니다",
   "error_when_creating_source": "소스 생성 중 오류 발생",

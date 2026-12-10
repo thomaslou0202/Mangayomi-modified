@@ -14,8 +14,8 @@ import 'package:mangayomi/utils/native_resources.dart';
 /// `InternalError: stack overflow`, not a crash of the worker thread.
 const jsRuntimeStackSize = 4 * 1024 * 1024;
 
-/// Heap the engine may allocate. Generous: LNReader sources build a cheerio
-/// DOM of a whole chapter page inside the engine, which is tens of MB at most.
+/// Heap the engine may allocate. Generous: a source may parse a whole chapter
+/// page inside the engine, which is tens of MB at most.
 /// Past it the allocation fails with `InternalError: out of memory` and the
 /// engine stays usable.
 const jsRuntimeMemoryLimit = 256 * 1024 * 1024;

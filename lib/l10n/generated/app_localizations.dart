@@ -1720,12 +1720,6 @@ abstract class AppLocalizations {
   /// **'JavaScript'**
   String get source_language_javascript;
 
-  /// No description provided for @source_language_lnreader_compiled_js.
-  ///
-  /// In en, this message translates to:
-  /// **'LNReader compiled JS'**
-  String get source_language_lnreader_compiled_js;
-
   /// No description provided for @source_created_successfully.
   ///
   /// In en, this message translates to:
@@ -8664,8 +8658,14 @@ abstract class AppLocalizations {
   /// No description provided for @source_runtime_retired.
   ///
   /// In en, this message translates to:
-  /// **'{name} used the Aidoku runtime, which is no longer supported. Migrate its entries to another source.'**
-  String source_runtime_retired(String name);
+  /// **'{name} used the {runtime} runtime, which is no longer supported. Migrate its entries to another source.'**
+  String source_runtime_retired(String name, String runtime);
+
+  /// No description provided for @lnreader_repo_retired.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an LNReader plugin repository. LNReader plugins are no longer supported.'**
+  String get lnreader_repo_retired;
 }
 
 class _AppLocalizationsDelegate

@@ -862,7 +862,6 @@
   "source_type_torrent": "ทอร์เรนต์",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "JS คอมไพล์ของ LNReader",
   "source_created_successfully": "สร้างแหล่งที่มาเรียบร้อยแล้ว",
   "source_already_exists": "แหล่งที่มามีอยู่แล้ว",
   "error_when_creating_source": "เกิดข้อผิดพลาดในการสร้างแหล่งที่มา",

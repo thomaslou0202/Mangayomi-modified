@@ -995,7 +995,6 @@
   "source_type_torrent": "টৰেণ্ট",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "LNReader সংকলিত JS",
   "source_created_successfully": "উৎস সফলতাৰে সৃষ্টি কৰা হ'ল",
   "source_already_exists": "উৎস ইতিমধ্যে আছে",
   "error_when_creating_source": "উৎস সৃষ্টি কৰোঁতে ত্ৰুটি",

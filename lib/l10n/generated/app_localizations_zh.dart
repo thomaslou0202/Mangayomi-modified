@@ -904,9 +904,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get source_language_javascript => 'JavaScript';
 
   @override
-  String get source_language_lnreader_compiled_js => 'LNReader 编译 JS';
-
-  @override
   String get source_created_successfully => '图源创建成功';
 
   @override
@@ -4708,9 +4705,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hide_action => 'Hide';
 
   @override
-  String source_runtime_retired(String name) {
-    return '「$name」使用的 Aidoku 运行环境已不再支持，请把作品迁移到其他来源。';
+  String source_runtime_retired(String name, String runtime) {
+    return '「$name」使用的 $runtime 运行环境已不再支持，请把作品迁移到其他来源。';
   }
+
+  @override
+  String get lnreader_repo_retired => '这是 LNReader 插件库，LNReader 插件已不再支持。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -5608,9 +5608,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get source_language_javascript => 'JavaScript';
-
-  @override
-  String get source_language_lnreader_compiled_js => 'LNReader 編譯 JS';
 
   @override
   String get source_created_successfully => '來源建立成功';
@@ -9408,7 +9405,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get hide_action => '隱藏';
 
   @override
-  String source_runtime_retired(String name) {
-    return '「$name」使用的 Aidoku 執行環境已不再支援，請把作品遷移到其他來源。';
+  String source_runtime_retired(String name, String runtime) {
+    return '「$name」使用的 $runtime 執行環境已不再支援，請把作品遷移到其他來源。';
   }
+
+  @override
+  String get lnreader_repo_retired => '這是 LNReader 外掛庫，LNReader 外掛已不再支援。';
 }
