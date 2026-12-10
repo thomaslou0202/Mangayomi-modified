@@ -1,4 +1,3 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -23,7 +22,7 @@ void main() {
       MaterialApp(
         theme: buildShioriTheme(
           brightness: Brightness.light,
-          colors: FlexColor.schemesList[2].light,
+          colors: shioriPalettes[2].light,
           tintSurfaces: false,
           blendLevel: 10,
           density: ShioriDensity.phone,

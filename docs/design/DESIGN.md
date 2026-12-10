@@ -45,7 +45,9 @@ app's `MaterialApp`.
 
 Surfaces come from Shiori's own neutral ramp (`ShioriNeutrals`): an ink
 slightly biased towards blue in dark, a cool paper in light, and pure black on
-request. The user's palette, any entry in the FlexColorScheme catalogue,
+request. The user's palette, any entry in `shioriPalettes` (the catalogue
+once taken from FlexColorScheme, kept in the same order because the synced
+setting stores its index),
 drives the **accent** roles only (primary, secondary, tertiary and their
 containers).
 
@@ -55,7 +57,8 @@ whichever of 50+ palettes the reader picked.
 
 **Tinted surfaces.** Appearance → *Tint surfaces with the palette*
 (`Settings.tintSurfacesWithPalette`, off by default) brings back the pre-Shiori
-look: the palette colours the surfaces too, at the chosen blend level. The
+look: the neutral surfaces are tinted with the palette's primary, the blend
+level being the percentage (0–40) of primary mixed in. The
 blend slider only shows while it is on, since there is nothing to blend into
 neutral surfaces. Code that reads `context.shiori.color` works in both modes;
 the roles map to whatever the surfaces are. Tinting changes colour only:

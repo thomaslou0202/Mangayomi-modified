@@ -67,42 +67,45 @@ void main() {
     expect(sort.reverse, isTrue);
   });
 
-  test('sorting one category leaves the others and the default alone', () async {
-    final settings = Settings()
-      ..sortLibraryManga = SortLibraryManga(index: 3, reverse: false);
-    await database.writeTxn(() => database.settings.put(settings));
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+  test(
+    'sorting one category leaves the others and the default alone',
+    () async {
+      final settings = Settings()
+        ..sortLibraryManga = SortLibraryManga(index: 3, reverse: false);
+      await database.writeTxn(() => database.settings.put(settings));
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-    container
-        .read(
-          sortLibraryMangaStateProvider(
-            itemType: ItemType.manga,
-            settings: settings,
-            categoryId: 5,
-          ).notifier,
-        )
-        .set(1);
-    await dbWriteQueue.whenIdle();
+      container
+          .read(
+            sortLibraryMangaStateProvider(
+              itemType: ItemType.manga,
+              settings: settings,
+              categoryId: 5,
+            ).notifier,
+          )
+          .set(1);
+      await dbWriteQueue.whenIdle();
 
-    final saved = (await database.settings.get(227))!;
-    expect(saved.sortLibraryManga?.index, 3, reason: 'the default is kept');
-    expect(saved.sortLibraryCategoryList?.single.categoryId, 5);
-    expect(saved.sortLibraryCategoryList?.single.index, 1);
+      final saved = (await database.settings.get(227))!;
+      expect(saved.sortLibraryManga?.index, 3, reason: 'the default is kept');
+      expect(saved.sortLibraryCategoryList?.single.categoryId, 5);
+      expect(saved.sortLibraryCategoryList?.single.index, 1);
 
-    final fresh = ProviderContainer();
-    addTearDown(fresh.dispose);
-    SortLibraryManga read(int? categoryId) => fresh.read(
-      sortLibraryMangaStateProvider(
-        itemType: ItemType.manga,
-        settings: saved,
-        categoryId: categoryId,
-      ),
-    );
-    expect(read(5).index, 1);
-    expect(read(6).index, 3);
-    expect(read(null).index, 3);
-  });
+      final fresh = ProviderContainer();
+      addTearDown(fresh.dispose);
+      SortLibraryManga read(int? categoryId) => fresh.read(
+        sortLibraryMangaStateProvider(
+          itemType: ItemType.manga,
+          settings: saved,
+          categoryId: categoryId,
+        ),
+      );
+      expect(read(5).index, 1);
+      expect(read(6).index, 3);
+      expect(read(null).index, 3);
+    },
+  );
 
   test('category sorts stay on this device when settings sync in', () async {
     await database.writeTxn(

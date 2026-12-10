@@ -8,10 +8,9 @@ import 'package:shiori/shiori.dart';
 
 void main() {
   LicenseRegistry.addLicense(() async* {
-    yield const LicenseEntryWithLineBreaks(
-      ['licenses_screen_test_package'],
-      'Permission is hereby granted, free of charge',
-    );
+    yield const LicenseEntryWithLineBreaks([
+      'licenses_screen_test_package',
+    ], 'Permission is hereby granted, free of charge');
   });
 
   testWidgets('lists the registered packages and shows their licence', (

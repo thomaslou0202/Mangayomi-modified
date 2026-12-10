@@ -36,16 +36,19 @@ void main() {
     expect(restored.audioChannels, AudioChannel.autoSafe);
   });
 
-  test('keys missing from old JSON read as null unless they had a fallback', () {
-    final restored = Settings.fromJson({'displayType': 0});
+  test(
+    'keys missing from old JSON read as null unless they had a fallback',
+    () {
+      final restored = Settings.fromJson({'displayType': 0});
 
-    expect(restored.cropBorders, isNull);
-    expect(restored.novelFontSize, isNull);
-    expect(restored.allowConcurrentDownloads, isTrue);
-    expect(restored.appUiScale, 1.0);
-    expect(restored.chapterSwipeEndAction, 1);
-    expect(restored.chapterNumberDisplayMangaIds, isEmpty);
-  });
+      expect(restored.cropBorders, isNull);
+      expect(restored.novelFontSize, isNull);
+      expect(restored.allowConcurrentDownloads, isTrue);
+      expect(restored.appUiScale, 1.0);
+      expect(restored.chapterSwipeEndAction, 1);
+      expect(restored.chapterNumberDisplayMangaIds, isEmpty);
+    },
+  );
 
   test('nested settings are plain maps, not objects', () {
     final s = Settings()

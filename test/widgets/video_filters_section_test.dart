@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +47,7 @@ void main() {
     child: MaterialApp(
       theme: buildShioriTheme(
         brightness: Brightness.dark,
-        colors: FlexColor.schemesList[2].dark,
+        colors: shioriPalettes[2].dark,
         tintSurfaces: false,
         blendLevel: 10,
         density: ShioriDensity.phone,

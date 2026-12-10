@@ -38,9 +38,8 @@ void main() {
         request: request,
       );
 
-      final returned = await LoggerInterceptor(
-        true,
-      ).interceptResponse(response: response);
+      final returned = await LoggerInterceptor(true)
+          .interceptResponse(response: response);
 
       expect(returned, same(response));
       expect(forwarded, [('https://example.com/book/1', 403)]);

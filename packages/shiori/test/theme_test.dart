@@ -1,4 +1,3 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,10 +8,10 @@ ThemeData build(
   bool tint = false,
   bool pureBlack = false,
   int blendLevel = 10,
-  FlexSchemeData? scheme,
+  ShioriPalette? scheme,
   ShioriDensity density = ShioriDensity.phone,
 }) {
-  final data = scheme ?? FlexColor.schemesList[2];
+  final data = scheme ?? shioriPalettes[2];
   return buildShioriTheme(
     brightness: brightness,
     colors: brightness == Brightness.light ? data.light : data.dark,
@@ -50,7 +49,7 @@ void main() {
       });
 
       test('${brightness.name}: the palette still drives the accent', () {
-        final data = FlexColor.schemesList[2];
+        final data = shioriPalettes[2];
         final palette = brightness == Brightness.light ? data.light : data.dark;
 
         expect(build(brightness).colorScheme.primary, palette.primary);
@@ -68,8 +67,8 @@ void main() {
     }
 
     test('two palettes share the same surfaces', () {
-      final blue = build(Brightness.dark, scheme: FlexColor.schemesList[2]);
-      final red = build(Brightness.dark, scheme: FlexColor.schemesList[0]);
+      final blue = build(Brightness.dark, scheme: shioriPalettes[2]);
+      final red = build(Brightness.dark, scheme: shioriPalettes[0]);
 
       expect(
         blue.colorScheme.surfaceContainer,
@@ -168,7 +167,7 @@ void main() {
     test('the label on an accent fill is legible on every palette', () {
       // Black or white, whichever contrasts more with the fill, never falls
       // below 4.58:1, so even small text on an accent clears AA.
-      for (final scheme in FlexColor.schemesList) {
+      for (final scheme in shioriPalettes) {
         for (final brightness in Brightness.values) {
           final accent = build(brightness, scheme: scheme).colorScheme.primary;
           expect(
@@ -213,10 +212,10 @@ void main() {
           (theme.bottomSheetTheme.shape as RoundedRectangleBorder).borderRadius,
           const BorderRadius.vertical(top: Radius.circular(ShioriShape.sheet)),
         );
-        // FlexColorScheme leaves the card shape to Material when the radius
-        // asked for is Material 3's own default, which is Shiori's too.
-        expect(theme.cardTheme.shape, isNull);
-        expect(ShioriShape.card, 12);
+        expect(
+          (theme.cardTheme.shape as RoundedRectangleBorder).borderRadius,
+          BorderRadius.circular(ShioriShape.card),
+        );
       });
     }
   });
@@ -320,7 +319,7 @@ void main() {
       test('${brightness.name}: accentInk reads at 4.5:1 on the ground, '
           'on every palette', () {
         final failures = <String>[];
-        for (final scheme in FlexColor.schemesList) {
+        for (final scheme in shioriPalettes) {
           for (final tint in [false, true]) {
             final c = build(
               brightness,

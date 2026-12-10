@@ -1,4 +1,3 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +24,6 @@ class _ThemeSelectorState extends ConsumerState<ThemeSelector> {
     );
     const double height = 45;
     const double width = height * 1.5;
-    final ThemeData theme = Theme.of(context);
     final isDark = ref.watch(themeModeStateProvider);
     return SizedBox(
       height: 130,
@@ -56,26 +54,17 @@ class _ThemeSelectorState extends ConsumerState<ThemeSelector> {
                       children: [
                         Column(
                           children: [
-                            FlexThemeModeOptionButton(
-                              flexSchemeColor: color,
+                            _PaletteSwatch(
+                              colors: color,
                               selected: selected == index,
-                              selectedBorder: BorderSide(
-                                color: context.shiori.color.accent,
-                                width: 4,
-                              ),
-                              unselectedBorder: BorderSide.none,
-                              backgroundColor: theme.colorScheme.surface,
+                              selectedColor: context.shiori.color.accent,
                               width: width,
                               height: height,
-                              padding: EdgeInsets.zero,
-                              borderRadius: 0,
-                              onSelect: () {
+                              onTap: () {
                                 ref
                                     .read(flexSchemeColorStateProvider.notifier)
                                     .setTheme(color, index);
                               },
-                              optionButtonPadding: EdgeInsets.zero,
-                              optionButtonMargin: EdgeInsets.zero,
                             ),
                             const SizedBox(height: ShioriSpace.s4),
                             Text(
@@ -165,6 +154,59 @@ class _TvSwatchFocusState extends State<_TvSwatchFocus> {
           ),
         ),
         child: widget.child,
+      ),
+    );
+  }
+}
+
+/// A palette as four quarters: primary and secondary over their containers.
+class _PaletteSwatch extends StatelessWidget {
+  const _PaletteSwatch({
+    required this.colors,
+    required this.selected,
+    required this.selectedColor,
+    required this.width,
+    required this.height,
+    required this.onTap,
+  });
+  final ShioriAccents colors;
+  final bool selected;
+  final Color selectedColor;
+  final double width;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget quarter(Color c) => Expanded(child: ColoredBox(color: c));
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          border: selected ? Border.all(color: selectedColor, width: 4) : null,
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  quarter(colors.primary),
+                  quarter(colors.primaryContainer),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  quarter(colors.secondary),
+                  quarter(colors.secondaryContainer),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,3 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +81,7 @@ void main() {
       MaterialApp(
         theme: buildShioriTheme(
           brightness: Brightness.dark,
-          colors: FlexColor.schemesList[2].dark,
+          colors: shioriPalettes[2].dark,
           tintSurfaces: false,
           blendLevel: 10,
           density: ShioriDensity.phone,

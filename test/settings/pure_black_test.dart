@@ -1,6 +1,6 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shiori/shiori.dart';
 
 /// Pure black dark mode used to paint only the scaffold black by hand, leaving
 /// `blendLevel` to go on tinting every other surface. The slider that sets the
@@ -11,14 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// This builds the theme the same way the provider does, at a blend level high
 /// enough for the difference to be unmistakable.
 ThemeData darkTheme({required bool pureBlack, required int blendLevel}) =>
-    FlexThemeData.dark(
-      colors: FlexColor.schemes[FlexScheme.material]!.dark,
-      surfaceMode: FlexSurfaceMode.level,
-      blendLevel: pureBlack ? 0 : blendLevel,
-      appBarOpacity: 0.00,
-      darkIsTrueBlack: pureBlack,
-      subThemesData: const FlexSubThemesData(blendOnLevel: 10),
-      useMaterial3: true,
+    buildShioriTheme(
+      brightness: Brightness.dark,
+      colors: shioriPalettes[0].dark,
+      tintSurfaces: true,
+      blendLevel: blendLevel,
+      density: ShioriDensity.phone,
+      pureBlack: pureBlack,
     );
 
 void main() {

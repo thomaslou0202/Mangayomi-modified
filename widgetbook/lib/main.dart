@@ -1,4 +1,3 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:shiori/shiori.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -25,7 +24,7 @@ class _Look {
 
   ThemeData get theme {
     // Mangayomi's default palette.
-    final scheme = FlexColor.schemesList[2];
+    final scheme = shioriPalettes[2];
     return buildShioriTheme(
       brightness: brightness,
       colors: brightness == Brightness.light ? scheme.light : scheme.dark,

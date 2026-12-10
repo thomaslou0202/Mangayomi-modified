@@ -1,132 +1,226 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'alphas.dart';
 import 'components/tab_indicator.dart';
 import 'page_transitions.dart';
+import 'palettes.dart';
 import 'tokens.dart';
-
-/// The sub-theme settings both brightnesses share.
-///
-/// Shapes come from [ShioriShape], so every Material dialog, sheet, card,
-/// menu and field in the app takes Shiori's radii without its screen being
-/// touched. Tinting the surfaces changes colour only, never shape.
-const _subThemes = FlexSubThemesData(
-  blendOnLevel: 10,
-  thinBorderWidth: 2.0,
-  unselectedToggleIsColored: true,
-  inputDecoratorRadius: ShioriShape.card,
-  // Material chips are filters and choices, which Shiori draws as pills.
-  chipRadius: ShioriShape.pill,
-  cardRadius: ShioriShape.card,
-  popupMenuRadius: ShioriShape.card,
-  menuRadius: ShioriShape.card,
-  tooltipRadius: ShioriShape.badge,
-  snackBarRadius: ShioriShape.card,
-  dialogRadius: ShioriShape.sheet,
-  datePickerDialogRadius: ShioriShape.sheet,
-  timePickerDialogRadius: ShioriShape.sheet,
-  bottomSheetRadius: ShioriShape.sheet,
-);
 
 /// Builds the app's theme for one brightness.
 ///
 /// [colors] is the user's palette. With [tintSurfaces] off, the Shiori
 /// default, it only drives the accent roles and every surface comes from
 /// [ShioriNeutrals]; [blendLevel] then has nothing to blend and is ignored.
-/// With it on, the palette colours the surfaces too, at [blendLevel], as the
-/// app did before Shiori.
+/// With it on, the neutral surfaces are tinted with the palette's primary,
+/// [blendLevel] percent of the way (0 to 40).
 ///
 /// Either way the theme carries [ShioriTokens], so `context.shiori` always
 /// works. The font is set to [fontFamily] if provided, otherwise
 /// [shioriFontFamily].
 ThemeData buildShioriTheme({
   required Brightness brightness,
-  required FlexSchemeColor colors,
+  required ShioriAccents colors,
   required bool tintSurfaces,
   required int blendLevel,
   required ShioriDensity density,
   bool pureBlack = false,
   String? fontFamily,
 }) {
-  final resolvedFontFamily = fontFamily ?? shioriFontFamily;
   final light = brightness == Brightness.light;
   final pure = !light && pureBlack;
-
-  if (tintSurfaces) {
-    final theme = light
-        ? FlexThemeData.light(
-            colors: colors,
-            surfaceMode: FlexSurfaceMode.highScaffoldLevelSurface,
-            blendLevel: blendLevel,
-            appBarOpacity: 0.00,
-            subThemesData: _subThemes,
-            useMaterial3ErrorColors: true,
-            visualDensity: FlexColorScheme.comfortablePlatformDensity,
-            useMaterial3: true,
-            fontFamily: resolvedFontFamily,
-          )
-        : FlexThemeData.dark(
-            colors: colors,
-            surfaceMode: FlexSurfaceMode.level,
-            // Pure black means pure black: a blend chosen beforehand would
-            // otherwise go on tinting every surface that is not the
-            // scaffold. The stored level is left alone, so turning pure
-            // black off restores it.
-            blendLevel: pure ? 0 : blendLevel,
-            appBarOpacity: 0.00,
-            darkIsTrueBlack: pure,
-            subThemesData: _subThemes,
-            useMaterial3ErrorColors: true,
-            visualDensity: FlexColorScheme.comfortablePlatformDensity,
-            useMaterial3: true,
-            fontFamily: resolvedFontFamily,
-          );
-    return _withTokens(theme, density);
-  }
-
   final neutrals = ShioriNeutrals.of(brightness, pureBlack: pure);
-  // The palette's full Material 3 scheme, so primary, secondary, tertiary
-  // and their containers are exactly what the palette produces; only the
-  // surface roles are swapped for the neutral ramp.
-  final paletteScheme = light
-      ? FlexColorScheme.light(
-          colors: colors,
-          useMaterial3: true,
-          useMaterial3ErrorColors: true,
-        ).toScheme
-      : FlexColorScheme.dark(
-          colors: colors,
-          useMaterial3: true,
-          useMaterial3ErrorColors: true,
-        ).toScheme;
-  final scheme = neutrals.applyTo(paletteScheme);
+  var scheme = neutrals.applyTo(
+    ColorScheme(
+      brightness: brightness,
+      primary: colors.primary,
+      onPrimary: colors.onPrimary,
+      primaryContainer: colors.primaryContainer,
+      onPrimaryContainer: colors.onPrimaryContainer,
+      secondary: colors.secondary,
+      onSecondary: colors.onSecondary,
+      secondaryContainer: colors.secondaryContainer,
+      onSecondaryContainer: colors.onSecondaryContainer,
+      tertiary: colors.tertiary,
+      onTertiary: colors.onTertiary,
+      tertiaryContainer: colors.tertiaryContainer,
+      onTertiaryContainer: colors.onTertiaryContainer,
+      error: colors.error,
+      onError: colors.onError,
+      errorContainer: colors.errorContainer,
+      onErrorContainer: colors.onErrorContainer,
+      surface: neutrals.ground,
+      onSurface: neutrals.fg,
+    ),
+  );
+  var ground = neutrals.ground;
+  // Pure black means pure black: the stored level is left alone, so turning
+  // pure black off brings the tint back.
+  if (tintSurfaces && !pure && blendLevel > 0) {
+    final tint = colors.primary.withValues(
+      alpha: blendLevel.clamp(0, 40) / 100,
+    );
+    Color blend(Color c) => Color.alphaBlend(tint, c);
+    ground = blend(ground);
+    scheme = scheme.copyWith(
+      surface: blend(scheme.surface),
+      surfaceDim: blend(scheme.surfaceDim),
+      surfaceBright: blend(scheme.surfaceBright),
+      surfaceContainerLowest: blend(scheme.surfaceContainerLowest),
+      surfaceContainerLow: blend(scheme.surfaceContainerLow),
+      surfaceContainer: blend(scheme.surfaceContainer),
+      surfaceContainerHigh: blend(scheme.surfaceContainerHigh),
+      surfaceContainerHighest: blend(scheme.surfaceContainerHighest),
+    );
+  }
+  return _withTokens(_material(scheme, ground, fontFamily), density);
+}
 
-  final theme = light
-      ? FlexThemeData.light(
-          colorScheme: scheme,
-          blendLevel: 0,
-          scaffoldBackground: neutrals.ground,
-          appBarOpacity: 0.00,
-          subThemesData: _subThemes,
-          useMaterial3ErrorColors: true,
-          visualDensity: FlexColorScheme.comfortablePlatformDensity,
-          useMaterial3: true,
-          fontFamily: resolvedFontFamily,
-        )
-      : FlexThemeData.dark(
-          colorScheme: scheme,
-          blendLevel: 0,
-          scaffoldBackground: neutrals.ground,
-          appBarOpacity: 0.00,
-          subThemesData: _subThemes,
-          useMaterial3ErrorColors: true,
-          visualDensity: FlexColorScheme.comfortablePlatformDensity,
-          useMaterial3: true,
-          fontFamily: resolvedFontFamily,
-        );
-  return _withTokens(theme, density);
+/// Material's own components in Shiori's shapes: every dialog, sheet, card,
+/// menu and field takes Shiori's radii without its screen being touched.
+ThemeData _material(ColorScheme scheme, Color ground, String? fontFamily) {
+  RoundedRectangleBorder rounded(double r) =>
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+  final light = scheme.brightness == Brightness.light;
+  final desktop = switch (defaultTargetPlatform) {
+    TargetPlatform.windows ||
+    TargetPlatform.linux ||
+    TargetPlatform.macOS => true,
+    _ => false,
+  };
+  OutlineInputBorder field(Color color, double width) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(ShioriShape.card),
+    borderSide: BorderSide(color: color, width: width),
+  );
+  final sheetShape = const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(ShioriShape.sheet),
+    ),
+  );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: ground,
+    canvasColor: scheme.surface,
+    fontFamily: fontFamily ?? shioriFontFamily,
+    visualDensity: desktop ? VisualDensity.compact : VisualDensity.standard,
+    applyElevationOverlayColor: !light,
+    appBarTheme: AppBarThemeData(
+      // Transparent, so the bar is the screen's own ground under it.
+      backgroundColor: ground.withValues(alpha: 0),
+      foregroundColor: scheme.onSurface,
+      elevation: 0,
+      iconTheme: IconThemeData(color: scheme.onSurface),
+      actionsIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      modalBackgroundColor: scheme.surfaceContainerLow,
+      elevation: 1,
+      modalElevation: 2,
+      shape: sheetShape,
+    ),
+    cardTheme: CardThemeData(
+      clipBehavior: Clip.antiAlias,
+      shape: rounded(ShioriShape.card),
+    ),
+    // Material chips are filters and choices, which Shiori draws as pills.
+    chipTheme: ChipThemeData(
+      backgroundColor: scheme.surface,
+      shape: rounded(ShioriShape.pill),
+      labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+      iconTheme: IconThemeData(size: 18, color: scheme.onSurfaceVariant),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      elevation: 6,
+      shape: rounded(ShioriShape.sheet),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      elevation: 6,
+      shape: rounded(ShioriShape.sheet),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      elevation: 6,
+      shape: rounded(ShioriShape.sheet),
+    ),
+    drawerTheme: DrawerThemeData(backgroundColor: scheme.surfaceContainerLow),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: scheme.surfaceContainerHighest,
+      iconColor: scheme.onSurfaceVariant,
+      prefixIconColor: scheme.onSurfaceVariant,
+      suffixIconColor: scheme.onSurfaceVariant,
+      border: field(scheme.outline, 1),
+      enabledBorder: field(scheme.outline, 1),
+      focusedBorder: field(scheme.primary, 2),
+      errorBorder: field(scheme.error, 1),
+      focusedErrorBorder: field(scheme.error, 2),
+      disabledBorder: field(scheme.onSurface.withValues(alpha: 0.12), 1),
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        shape: WidgetStatePropertyAll(rounded(ShioriShape.card)),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      shape: rounded(ShioriShape.card),
+      elevation: 3,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      elevation: 4,
+      shape: rounded(ShioriShape.card),
+      behavior: SnackBarBehavior.floating,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: scheme.inverseSurface,
+        borderRadius: BorderRadius.circular(ShioriShape.badge),
+      ),
+      textStyle: TextStyle(color: scheme.onInverseSurface),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        side: BorderSide(color: scheme.outline, width: 2),
+      ),
+    ),
+    // An off switch still carries the palette, as it did before Shiori.
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.disabled)
+            ? null
+            : s.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : scheme.primary.withValues(alpha: 0.7),
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.disabled)
+            ? null
+            : s.contains(WidgetState.selected)
+            ? scheme.primary
+            : scheme.primary.withValues(alpha: 0.15),
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) =>
+            s.contains(WidgetState.disabled) || s.contains(WidgetState.selected)
+            ? null
+            : scheme.primary.withValues(alpha: 0.7),
+      ),
+    ),
+    toggleButtonsTheme: ToggleButtonsThemeData(
+      borderRadius: BorderRadius.circular(40),
+      borderWidth: 2,
+      color: scheme.primary,
+      selectedColor: scheme.onPrimary,
+      fillColor: scheme.primary,
+      borderColor: scheme.outline,
+      selectedBorderColor: scheme.outline,
+    ),
+  );
 }
 
 ThemeData _withTokens(ThemeData theme, ShioriDensity density) {
