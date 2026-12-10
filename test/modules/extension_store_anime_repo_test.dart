@@ -3,14 +3,13 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/extension_store_service.dart';
 
 void main() {
   group('ExtensionStoreService anime repo parsing', () {
     test('fetches and converts anime repo extensions even when sources list is empty', () async {
-      final client = InterceptedClient.build(interceptors: []);
+      final client = http.Client();
       const url =
           'https://raw.githubusercontent.com/yuzono/anime-repo/repo/index.min.json';
 
@@ -61,10 +60,7 @@ void main() {
         return http.Response(legacyPayload, 200);
       });
 
-      final client = InterceptedClient.build(
-        client: mockClient,
-        interceptors: [],
-      );
+      final client = mockClient;
 
       final result = await ExtensionStoreService.fetchStore(
         'https://example.com/repo/index.min.json',
@@ -118,10 +114,7 @@ void main() {
           return http.Response(legacyPayload, 200);
         });
 
-        final client = InterceptedClient.build(
-          client: mockClient,
-          interceptors: [],
-        );
+        final client = mockClient;
 
         final result = await ExtensionStoreService.fetchStore(
           'https://example.com/repo/index.min.json',

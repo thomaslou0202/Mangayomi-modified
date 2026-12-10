@@ -1,4 +1,4 @@
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -6,9 +6,7 @@ import 'package:mangayomi/utils/xpath_selector.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 class YourUploadExtractor {
-  final InterceptedClient client = MClient.init(
-    reqcopyWith: {'useDartHttpClient': true},
-  );
+  final Client client = MClient.init(reqcopyWith: {'useDartHttpClient': true});
 
   Future<List<Video>> videosFromUrl(
     String url,

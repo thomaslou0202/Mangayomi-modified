@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:d4rt/d4rt.dart';
 import 'package:flutter_qjs/flutter_qjs.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:http/http.dart' as http;
@@ -13,7 +12,7 @@ class JsHttpClient {
   JsHttpClient(this.runtime);
 
   void init() {
-    InterceptedClient client() {
+    http.Client client() {
       return MClient.init();
     }
 
@@ -90,7 +89,11 @@ async function fetchText(url, init, encoding) {
   }
 }
 
-Future<String> _toHttpResponse(Client client, String method, List args) async {
+Future<String> _toHttpResponse(
+  http.Client client,
+  String method,
+  List args,
+) async {
   final url = args[0] as String;
   final headers = (args[1] as Map?)?.toMapStringString ?? {};
   final body = args.length >= 3
@@ -109,7 +112,7 @@ Future<String> _toHttpResponse(Client client, String method, List args) async {
     request.body = json.encode(body);
     request.headers.addAll(headers);
     http.StreamedResponse response = await client.send(request);
-    final res = Response(
+    final res = http.Response(
       "",
       response.statusCode,
       request: response.request,

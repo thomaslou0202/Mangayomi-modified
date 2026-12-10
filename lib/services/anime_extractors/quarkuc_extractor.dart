@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 
@@ -73,9 +73,7 @@ class QuarkUcExtractor {
     dynamic data,
     String method,
   ) async {
-    InterceptedClient client = MClient.init(
-      reqcopyWith: {'useDartHttpClient': true},
-    );
+    Client client = MClient.init(reqcopyWith: {'useDartHttpClient': true});
     late Response resp;
     if (method != "get") {
       resp = await client.post(

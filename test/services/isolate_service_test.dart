@@ -38,10 +38,8 @@ void main() {
         request: request,
       );
 
-      final returned = await LoggerInterceptor(true)
-          .interceptResponse(response: response);
+      reportFinalResponse(response, showCloudFlareError: true);
 
-      expect(returned, same(response));
       expect(forwarded, [('https://example.com/book/1', 403)]);
     });
 
@@ -49,12 +47,13 @@ void main() {
       final forwarded = <(String?, int)>[];
       cloudflareAlertForwarder = (url, status) => forwarded.add((url, status));
 
-      await LoggerInterceptor(true).interceptResponse(
-        response: http.Response(
+      reportFinalResponse(
+        http.Response(
           'ok',
           200,
           request: http.Request('GET', Uri.parse('https://example.com/')),
         ),
+        showCloudFlareError: true,
       );
 
       expect(forwarded, isEmpty);

@@ -10,10 +10,8 @@ void main() {
 
     container.read(aniSkipProvider);
     final client = container.read(aniSkipProvider.notifier).http;
-    final logger = client.interceptors.whereType<LoggerInterceptor>().single;
-    final retryPolicy = client.retryPolicy as ResolveCloudFlareChallenge;
 
-    expect(logger.showCloudFlareError, isFalse);
-    expect(retryPolicy.showCloudFlareError, isFalse);
+    expect(client, isA<MHttpClient>());
+    expect(client.showCloudFlareError, isFalse);
   });
 }

@@ -1,4 +1,4 @@
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:html/parser.dart' show parse;
 import 'package:mangayomi/services/http/m_client.dart';
@@ -10,7 +10,7 @@ class StreamTapeExtractor {
     String url, {
     String quality = "StreamTape",
   }) async {
-    final InterceptedClient client = MClient.init(
+    final Client client = MClient.init(
       reqcopyWith: {'useDartHttpClient': true},
     );
     try {

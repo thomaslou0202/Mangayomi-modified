@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:http/http.dart' as http;
@@ -15,8 +14,8 @@ class JsHttpClient {
     // MClient.init reads the settings row and builds a new interceptor stack;
     // doing that per request added measurable overhead to every source call.
     // Reuse one client per distinct request options for this runtime's life.
-    final clientCache = <String, InterceptedClient>{};
-    InterceptedClient client(dynamic reqcopyWith) {
+    final clientCache = <String, http.Client>{};
+    http.Client client(dynamic reqcopyWith) {
       final map = (reqcopyWith as Map?)?.toMapStringDynamic;
       return clientCache.putIfAbsent(
         jsonEncode(map ?? const <String, dynamic>{}),
@@ -100,7 +99,11 @@ class Client {
   }
 }
 
-Future<String> _toHttpResponse(Client client, String method, List args) async {
+Future<String> _toHttpResponse(
+  http.Client client,
+  String method,
+  List args,
+) async {
   final url = args[2] as String;
   final headers = (args[3] as Map?)?.toMapStringString;
   final body = args.length >= 5
@@ -119,7 +122,7 @@ Future<String> _toHttpResponse(Client client, String method, List args) async {
     request.body = json.encode(body);
     request.headers.addAll(headers ?? {});
     http.StreamedResponse response = await client.send(request);
-    final res = Response(
+    final res = http.Response(
       "",
       response.statusCode,
       request: response.request,
