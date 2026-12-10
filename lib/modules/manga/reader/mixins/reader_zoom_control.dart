@@ -51,9 +51,11 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
     final controller = doublePageControllers[currentZoomPageViewIndex];
     if (controller == null) return;
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final scale = controller.scale;
-    final maxX = screenWidth * (scale - 1.0) / 2.0;
+    // The spread's own width, not the screen's: the pan is clamped to it,
+    // and a wider screen width left the edge never reached, so the page
+    // never turned.
+    final screenWidth = controller.viewport.width;
+    final maxX = controller.maxPan.dx;
 
     final targetDx = _zoomNav.nextPanTarget(
       dx: controller.position.dx,
@@ -75,9 +77,11 @@ mixin ReaderZoomControl<T extends ConsumerStatefulWidget>
     final controller = doublePageControllers[currentZoomPageViewIndex];
     if (controller == null) return;
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final scale = controller.scale;
-    final maxX = screenWidth * (scale - 1.0) / 2.0;
+    // The spread's own width, not the screen's: the pan is clamped to it,
+    // and a wider screen width left the edge never reached, so the page
+    // never turned.
+    final screenWidth = controller.viewport.width;
+    final maxX = controller.maxPan.dx;
 
     final targetDx = _zoomNav.previousPanTarget(
       dx: controller.position.dx,

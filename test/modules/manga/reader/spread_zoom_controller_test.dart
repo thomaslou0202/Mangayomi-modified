@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/modules/manga/reader/utils/double_page_zoom_pan.dart';
 import 'package:mangayomi/modules/manga/reader/utils/spread_zoom_controller.dart';
 
 /// The double-page spread moved from photo_view to InteractiveViewer (#60);
@@ -46,6 +47,23 @@ void main() {
     zoom.transformation.value = zoom.matrixZoomedAt(2, tap);
     expect(zoom.scale, 2);
     expect(onScreen(tap), tap);
+  });
+
+  test('panning to the edge then turns the page', () {
+    const nav = DoublePageZoomNavigation();
+    zoom.scale = 2;
+    double? next() => nav.nextPanTarget(
+      dx: zoom.position.dx,
+      maxX: zoom.maxPan.dx,
+      step: zoom.viewport.width * 0.4,
+      isReverseHorizontal: false,
+    );
+    var steps = 0;
+    for (var target = next(); target != null; target = next()) {
+      zoom.position = Offset(target, 0);
+      expect(++steps, lessThan(10), reason: 'never reached the edge');
+    }
+    expect(zoom.position.dx, -400);
   });
 
   test('reset goes back to fit', () {

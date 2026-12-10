@@ -27,6 +27,13 @@ class SpreadZoomController {
 
   set position(Offset value) => _apply(scale, value);
 
+  /// How far [position] can go from centre on each axis at the current
+  /// scale: the limit [matrixFor] clamps to.
+  Offset get maxPan => Offset(
+    viewport.width * (scale - 1) / 2,
+    viewport.height * (scale - 1) / 2,
+  );
+
   void reset() => transformation.value = Matrix4.identity();
 
   /// The matrix for [scale] about the viewport centre, panned by [position]
