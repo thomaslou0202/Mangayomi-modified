@@ -44,7 +44,8 @@ class MClient {
   // fresh key, missed, and created (and kept) another native client.
   static final Map<(Object, String), Client> rhttpPool = {};
 
-  static rhttp.ClientSettings _defaultSettings(
+  @visibleForTesting
+  static rhttp.ClientSettings defaultSettings(
     Map<String, dynamic>? reqcopyWith,
   ) => rhttp.ClientSettings(
     throwOnStatusCode: false,
@@ -59,17 +60,21 @@ class MClient {
           ? Duration(seconds: reqcopyWith?["connectTimeout"])
           : null,
     ),
+    // Verified against the bundled Mozilla roots (see rust/src/api/rhttp/
+    // client.rs). This used to default to false, so every source, image and
+    // download accepted any certificate and sent cookies to whoever answered.
+    // An extension that really needs it can still pass false.
     tlsSettings: rhttp.TlsSettings(
-      verifyCertificates: reqcopyWith?["verifyCertificates"] ?? false,
+      verifyCertificates: reqcopyWith?["verifyCertificates"] ?? true,
     ),
   );
 
-  /// What [_defaultSettings] reads from [reqcopyWith], as a pool key.
+  /// What [defaultSettings] reads from [reqcopyWith], as a pool key.
   static String _defaultSettingsKey(Map<String, dynamic>? reqcopyWith) => [
     reqcopyWith?["noProxy"] ?? false,
     reqcopyWith?["timeout"],
     reqcopyWith?["connectTimeout"],
-    reqcopyWith?["verifyCertificates"] ?? false,
+    reqcopyWith?["verifyCertificates"] ?? true,
   ].join('|');
 
   /// [settings] given by a caller are pooled by identity (callers pass const
@@ -88,7 +93,7 @@ class MClient {
           dnsSettings == null ? '' : dnsKey,
         );
         return rhttpPool.putIfAbsent(key, () {
-          var clientSettings = settings ?? _defaultSettings(reqcopyWith);
+          var clientSettings = settings ?? defaultSettings(reqcopyWith);
           // Added on top of the defaults: the DoH and custom DNS paths used
           // to replace them, dropping throwOnStatusCode: false, timeouts,
           // proxy and certificate settings.

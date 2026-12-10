@@ -33,10 +33,7 @@ class M3u8Downloader {
   final String? subDownloadDir;
 
   static var httpClient = MClient.httpClient(
-    settings: const ClientSettings(
-      throwOnStatusCode: false,
-      tlsSettings: TlsSettings(verifyCertificates: false),
-    ),
+    settings: const ClientSettings(throwOnStatusCode: false),
   );
 
   M3u8Downloader({

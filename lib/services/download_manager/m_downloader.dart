@@ -23,10 +23,7 @@ class MDownloader {
   final String? subDownloadDir;
 
   static var httpClient = MClient.httpClient(
-    settings: const ClientSettings(
-      throwOnStatusCode: false,
-      tlsSettings: TlsSettings(verifyCertificates: false),
-    ),
+    settings: const ClientSettings(throwOnStatusCode: false),
   );
 
   MDownloader({
