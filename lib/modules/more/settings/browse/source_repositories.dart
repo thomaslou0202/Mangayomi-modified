@@ -9,6 +9,8 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/services/extension_store_service.dart'
+    show LnreaderRepoRetiredException;
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -365,6 +367,12 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                                     repo,
                                   ]);
                                   botToast(l10n.repo_added);
+                                } on LnreaderRepoRetiredException {
+                                  if (context.mounted) {
+                                    setState(() => isLoading = false);
+                                  }
+                                  botToast(l10n.lnreader_repo_retired);
+                                  return;
                                 } catch (e, s) {
                                   if (context.mounted) {
                                     setState(() => isLoading = false);

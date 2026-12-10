@@ -4,7 +4,6 @@ import 'package:mangayomi/models/source.dart';
 import 'dart/service.dart';
 import 'javascript/service.dart';
 import 'mihon/service.dart';
-import 'lnreader/service.dart';
 import 'retired_runtime_service.dart';
 
 ExtensionService getExtensionService(Source source, String androidProxyServer) {
@@ -15,7 +14,7 @@ ExtensionService getExtensionService(Source source, String androidProxyServer) {
       source,
       androidProxyServer,
     ),
-    SourceCodeLanguage.lnreader => LNReaderExtensionService(source),
+    SourceCodeLanguage.lnreader ||
     SourceCodeLanguage.aidoku => RetiredRuntimeService(source),
   };
 }

@@ -10,7 +10,8 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
-/// Stands in for a source whose runtime the app no longer ships (Aidoku).
+/// Stands in for a source whose runtime the app no longer ships (LNReader,
+/// Aidoku).
 /// Such sources may still be installed, or come back from a backup or another
 /// device, so building their service must not crash: the synchronous calls
 /// the UI makes for headers, filters and preferences answer empty, and every
@@ -21,7 +22,10 @@ class RetiredRuntimeService implements ExtensionService {
   @override
   late Source source;
 
-  Never _retired() => throw RetiredRuntimeException(source.name ?? '');
+  Never _retired() => throw RetiredRuntimeException(
+    source.name ?? '',
+    runtime: source.sourceCodeLanguage.runtimeName,
+  );
 
   @override
   String get sourceBaseUrl => source.baseUrl ?? '';
@@ -55,8 +59,9 @@ class RetiredRuntimeService implements ExtensionService {
 }
 
 class RetiredRuntimeException implements Exception {
-  RetiredRuntimeException(this.sourceName);
+  RetiredRuntimeException(this.sourceName, {required this.runtime});
   final String sourceName;
+  final String runtime;
 
   @override
   String toString() {
@@ -70,10 +75,11 @@ class RetiredRuntimeException implements Exception {
       // No settings in this isolate: English it is.
     }
     try {
-      return lookupAppLocalizations(locale).source_runtime_retired(sourceName);
+      return lookupAppLocalizations(locale)
+          .source_runtime_retired(sourceName, runtime);
     } catch (_) {
       return lookupAppLocalizations(const Locale('en'))
-          .source_runtime_retired(sourceName);
+          .source_runtime_retired(sourceName, runtime);
     }
   }
 }

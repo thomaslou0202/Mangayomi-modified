@@ -34,7 +34,6 @@ class _CreateExtensionState extends State<CreateExtension> {
   late int _itemTypeIndex = widget.editSource?.itemType.index ?? 0;
   late int _languageIndex = switch (widget.editSource?.sourceCodeLanguage) {
     SourceCodeLanguage.javascript => 1,
-    SourceCodeLanguage.lnreader => 2,
     _ => 0,
   };
   static const List<String> _sourceTypeValues = ["single", "multi", "torrent"];
@@ -52,7 +51,6 @@ class _CreateExtensionState extends State<CreateExtension> {
     final languageLabels = [
       l10n.source_language_dart,
       l10n.source_language_javascript,
-      l10n.source_language_lnreader_compiled_js,
     ];
     return Scaffold(
       appBar: AppBar(
@@ -75,9 +73,8 @@ class _CreateExtensionState extends State<CreateExtension> {
                     ? null
                     : (v) => setState(() {
                         _sourceCodeLanguage = switch (v) {
-                          0 => SourceCodeLanguage.dart,
                           1 => SourceCodeLanguage.javascript,
-                          _ => SourceCodeLanguage.lnreader,
+                          _ => SourceCodeLanguage.dart,
                         };
                         _languageIndex = v;
                       }),

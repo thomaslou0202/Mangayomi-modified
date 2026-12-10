@@ -14,12 +14,28 @@ class ExtensionStoreFetchResult {
   final String indexUrl;
   final List<Source> sources;
 
+  /// The index is an LNReader plugin list. Its runtime is no longer shipped,
+  /// so [sources] is empty and the repository should be refused with a
+  /// message saying why, rather than added and left showing nothing.
+  final bool isLnreaderIndex;
+
   ExtensionStoreFetchResult({
     required this.name,
     this.website,
     required this.indexUrl,
     required this.sources,
+    this.isLnreaderIndex = false,
   });
+}
+
+/// Thrown when adding a repository that only lists LNReader plugins, so the
+/// screen can say that format is no longer supported instead of a generic
+/// "unsupported repository" or a raw error.
+class LnreaderRepoRetiredException implements Exception {
+  const LnreaderRepoRetiredException();
+
+  @override
+  String toString() => 'LNReader plugin repositories are no longer supported';
 }
 
 class ExtensionStoreService {
@@ -343,45 +359,9 @@ class ExtensionStoreService {
           continue;
         }
 
-        if (e['id'] is String &&
-            e['name'] != null &&
-            e['site'] != null &&
-            e['lang'] != null &&
-            e['version'] != null &&
-            e['url'] != null &&
-            e['iconUrl'] != null) {
-          final lang = convertLnreaderLang(e['lang']);
-          final src = Source()
-            ..apiUrl = ''
-            ..appMinVerReq = ''
-            ..dateFormat = ''
-            ..dateFormatLocale = ''
-            ..hasCloudflare = false
-            ..headers = ''
-            ..isActive = true
-            ..isAdded = false
-            ..isFullData = false
-            ..isNsfw = false
-            ..isPinned = false
-            ..lastUsed = false
-            ..sourceCode = ''
-            ..typeSource = ''
-            ..version = (e['version'] as String?) ?? '0.0.1'
-            ..versionLast = (e['version'] as String?) ?? '0.0.1'
-            ..isObsolete = false
-            ..isLocal = false
-            ..name = e['name'] as String?
-            ..lang = lang
-            ..baseUrl = (e['site'] as String?) ?? ''
-            ..sourceCodeUrl = (e['url'] as String?) ?? ''
-            ..sourceCodeLanguage = SourceCodeLanguage.lnreader
-            ..itemType = ItemType.novel
-            ..iconUrl = (e['iconUrl'] as String?) ?? ''
-            ..notes = "Performance might be poor due to limited engine";
-          src.id = 'lnreader-plugin-"${src.name}"."$lang"'.hashCode;
-          sources.add(src);
-          continue;
-        }
+        // LNReader plugins: their runtime is no longer shipped. Parsed as a
+        // Mangayomi source they would show up as broken extensions.
+        if (isLnreaderPluginEntry(e)) continue;
 
         // Native Mangayomi source or other supported JSON source
         try {
@@ -441,6 +421,7 @@ class ExtensionStoreService {
         website: repoWebsite,
         indexUrl: indexUrl,
         sources: sources,
+        isLnreaderIndex: isLnreaderPluginIndex(jsonList),
       );
     } catch (error, stackTrace) {
       recordError(error, stack: stackTrace, source: 'extension_store_service');
@@ -718,47 +699,22 @@ class ExtensionStoreService {
     );
   }
 
-  static String convertLnreaderLang(dynamic langOrMap) {
-    final lang = langOrMap is Map ? langOrMap['lang'] : langOrMap;
-    if (lang is String) {
-      final clean = lang.replaceAll('\u200e', '').trim();
-      switch (clean) {
-        case "العربية":
-          return "ar";
-        case "中文, 汉语, 漢語":
-          return "zh";
-        case "English":
-          return "en";
-        case "Français":
-          return "fr";
-        case "Bahasa Indonesia":
-          return "id";
-        case "日本語":
-          return "ja";
-        case "조선말, 한국어":
-          return "ko";
-        case "Polski":
-          return "pl";
-        case "Português":
-          return "pt";
-        case "Русский":
-          return "ru";
-        case "Español":
-          return "es";
-        case "ไทย":
-          return "th";
-        case "Türkçe":
-          return "tr";
-        case "Українська":
-          return "uk";
-        case "Tiếng Việt":
-          return "vi";
-        case "Multi":
-          return "all";
-        default:
-          return "all";
-      }
-    }
-    return "all";
-  }
+  /// One entry of an LNReader plugin index (string `id`, `site`, `url`,
+  /// `iconUrl`, ...). Mangayomi sources use an int id and `baseUrl`.
+  static bool isLnreaderPluginEntry(dynamic e) =>
+      e is Map &&
+      e['id'] is String &&
+      e['name'] != null &&
+      e['site'] != null &&
+      e['lang'] != null &&
+      e['version'] != null &&
+      e['url'] != null &&
+      e['iconUrl'] != null;
+
+  /// [decoded] is an LNReader plugin index: a non-empty list of nothing but
+  /// LNReader plugins.
+  static bool isLnreaderPluginIndex(dynamic decoded) =>
+      decoded is List &&
+      decoded.isNotEmpty &&
+      decoded.every(isLnreaderPluginEntry);
 }

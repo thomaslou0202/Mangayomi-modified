@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
@@ -17,43 +16,6 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
         .save(sourcePreference, source, sourcePref)
         .catchError((_) {}),
   );
-
-  if (source.sourceCodeLanguage == SourceCodeLanguage.lnreader &&
-      sourcePreference.key != null) {
-    final key = sourcePreference.key!;
-    dynamic val;
-    if (sourcePreference.listPreference != null) {
-      final p = sourcePreference.listPreference!;
-      val =
-          (p.entryValues != null &&
-              p.valueIndex != null &&
-              p.valueIndex! < p.entryValues!.length)
-          ? p.entryValues![p.valueIndex!]
-          : p.valueIndex;
-    } else if (sourcePreference.checkBoxPreference != null) {
-      val = sourcePreference.checkBoxPreference!.value;
-    } else if (sourcePreference.switchPreferenceCompat != null) {
-      val = sourcePreference.switchPreferenceCompat!.value;
-    } else if (sourcePreference.multiSelectListPreference != null) {
-      val = sourcePreference.multiSelectListPreference!.values;
-    } else if (sourcePreference.editTextPreference != null) {
-      val = sourcePreference.editTextPreference!.value;
-    }
-    if (val != null) {
-      if (source.id != null) {
-        final str = val is String ? val : jsonEncode(val);
-        final existing = sourcePreferenceRepository.findStringValueByKey(
-          source.id,
-          key,
-        );
-        unawaited(
-          sourcePreferenceRepository
-              .saveStringValue(source.id!, key, str, existing)
-              .catchError((_) {}),
-        );
-      }
-    }
-  }
 }
 
 dynamic getPreferenceValue(int sourceId, String key, {Source? source}) {

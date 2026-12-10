@@ -233,7 +233,23 @@ class Source {
 enum SourceCodeLanguage { dart, javascript, mihon, lnreader, aidoku }
 
 extension SourceRetirement on Source {
-  /// Its runtime is no longer shipped (Aidoku): it can only be migrated from,
-  /// and is shown and uninstalled as obsolete.
-  bool get isRetired => sourceCodeLanguage == SourceCodeLanguage.aidoku;
+  /// Its runtime is no longer shipped (LNReader, Aidoku): it can only be
+  /// migrated from, and is shown and uninstalled as obsolete.
+  bool get isRetired => sourceCodeLanguage.isRetired;
+}
+
+extension SourceCodeLanguageRetirement on SourceCodeLanguage {
+  /// The app no longer ships this runtime. The value stays in the enum
+  /// because it is stored by index; only its sources stop running.
+  bool get isRetired =>
+      this == SourceCodeLanguage.lnreader || this == SourceCodeLanguage.aidoku;
+
+  /// The runtime's user-facing name, for the "no longer supported" message.
+  String get runtimeName => switch (this) {
+    SourceCodeLanguage.dart => 'Dart',
+    SourceCodeLanguage.javascript => 'JavaScript',
+    SourceCodeLanguage.mihon => 'Mihon',
+    SourceCodeLanguage.lnreader => 'LNReader',
+    SourceCodeLanguage.aidoku => 'Aidoku',
+  };
 }

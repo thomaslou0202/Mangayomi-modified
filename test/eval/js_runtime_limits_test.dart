@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/js_errors.dart';
 import 'package:mangayomi/eval/javascript/service.dart';
 import 'package:mangayomi/eval/js_runtime.dart';
-import 'package:mangayomi/eval/lnreader/service.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/isolate_service.dart';
@@ -33,13 +32,6 @@ class DefaultExtension extends MProvider {
 $body
 }
 ''';
-
-Source _lnReaderSource(String plugin) => Source()
-  ..id = 9102
-  ..name = 'LimitTestLnReader'
-  ..baseUrl = 'https://example.com'
-  ..sourceCodeLanguage = SourceCodeLanguage.lnreader
-  ..sourceCode = plugin;
 
 /// flutter_qjs prints a "reference leak" report from every dispose; keep it
 /// out of the test log.
@@ -216,48 +208,6 @@ void main() {
         } finally {
           service.dispose();
         }
-      }),
-    );
-  });
-
-  group('LNReader source', () {
-    test(
-      'a loop is reported instead of being hidden behind an empty default',
-      () => _quiet(() async {
-        final stuck = _lnReaderSource('''
-exports.default = {
-  async popularNovels(page) { await null; while (true) {} },
-};
-''');
-
-        await expectLater(
-          _popularThroughWorkerPath(stuck),
-          throwsA(_limitError('seconds')),
-        );
-
-        final healthy = _lnReaderSource('''
-exports.default = {
-  async popularNovels(page) {
-    return [{ name: "ok", path: "/ok", cover: "" }];
-  },
-};
-''');
-        final next = await _popularThroughWorkerPath(healthy);
-        expect(next.list.single.name, 'ok');
-      }),
-    );
-
-    test(
-      'a loop while loading the plugin is reported and the engine freed',
-      () => _quiet(() async {
-        final service = LNReaderExtensionService(
-          _lnReaderSource('while (true) {}\nexports.default = {};'),
-        );
-        await expectLater(
-          service.getPopular(1),
-          throwsA(_limitError('loading the source')),
-        );
-        service.dispose();
       }),
     );
   });

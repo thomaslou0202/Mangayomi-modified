@@ -1008,7 +1008,6 @@
   "source_type_torrent": "Torrent",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "LNReader kompiliertes JS",
   "source_created_successfully": "Quelle erfolgreich erstellt",
   "source_already_exists": "Quelle existiert bereits",
   "error_when_creating_source": "Fehler beim Erstellen der Quelle",

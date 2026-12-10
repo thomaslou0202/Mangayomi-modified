@@ -995,7 +995,6 @@
   "source_type_torrent": "torrent",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "JS terkompilasi LNReader",
   "source_created_successfully": "Sumber berhasil dibuat",
   "source_already_exists": "Sumber sudah ada",
   "error_when_creating_source": "Kesalahan saat membuat sumber",

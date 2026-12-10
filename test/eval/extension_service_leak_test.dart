@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/javascript/service.dart';
 import 'package:mangayomi/eval/js_runtime.dart';
-import 'package:mangayomi/eval/lnreader/service.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/utils/native_resources.dart';
 
@@ -22,14 +21,6 @@ Source _jsSource() => Source()
 class DefaultExtension extends MProvider {
   getHeaders(url) { return { "Referer": url }; }
 }
-''';
-
-Source _lnReaderSource() => Source()
-  ..id = 9002
-  ..name = 'LeakTestLnReader'
-  ..sourceCodeLanguage = SourceCodeLanguage.lnreader
-  ..sourceCode = '''
-exports.default = { headers: { "Referer": "https://example.com" } };
 ''';
 
 /// getHeaders is synchronous and forces the runtime to be created and the
@@ -69,22 +60,6 @@ void main() {
   });
 
   test(
-    '$rounds LNReader services created and disposed leave no live runtime',
-    () {
-      _quiet(() {
-        for (var i = 0; i < rounds; i++) {
-          final service = LNReaderExtensionService(_lnReaderSource());
-          _use(service);
-          expect(liveJsRuntimes, 1);
-          service.dispose();
-        }
-      });
-      expect(liveJsRuntimes, 0);
-      expect(NativeResources.liveHere, 0);
-    },
-  );
-
-  test(
     'a skipped dispose is caught by the count',
     () => _quiet(() {
       // The other tests are only worth anything if a leak actually moves the
@@ -92,14 +67,11 @@ void main() {
       final leaked = <ExtensionService>[];
       for (var i = 0; i < 10; i++) {
         final js = JsExtensionService(_jsSource());
-        final ln = LNReaderExtensionService(_lnReaderSource());
         _use(js);
-        _use(ln);
-        js.dispose();
         if (i.isEven) {
-          leaked.add(ln);
+          leaked.add(js);
         } else {
-          ln.dispose();
+          js.dispose();
         }
       }
       expect(liveJsRuntimes, 5);
@@ -128,7 +100,7 @@ void main() {
       } catch (_) {}
       expect(liveJsRuntimes, 0);
 
-      final service = LNReaderExtensionService(_lnReaderSource());
+      final service = JsExtensionService(_jsSource());
       _use(service);
       service.dispose();
       service.dispose();

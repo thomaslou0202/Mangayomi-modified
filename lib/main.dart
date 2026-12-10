@@ -37,6 +37,7 @@ import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/modules/more/settings/appearance/providers/theme_mode_state_provider.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/library_updater.dart';
+import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/m_extension_server.dart';
@@ -332,6 +333,12 @@ class _MyAppState extends ConsumerState<MyApp>
       });
     });
 
+    // Opened right away rather than with the launch sync above: the server
+    // only pushes changes made after the feed is up, and that sync covers the
+    // ones from before.
+    _syncPush.update();
+    ref.listenManual(synchingProvider(syncId: 1), (_, _) => _syncPush.update());
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MExtensionServerPlatform(ref).startServer();
       if (ref.read(clearChapterCacheOnAppLaunchStateProvider)) {
@@ -345,6 +352,7 @@ class _MyAppState extends ConsumerState<MyApp>
   }
 
   late final GoRouter _router;
+  late final _syncPush = SyncPush(ref);
   bool _inReader = false;
 
   // Closing a reader in a window that stays open fires no lifecycle change,
@@ -380,6 +388,7 @@ class _MyAppState extends ConsumerState<MyApp>
       // Lock the app when going to background (if lock is enabled), or note
       // when it left for a lock delay to count from.
       if (_backgroundedAt == null) unawaited(handoffSync(ref, leaving: true));
+      _syncPush.update(foreground: false);
       _backgroundedAt ??= DateTime.now();
       final lockEnabled = ref.read(appLockEnabledStateProvider);
       if (lockEnabled && ref.read(appLockDelayStateProvider) == 0) {
@@ -401,6 +410,7 @@ class _MyAppState extends ConsumerState<MyApp>
       // time.
       unawaited(_autoUpdateLibrary());
       unawaited(handoffSync(ref, leaving: false));
+      _syncPush.update(foreground: true);
     }
   }
 
@@ -536,6 +546,7 @@ class _MyAppState extends ConsumerState<MyApp>
     FlutterForegroundTask.removeTaskDataCallback(BackgroundWork.handleAction);
     WidgetsBinding.instance.removeObserver(this);
     _router.routerDelegate.removeListener(_onRouteChanged);
+    _syncPush.dispose();
     if (!isMobile) {
       windowManager.removeListener(this);
       WindowGeometry.save();

@@ -9,11 +9,13 @@ void main() {
     Source sourceIn(SourceCodeLanguage language) =>
         Source()..sourceCodeLanguage = language;
 
-    test('moves every extension type except Aidoku off the root isolate', () {
+    test('moves every extension type except retired ones off the root '
+        'isolate', () {
       for (final language in SourceCodeLanguage.values) {
         expect(
           runsInWorkerIsolate(sourceIn(language)),
-          language != SourceCodeLanguage.aidoku,
+          language != SourceCodeLanguage.aidoku &&
+              language != SourceCodeLanguage.lnreader,
           reason: '$language',
         );
       }

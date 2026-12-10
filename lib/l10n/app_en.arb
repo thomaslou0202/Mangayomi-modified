@@ -441,7 +441,6 @@
   "source_type_torrent": "torrent",
   "source_language_dart": "Dart",
   "source_language_javascript": "JavaScript",
-  "source_language_lnreader_compiled_js": "LNReader compiled JS",
   "source_created_successfully": "Source created successfully",
   "source_already_exists": "Source already exists",
   "error_when_creating_source": "Error when creating source",
@@ -2197,6 +2196,7 @@
   },
   "memory_reset_hint": "Toggle off and on in settings to reset",
   "hide_action": "Hide",
-  "source_runtime_retired": "{name} used the Aidoku runtime, which is no longer supported. Migrate its entries to another source.",
-  "@source_runtime_retired": {"placeholders": {"name": {"type": "String"}}}
+  "source_runtime_retired": "{name} used the {runtime} runtime, which is no longer supported. Migrate its entries to another source.",
+  "@source_runtime_retired": {"placeholders": {"name": {"type": "String"}, "runtime": {"type": "String"}}},
+  "lnreader_repo_retired": "This is an LNReader plugin repository. LNReader plugins are no longer supported."
 }

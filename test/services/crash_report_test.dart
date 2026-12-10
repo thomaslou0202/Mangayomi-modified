@@ -357,18 +357,6 @@ void main() {
       );
     });
 
-    test('and an LNReader plugin returning nothing usable', () {
-      // #936, in both the old wording and the clearer one that replaced it.
-      expect(isExtensionFailure('path is null'), true);
-      expect(
-        isExtensionFailure(
-          'Exception: The source returned a novel with no path, so it cannot '
-          'be opened. This is the extension rather than Mangayomi.',
-        ),
-        true,
-      );
-    });
-
     test('uses the recorder source when the exception text is generic', () {
       // #961: the message itself is a normal FormatException. The source tag
       // is what proves the malformed value came back from an extension.

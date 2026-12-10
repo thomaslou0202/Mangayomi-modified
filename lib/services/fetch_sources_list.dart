@@ -49,64 +49,30 @@ Future<List<Source>> fetchRepoSources({
         .where(
           (source) =>
               source.itemType == itemType &&
-              // Aidoku is no longer shipped: its sources are not offered.
-              source.sourceCodeLanguage != SourceCodeLanguage.aidoku &&
-              (source.sourceCodeLanguage == SourceCodeLanguage.lnreader ||
-                  source.appMinVerReq == null ||
+              // Retired runtimes (LNReader, Aidoku) are no longer shipped:
+              // their sources are not offered.
+              !source.isRetired &&
+              (source.appMinVerReq == null ||
                   source.appMinVerReq!.isEmpty ||
                   compareVersions(info.version, source.appMinVerReq!) > -1),
         )
         .toList();
   } else {
-    // Fallback parsing for non-Mihon direct JSON lists (LNReader or custom format)
+    // Fallback parsing for non-Mihon direct JSON lists (custom format)
     try {
       final req = await http.get(Uri.parse(url));
       if (req.statusCode == 200) {
         final decoded = jsonDecode(req.body);
         if (decoded is List) {
           sourceList = decoded
-              .expand((e) sync* {
-                if (e['id'] is String &&
-                    e['name'] != null &&
-                    e['site'] != null &&
-                    e['lang'] != null &&
-                    e['version'] != null &&
-                    e['url'] != null &&
-                    e['iconUrl'] != null) {
-                  final src = Source.fromJson(e)
-                    ..apiUrl = ''
-                    ..appMinVerReq = ''
-                    ..dateFormat = ''
-                    ..dateFormatLocale = ''
-                    ..hasCloudflare = false
-                    ..headers = ''
-                    ..isActive = true
-                    ..isAdded = false
-                    ..isFullData = false
-                    ..isNsfw = false
-                    ..isPinned = false
-                    ..lastUsed = false
-                    ..sourceCode = ''
-                    ..typeSource = ''
-                    ..versionLast = e['version'] ?? '0.0.1'
-                    ..isObsolete = false
-                    ..isLocal = false
-                    ..lang = _convertLang(e)
-                    ..baseUrl = e['site']
-                    ..sourceCodeUrl = e['url']
-                    ..sourceCodeLanguage = SourceCodeLanguage.lnreader
-                    ..itemType = ItemType.novel
-                    ..notes = "Performance might be poor due to limited engine";
-                  src.id =
-                      'lnreader-plugin-"${src.name}"."${src.lang}"'.hashCode;
-                  yield src;
-                } else {
-                  yield Source.fromJson(e);
-                }
-              })
+              // An LNReader plugin index added before that runtime was
+              // retired lists nothing now, rather than failing to load.
+              .where((e) => !ExtensionStoreService.isLnreaderPluginEntry(e))
+              .map((e) => Source.fromJson(e))
               .where(
                 (source) =>
                     source.itemType == itemType &&
+                    !source.isRetired &&
                     (source.appMinVerReq == null ||
                         source.appMinVerReq!.isEmpty ||
                         compareVersions(info.version, source.appMinVerReq!) >
@@ -681,8 +647,4 @@ Future<List<SourcePreference>?> fetchPreferencesDalvik(
     recordError(error, stack: stackTrace, source: 'fetch_sources_list');
     return null;
   }
-}
-
-String _convertLang(dynamic e) {
-  return ExtensionStoreService.convertLnreaderLang(e);
 }
