@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:mangayomi/modules/manga/reader/image_view_vertical.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:mangayomi/modules/manga/reader/utils/reader_motion.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -114,6 +115,7 @@ class _DoublePageViewState extends State<DoublePageView>
   late final AnimationController _doubleTapController;
   Animation<Matrix4>? _doubleTapAnimation;
   bool _wasZoomed = false;
+  int _pointers = 0;
 
   Duration _doubleTapAnimationDuration() => ReaderMotion.doubleTapZoom(
     settingsRepository.current.doubleTapAnimationSpeed,
@@ -124,10 +126,16 @@ class _DoublePageViewState extends State<DoublePageView>
     if (animation != null) _zoom.transformation.value = animation.value;
   }
 
+  // Two fingers on the spread count as zoomed so the reader stops the
+  // PageView scrolling: InteractiveViewer only claims a pinch once the span
+  // has changed by 18px, and on Android the PageView's drag takes a
+  // horizontal pinch well before that. photo_view's recognizer claimed the
+  // gesture as soon as a second finger moved.
   void _onTransformChanged() {
-    final zoomed = _zoom.scale > 1.01;
+    final zoomed = _zoom.scale > 1.01 || _pointers > 1;
     if (zoomed == _wasZoomed) return;
-    _wasZoomed = zoomed;
+    // setState rebuilds the gesture settings below for the new state.
+    setState(() => _wasZoomed = zoomed);
     widget.onZoomChanged?.call(zoomed);
   }
 
@@ -135,10 +143,8 @@ class _DoublePageViewState extends State<DoublePageView>
   void initState() {
     super.initState();
     if (widget.isPagedMode) {
-      _doubleTapController = AnimationController(
-        duration: _doubleTapAnimationDuration(),
-        vsync: this,
-      )..addListener(_onDoubleTapTick);
+      _doubleTapController = AnimationController(vsync: this)
+        ..addListener(_onDoubleTapTick);
       _zoom.transformation.addListener(_onTransformChanged);
       widget.onControllerChanged?.call(_zoom, true);
     }
@@ -169,7 +175,9 @@ class _DoublePageViewState extends State<DoublePageView>
             curve: Curves.easeInOutQuad,
           ),
         );
-    _doubleTapController.forward(from: 0);
+    _doubleTapController
+      ..duration = _doubleTapAnimationDuration()
+      ..forward(from: 0);
   }
 
   @override
@@ -202,25 +210,56 @@ class _DoublePageViewState extends State<DoublePageView>
     return LayoutBuilder(
       builder: (context, constraints) {
         _zoom.viewport = constraints.biggest;
-        return InteractiveViewer(
-          transformationController: _zoom.transformation,
-          maxScale: 8,
-          // The reader handles the mouse wheel itself (Ctrl+wheel zooms,
-          // the plain wheel turns the page or pans); an infinite factor
-          // makes InteractiveViewer's own wheel zoom a no-op. Pinch is not
-          // affected.
-          scaleFactor: double.infinity,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            // The child is the unzoomed spread, so this is a viewport point
-            // whenever the spread is at 1x, which is when it zooms in.
-            onDoubleTapDown: (details) => _toggleScale(details.localPosition),
-            onDoubleTap: () {},
-            child: Center(child: _buildPageRow()),
+        final media = MediaQuery.of(context);
+        return Listener(
+          onPointerDown: (_) => _countPointer(1),
+          onPointerUp: (_) => _countPointer(-1),
+          onPointerCancel: (_) => _countPointer(-1),
+          // At fit InteractiveViewer may only pinch: its recognizer, deeper
+          // than the PageView's, claimed a fast swipe whose first move passed
+          // both slops, and the page did not turn. An infinite pan slop
+          // leaves it the 18px span change of a pinch. Its children get the
+          // real settings back, or a swipe would count as a tap.
+          child: MediaQuery(
+            data: _wasZoomed
+                ? media
+                : media.copyWith(
+                    gestureSettings: const DeviceGestureSettings(
+                      touchSlop: double.infinity,
+                    ),
+                  ),
+            child: InteractiveViewer(
+              transformationController: _zoom.transformation,
+              // Its default 0.8 let a pinch leave the spread smaller than fit.
+              minScale: 1,
+              maxScale: 8,
+              // The reader handles the mouse wheel itself (Ctrl+wheel zooms,
+              // the plain wheel turns the page or pans); an infinite factor
+              // makes InteractiveViewer's own wheel zoom a no-op. Pinch is not
+              // affected.
+              scaleFactor: double.infinity,
+              child: MediaQuery(
+                data: media,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  // The child is the unzoomed spread, so this is a viewport point
+                  // whenever the spread is at 1x, which is when it zooms in.
+                  onDoubleTapDown: (details) =>
+                      _toggleScale(details.localPosition),
+                  onDoubleTap: () {},
+                  child: Center(child: _buildPageRow()),
+                ),
+              ),
+            ),
           ),
         );
       },
     );
+  }
+
+  void _countPointer(int delta) {
+    _pointers = (_pointers + delta).clamp(0, 10);
+    _onTransformChanged();
   }
 
   Widget _buildVerticalMode() {
