@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +13,7 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/utils/image_cache_key.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:path/path.dart' as p;
 
@@ -200,8 +199,10 @@ Future<File?> _getCachedImageFile(String url, {String? cacheKey}) async {
   try {
     // Cache files are named exactly by their md5 key, so the path can be
     // built directly — listing the whole cache directory to find one file
-    // scaled with the cache size.
-    final String key = cacheKey ?? keyToMd5(url);
+    // scaled with the cache size. Named the same way the provider names
+    // them (see imageCacheFileName): hashing the raw URL here missed every
+    // loopback-proxied page and any URL the provider got trimmed.
+    final String key = imageCacheFileName(url, cacheKey: cacheKey);
     final Directory cacheImagesDirectory = await StorageProvider()
         .getCacheDirectory('cacheimagemanga');
     final file = File(p.join(cacheImagesDirectory.path, key));
@@ -213,6 +214,3 @@ Future<File?> _getCachedImageFile(String url, {String? cacheKey}) async {
   }
   return null;
 }
-
-/// get md5 from key
-String keyToMd5(String key) => md5.convert(utf8.encode(key)).toString();
