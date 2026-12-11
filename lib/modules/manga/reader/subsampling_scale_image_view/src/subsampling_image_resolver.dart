@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/image_cache_key.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/utils/log/report_swallowed.dart';
 
@@ -30,7 +31,7 @@ Future<File?> findCachedImageFile(String url, String? cacheFolderName) async {
 
     for (final baseDir in dirs) {
       for (final folder in foldersToCheck) {
-        final file = File('${baseDir.path}/$folder/$hash');
+        final file = File(p.join(baseDir.path, folder, hash));
         if (file.existsSync()) {
           return file;
         }
