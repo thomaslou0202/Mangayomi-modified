@@ -27,7 +27,7 @@ part 'myanimelist.g.dart';
 class MyAnimeList extends _$MyAnimeList
     with ExpiringOAuthTracker
     implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   static const _baseOAuthUrl = 'https://myanimelist.net/v1/oauth2';
   static const _baseApiUrl = 'https://api.myanimelist.net/v2';
   String codeVerifier = "";

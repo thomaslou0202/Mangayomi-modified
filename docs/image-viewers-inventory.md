@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | `photo_view` | `pubspec.yaml` 直接依賴 `^0.15.0` | 0.15.0 | 公開 API |
 | `extended_image` | ~~`pubspec.yaml` 直接依賴 `^10.1.0`~~ 已移除（#58） | — | `cached_network.dart` 改用 Flutter `Image`＋自寫的 `BytesResizeImage`（`lib/utils/bytes_resize_image.dart`） |
-| `extended_image_library` | 直接依賴 `^5.0.1`（#58 起，待 #59 移除） | 5.0.1 | **私有 API**：`src/extended_image_provider.dart`、`src/platform.dart`、`src/network/extended_network_image_provider.dart`，檔頭用 `implementation_imports`、`depend_on_referenced_packages` 壓掉警告；升級套件時隨時可能壞 |
+| `extended_image_library` | ~~直接依賴 `^5.0.1`~~ 已移除（#59） | — | provider 改成直接繼承 `ImageProvider<CustomExtendedNetworkImageProvider>`；`keyToMd5` 與快取檔名算法移到 `lib/utils/image_cache_key.dart` |
 | 自製 SSIV | `lib/modules/manga/reader/subsampling_scale_image_view/`（約 3,400 行）+ `lib/ffi/image_decoder.cpp` | — | — |
 
 ## 各自在哪些檔案
@@ -39,7 +39,7 @@
 
 | 檔案 | 用到的東西 | 用途 |
 | --- | --- | --- |
-| `lib/services/http/custom_extended_image_provider.dart` | `ExtendedImageProvider` mixin、`ExtendedNetworkImageProvider` 介面、`platform.dart`（`keyToMd5`） | `CustomExtendedNetworkImageProvider`：全 App 網路圖片的 provider。實作都是自己的：`MClient` 下載（含 Cloudflare、標頭）、磁碟快取（依資料夾 `cacheimagecover`／`cacheimagemanga`、`cacheMaxAge`）、500 MB LRU 清理、同一網址併發去重、重試退避、失敗冷卻、data URI、iOS AVIF 備援 |
+| `lib/services/http/custom_extended_image_provider.dart` | ~~`ExtendedImageProvider` mixin、`ExtendedNetworkImageProvider` 介面、`platform.dart`（`keyToMd5`）~~ #59 起不再依賴 | `CustomExtendedNetworkImageProvider`：全 App 網路圖片的 provider。實作都是自己的：`MClient` 下載（含 Cloudflare、標頭）、磁碟快取（依資料夾 `cacheimagecover`／`cacheimagemanga`、`cacheMaxAge`）、500 MB LRU 清理、同一網址併發去重、重試退避、失敗冷卻、data URI、iOS AVIF 備援 |
 | `lib/modules/widgets/custom_extended_image_provider.dart` | 只是 re-export 上面那個檔 | 讓 `lib/modules` 的舊 import 路徑繼續可用 |
 | `lib/utils/cached_network.dart` | `ExtendedImage`（`mode: ExtendedImageMode.none`）、`ExtendedResizeImage`（依 `maxBytes` 降採樣）、`ExtendedNetworkImageProvider` | `coverProvider()`（12 個檔案用，縮圖封面）、`cachedNetworkImage()`（5 個檔案）、`cachedCompressedNetworkImage()`（2 個檔案） |
 | `lib/modules/browse/sources/widgets/source_list_tile.dart` | 經 `cachedNetworkImage(useCustomNetworkImage: false)` 用到原版 `ExtendedNetworkImageProvider` | 來源圖示；全 App 唯一不走 `MClient` 的網路圖片 |
@@ -93,10 +93,10 @@
 
 1. **預覽對話框改 `InteractiveViewer`**（3 個檔案，邏輯簡單）。
 2. **`cached_network.dart` 改用 Flutter `Image`** 加 `errorBuilder`；`ExtendedResizeImage` 換成依尺寸的 `ResizeImage` 或自寫包裝；來源圖示改走 `CustomExtendedNetworkImageProvider`（順便讓它也吃 DoH／Cookie 設定）。做完 `extended_image` 就可以從 `pubspec.yaml` 拿掉。
-3. **`CustomExtendedNetworkImageProvider` 脫離 `extended_image_library`**：改成繼承 `ImageProvider<自己的 key>`，自己放 `keyToMd5`。這步之後 `extended_image_library` 也不再需要，順便消掉私有 API 的升級風險。要注意 `==`／`hashCode` 與 `obtainKey` 的行為不能變，否則 `imageCache` 會失效或重複解碼。
+3. **`CustomExtendedNetworkImageProvider` 脫離 `extended_image_library`**：改成繼承 `ImageProvider<自己的 key>`，自己放 `keyToMd5`。這步之後 `extended_image_library` 也不再需要，順便消掉私有 API 的升級風險。要注意 `==`／`hashCode` 與 `obtainKey` 的行為不能變，否則 `imageCache` 會失效或重複解碼。（#59 已完成）
 4. **雙頁模式換掉 photo_view**：工作量最大、最需要實機測（觸控、滑鼠滾輪、鍵盤縮放、放大後平移到邊緣翻頁）。做完 `photo_view` 才能移除。
 
 ## 盤點時順便發現（未修改）
 
-- **快取檔名的算法有三份，而且不完全一致**：provider 寫檔用 `keyToMd5(normalizeCacheUrl(url))`（網址先 `trim()`，本機 `127.0.0.1:<port>/image/...` 會去掉 port），但 `others.dart` 的 `_getCachedImageFile()` 和 `subsampling_image_resolver.dart` 的 `findCachedImageFile()` 都直接 md5 原始網址。一般網址結果相同；但走本機 loopback 圖片伺服器（`http://127.0.0.1:<port>/image/...`）時，兩邊都找不到剛下載的快取檔：SSIV 會退回「把解碼後的圖重新編碼成 PNG 暫存檔」的慢路徑，`getImageBytes` 會多等 3 秒再失敗。`_getCachedImageFile()` 另外沒有 `trim()`，網址前後有空白時也會對不上（resolver 拿的是 provider 已 trim 的網址，不受影響）。收斂第 3 步時可以一起統一成同一個函式。
-- `keyToMd5` 同時存在於 `extended_image_library/src/platform.dart` 和 `lib/utils/extensions/others.dart`，`subsampling_image_resolver.dart` 另有一份 `md5HashString`，三者實作相同。
+- **快取檔名的算法有三份，而且不完全一致**：provider 寫檔用 `keyToMd5(normalizeCacheUrl(url))`（網址先 `trim()`，本機 `127.0.0.1:<port>/image/...` 會去掉 port），但 `others.dart` 的 `_getCachedImageFile()` 和 `subsampling_image_resolver.dart` 的 `findCachedImageFile()` 都直接 md5 原始網址。一般網址結果相同；但走本機 loopback 圖片伺服器（`http://127.0.0.1:<port>/image/...`）時，兩邊都找不到剛下載的快取檔：SSIV 會退回「把解碼後的圖重新編碼成 PNG 暫存檔」的慢路徑，`getImageBytes` 會多等 3 秒再失敗。`_getCachedImageFile()` 另外沒有 `trim()`，網址前後有空白時也會對不上（resolver 拿的是 provider 已 trim 的網址，不受影響）。收斂第 3 步時可以一起統一成同一個函式。（#59 已處理：三處都改用 `imageCacheFileName()`。）
+- `keyToMd5` 同時存在於 `extended_image_library/src/platform.dart` 和 `lib/utils/extensions/others.dart`，`subsampling_image_resolver.dart` 另有一份 `md5HashString`，三者實作相同。（#59 已合併成 `lib/utils/image_cache_key.dart` 的一份。）
