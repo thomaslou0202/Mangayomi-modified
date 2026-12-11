@@ -1,21 +1,19 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
+import 'package:mangayomi/utils/image_cache_key.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/utils/log/report_swallowed.dart';
 
-String md5HashString(String input) {
-  return md5.convert(utf8.encode(input)).toString();
-}
-
 Future<File?> findCachedImageFile(String url, String? cacheFolderName) async {
   try {
-    final hash = md5HashString(url);
+    // Must match the name the network provider writes; hashing the raw URL
+    // missed loopback-proxied pages and sent them down the slow re-encode
+    // path.
+    final hash = imageCacheFileName(url);
     final foldersToCheck = [?cacheFolderName, 'cacheimagemanga', 'cacheimage'];
 
     final dirs = <Directory>[];
