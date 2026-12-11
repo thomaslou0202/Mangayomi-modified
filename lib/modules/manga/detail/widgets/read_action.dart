@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/more/providers/incognito_mode_state_provider.dart';
@@ -37,6 +38,14 @@ Chapter? firstUnreadChapterFor(Manga manga) {
   );
 }
 
+// The anime player writes its history entry as it closes, after this page
+// has already rebuilt for the saved position, so reading history once left
+// the button naming the episode watched before.
+final _historyChangesProvider = StreamProvider.autoDispose
+    .family<List<History>, int>(
+      (ref, mangaId) => historyRepository.watchByMangaId(mangaId),
+    );
+
 /// The page's one main action, under the header: resume where the reader
 /// stopped, or start the series. It replaces a floating button that covered
 /// the chapter list it was about.
@@ -51,6 +60,7 @@ class ReadActionButton extends ConsumerWidget {
     final chapters = manga.chaptersFromCurrentSource.toList();
     if (chapters.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;
+    if (manga.id != null) ref.watch(_historyChangesProvider(manga.id!));
     final resume = resumeChapterFor(
       manga,
       incognito: ref.watch(incognitoModeStateProvider),

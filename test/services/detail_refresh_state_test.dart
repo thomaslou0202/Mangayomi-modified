@@ -22,6 +22,7 @@ import 'package:mangayomi/modules/manga/detail/providers/update_manga_detail_pro
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_provider.dart';
 import 'package:mangayomi/modules/manga/download/providers/download_gate.dart';
@@ -456,6 +457,25 @@ void main() {
       expect(firstUnreadChapterFor(work)?.id, 11);
     },
   );
+
+  test('a history entry written later reaches the resume button', () async {
+    // The anime player writes its entry as it closes, after the detail page
+    // has rebuilt; the button watches this stream to pick it up.
+    final changes = historyRepository.watchByMangaId(1).first;
+    db.writeTxnSync(() {
+      final history = History(
+        id: 30,
+        mangaId: 1,
+        chapterId: 10,
+        itemType: ItemType.manga,
+        date: '1000',
+      )..chapter.value = db.chapters.getSync(10);
+      db.historys.putSync(history);
+      history.chapter.saveSync();
+    });
+    await changes.timeout(const Duration(seconds: 5));
+    expect(resumeChapterFor(db.mangas.getSync(1)!, incognito: false)?.id, 10);
+  });
 
   test('duplicate labels merge references and leave one chapter', () async {
     db.writeTxnSync(() {

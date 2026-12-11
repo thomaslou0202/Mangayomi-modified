@@ -14,6 +14,10 @@ class HistoryRepository {
   History? findByMangaId(int mangaId) =>
       isar.historys.where().mangaIdEqualTo(mangaId).findFirstSync();
 
+  /// Emits whenever [mangaId]'s history entry is written.
+  Stream<List<History>> watchByMangaId(int mangaId) =>
+      isar.historys.where().mangaIdEqualTo(mangaId).watch();
+
   bool isEmptyForManga(int? mangaId) => mangaId == null
       ? true
       : isar.historys.where().mangaIdEqualTo(mangaId).isEmptySync();
