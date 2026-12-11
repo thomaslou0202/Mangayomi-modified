@@ -100,7 +100,7 @@ Track applyBangumiCollection(
 class Bangumi extends _$Bangumi
     with ExpiringOAuthTracker
     implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   static const _oAuthUrl = 'https://bgm.tv/oauth';
   static const _apiUrl = 'https://api.bgm.tv/v0';
 
