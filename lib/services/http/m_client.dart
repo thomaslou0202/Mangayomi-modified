@@ -23,6 +23,7 @@ import 'package:http/io_client.dart';
 import 'package:mangayomi/services/http/rhttp/src/model/settings.dart';
 import 'package:mangayomi/utils/log/log.dart';
 import 'package:mangayomi/services/http/rhttp/rhttp.dart' as rhttp;
+import 'package:mangayomi/services/http/dns_http_client.dart';
 import 'package:mangayomi/services/http/doh/doh_resolver.dart';
 import 'package:mangayomi/services/http/doh/doh_providers.dart';
 import 'package:mangayomi/services/http/doh/doh_custom_store.dart';
@@ -108,7 +109,28 @@ class MClient {
         reportSwallowed(e, st, context: 'MClient: create shared rhttp client');
       }
     }
-    return defaultClient;
+    return dartClient(dnsSettings: dnsSettings, dnsKey: dnsKey);
+  }
+
+  /// Dart clients that resolve through DoH or custom DNS, one per [dnsKey]
+  /// like [rhttpPool], so connections are reused instead of each request
+  /// opening a new `HttpClient`.
+  static final Map<String, Client> dartDnsPool = {};
+
+  /// The Dart `IOClient` used for `useDartHttpClient` and when rhttp cannot
+  /// be created. It used to always be [defaultClient], which resolves with
+  /// the system DNS, so those requests ignored the user's DoH setting.
+  @visibleForTesting
+  static Client dartClient({DnsSettings? dnsSettings, String dnsKey = ''}) {
+    // Only the dynamic form is built by [init]; a static one is not mapped
+    // here and keeps the system resolver as before.
+    if (dnsSettings is! DynamicDnsSettings || dnsKey.isEmpty) {
+      return defaultClient;
+    }
+    return dartDnsPool.putIfAbsent(
+      dnsKey,
+      () => _SharedClient(IOClient(createDnsHttpClient(dnsSettings.resolver))),
+    );
   }
 
   static MHttpClient init({
