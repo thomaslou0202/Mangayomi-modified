@@ -4,6 +4,7 @@ import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/trackers/anilist.dart';
+import 'package:mangayomi/services/trackers/bangumi.dart';
 import 'package:mangayomi/services/trackers/base_tracker.dart';
 import 'package:mangayomi/services/trackers/kitsu.dart';
 import 'package:mangayomi/services/trackers/local_tracker.dart';
@@ -83,6 +84,13 @@ class TrackState extends _$TrackState {
       ),
       6 => widgetRef.read(
         localTrackerProvider(
+          syncId: syncId,
+          itemType: itemType,
+          widgetRef: widgetRef,
+        ).notifier,
+      ),
+      7 => widgetRef.read(
+        bangumiProvider(
           syncId: syncId,
           itemType: itemType,
           widgetRef: widgetRef,
@@ -176,7 +184,8 @@ class TrackState extends _$TrackState {
       findManga = await tracker.update(newTrack, _isManga);
     } else if (syncId == TrackerProviders.simkl.syncId) {
       findManga = await tracker.findLibItem(newTrack, _isManga);
-    } else if (syncId == TrackerProviders.trakt.syncId) {
+    } else if (syncId == TrackerProviders.trakt.syncId ||
+        syncId == TrackerProviders.bangumi.syncId) {
       findManga = await tracker.findLibItem(newTrack, _isManga);
     }
     writeBack(findManga!);

@@ -96,6 +96,11 @@ TrackStatus toTrackStatus(TrackStatus status, ItemType itemType, int syncId) {
       "Simkl",
       const Color.fromRGBO(8, 8, 8, 1),
     ),
+    7 => (
+      "assets/trackers_icons/tracker_bangumi.png",
+      "Bangumi",
+      const Color.fromRGBO(240, 145, 153, 1),
+    ),
     6 => (
       "assets/trackers_icons/tracker_local.png",
       "Local",

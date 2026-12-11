@@ -284,6 +284,7 @@ class RouterNotifier extends ChangeNotifier {
         url: data["url"]!,
         title: data['title']!,
         focusComments: data['focusComments'] == true,
+        commentsFallbackUrl: data['commentsFallbackUrl'],
       ),
     ),
     _genericRoute<(bool, int)>(
