@@ -22,7 +22,7 @@ Future<List<SequelItem>> fetchSequels(
   if (malUsername == null && anilistUsername == null) {
     return [];
   }
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   try {
     final url = Uri.parse("https://chiaki.site/?/tools/sequel_locator_fetch");
     final res = await http.post(

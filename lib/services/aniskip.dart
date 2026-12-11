@@ -11,10 +11,7 @@ class AniSkip extends _$AniSkip {
   // AniSkip is optional playback metadata and deliberately falls back to no
   // skip markers when its API is unavailable. A challenge here must not imply
   // that the independently loaded video is blocked.
-  final http = MClient.init(
-    reqcopyWith: {'useDartHttpClient': true},
-    showCloudFlareError: false,
-  );
+  final http = MClient.init(showCloudFlareError: false);
   @override
   void build() {}
 

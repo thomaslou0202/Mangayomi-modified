@@ -24,7 +24,7 @@ part 'trakt_tv.g.dart';
 class TraktTv extends _$TraktTv
     with ExpiringOAuthTracker
     implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   static const _baseOAuthUrl = 'https://api.trakt.tv/oauth';
   static const _baseApiUrl = 'https://api.trakt.tv';
   static final _isDesktop = Platform.isWindows;

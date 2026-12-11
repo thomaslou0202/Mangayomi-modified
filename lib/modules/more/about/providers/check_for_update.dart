@@ -163,7 +163,7 @@ Future<UpdateInfo?> performManualUpdateCheck() => _getUpdateIfAvailable();
 
 Future<UpdateInfo?> _fetchLatestRelease() async {
   try {
-    final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+    final http = MClient.init();
     final res = await http
         .get(
           Uri.parse(appReleaseApiUrl),

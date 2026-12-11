@@ -810,7 +810,7 @@ class _MyAppState extends ConsumerState<MyApp>
   }
 
   Future<bool> _checkValidUrls(List<String> urls) async {
-    final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+    final http = MClient.init();
     for (final url in urls) {
       try {
         final req = await http.get(Uri.parse(url));

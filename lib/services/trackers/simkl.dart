@@ -36,7 +36,7 @@ String simklSearchType(bool isManga) => isManga ? "tv" : "anime";
 
 @riverpod
 class Simkl extends _$Simkl implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   static const _baseOAuthUrl = 'https://simkl.com/oauth';
   static const _baseApiUrl = 'https://api.simkl.com';
   static final _isDesktop = Platform.isWindows;
