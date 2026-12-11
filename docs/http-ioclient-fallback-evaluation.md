@@ -53,7 +53,7 @@
 | --- | --- | --- |
 | TLS 憑證驗證 | **關閉**：`_defaultSettings` 的 `verifyCertificates` 預設 `false`，Rust 端因此呼叫 `danger_accept_invalid_certs(true)`（`rust/src/api/rhttp/client.rs`） | 開啟，用系統的根憑證 |
 | 根憑證 | 內建 webpki roots（不讀系統或使用者安裝的憑證） | 系統憑證庫 |
-| DoH／自訂 DNS | 有（`dnsSettings`） | **沒有**，一律用系統 DNS |
+| DoH／自訂 DNS | 有（`dnsSettings`） | 有（#64 起：`MClient.dartClient()` 依 DNS 設定改用 `createDnsHttpClient()`；走代理時仍由代理解析目標主機） |
 | HTTP/2、brotli | 有 | 只有 HTTP/1.1、gzip |
 | 代理 | `reqcopyWith["noProxy"]` 可關閉；預設依 reqwest 的行為 | `HttpClient.findProxyFromEnvironment`（讀 `http_proxy` 等環境變數）；`noProxy` 被忽略 |
 | 逾時 | `reqcopyWith["timeout"]`、`connectTimeout` | 被忽略，沒有逾時 |
@@ -74,7 +74,7 @@
 依序開 3 個 issue：
 
 1. **rhttp 預設驗證憑證**（安全性，優先；已於 #63 完成，下載與字幕搜尋寫死的 `false` 也一併移除）：把 `_defaultSettings` 的 `verifyCertificates` 預設改成 `true`，擴充可以用 `reqcopyWith["verifyCertificates"] = false` 自己關掉。要先評估：哪些來源的憑證有問題、內建 webpki roots 會不會讓使用者自己安裝的憑證（公司代理、自架服務）失效。需要實機確認來源瀏覽、圖片、下載。
-2. **`IOClient` 也套用 DoH**：給 `defaultClient` 的 `HttpClient` 設 `connectionFactory`，先用 `DoHResolver` 解析，再對 IP 開 socket。HTTPS 要自己用 `SecureSocket.secure(socket, host: 原主機名稱)` 升級，SNI 和憑證檢查才會對（直連時 `HttpClient` 會把 `connectionFactory` 回傳的 socket 直接當成已加密的連線）。這樣不搬呼叫端，DoH 就能涵蓋擴充來源清單、追蹤服務與更新檢查。
+2. **`IOClient` 也套用 DoH**（已於 #64 完成，見 `lib/services/http/dns_http_client.dart`）：給 `defaultClient` 的 `HttpClient` 設 `connectionFactory`，先用 `DoHResolver` 解析，再對 IP 開 socket。HTTPS 要自己用 `SecureSocket.secure(socket, host: 原主機名稱)` 升級，SNI 和憑證檢查才會對（直連時 `HttpClient` 會把 `connectionFactory` 回傳的 socket 直接當成已加密的連線）。這樣不搬呼叫端，DoH 就能涵蓋擴充來源清單、追蹤服務與更新檢查。
 3. **內部呼叫端逐一搬到 rhttp**（第 1 項完成後才做）：先搬追蹤服務、同步、更新檢查這類不在意 TLS 指紋的；動畫影片解析器和圖片重試維持 `IOClient`，除非實測確認 rhttp 也能用。
 
 `useDartHttpClient` 選項和 `defaultClient` 保留。#8 的完成條件「移除 `http_interceptor`」由 PR #62 處理；`IOClient` 的部分以這份文件作為「為什麼要留」的說明。
