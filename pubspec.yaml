@@ -22,7 +22,9 @@ dependencies:
     path: packages/shiori
   remote_webview_interceptor:
     path: packages/remote_webview_interceptor
-  extended_image: ^10.1.0
+  # Still needed by CustomExtendedNetworkImageProvider until it stops
+  # extending the library's provider (#59); extended_image itself is gone.
+  extended_image_library: ^5.0.1
   flutter_avif_ios: ^3.1.0
   flutter_avif_platform_interface: ^3.1.0
   intl: ^0.20.2
