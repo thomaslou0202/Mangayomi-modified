@@ -15,8 +15,8 @@
 | 套件 | 宣告 | 版本（`pubspec.lock`） | 引入方式 |
 | --- | --- | --- | --- |
 | `photo_view` | `pubspec.yaml` 直接依賴 `^0.15.0` | 0.15.0 | 公開 API |
-| `extended_image` | `pubspec.yaml` 直接依賴 `^10.1.0` | 10.1.0 | 公開 API，只在 `lib/utils/cached_network.dart` |
-| `extended_image_library` | 間接（`extended_image` 帶進來） | 5.0.1 | **私有 API**：`src/extended_image_provider.dart`、`src/platform.dart`、`src/network/extended_network_image_provider.dart`，檔頭用 `implementation_imports`、`depend_on_referenced_packages` 壓掉警告；升級套件時隨時可能壞 |
+| `extended_image` | ~~`pubspec.yaml` 直接依賴 `^10.1.0`~~ 已移除（#58） | — | `cached_network.dart` 改用 Flutter `Image`＋自寫的 `BytesResizeImage`（`lib/utils/bytes_resize_image.dart`） |
+| `extended_image_library` | 直接依賴 `^5.0.1`（#58 起，待 #59 移除） | 5.0.1 | **私有 API**：`src/extended_image_provider.dart`、`src/platform.dart`、`src/network/extended_network_image_provider.dart`，檔頭用 `implementation_imports`、`depend_on_referenced_packages` 壓掉警告；升級套件時隨時可能壞 |
 | 自製 SSIV | `lib/modules/manga/reader/subsampling_scale_image_view/`（約 3,400 行）+ `lib/ffi/image_decoder.cpp` | — | — |
 
 ## 各自在哪些檔案

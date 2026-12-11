@@ -233,7 +233,6 @@ class SourceIcon extends StatelessWidget {
               width: size,
               height: size,
               errorWidget: placeholder,
-              useCustomNetworkImage: false,
             ),
     );
   }
