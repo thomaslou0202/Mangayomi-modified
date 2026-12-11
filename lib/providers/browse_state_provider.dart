@@ -246,7 +246,7 @@ class CheckForExtensionsUpdateState extends _$CheckForExtensionsUpdateState {
 
 @riverpod
 Future<Repo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   final cleanUrl = jsonUrl.trim();
 
   // Normalize URLs that don't end with a file name (e.g. https://example.github.io/sources)

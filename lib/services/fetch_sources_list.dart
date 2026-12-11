@@ -22,7 +22,7 @@ Future<List<Source>> fetchRepoSources({
   required Repo repo,
   required ItemType itemType,
 }) async {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   final url = repo.jsonUrl;
   if (url == null) return [];
 
@@ -135,7 +135,7 @@ Future<void> followMovedRepos({
 }
 
 Future<String?> _resolveIndexUrl(String url) async {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   return (await ExtensionStoreService.fetchStore(url, http))?.indexUrl;
 }
 
@@ -248,7 +248,7 @@ Future<void> updateSource(
   Repo? repo,
   ItemType itemType,
 ) async {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   final req = await http.get(Uri.parse(source.sourceCodeUrl!));
   final sourceCode = source.sourceCodeLanguage == SourceCodeLanguage.mihon
       ? base64.encode(req.bodyBytes)

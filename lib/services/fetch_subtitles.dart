@@ -5,7 +5,7 @@ import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 Future<List<ImdbTitle>> fetchImdbTitles(String query) async {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   try {
     final url = "https://api.imdbapi.dev/search/titles?query=$query";
     final res = await http.get(
@@ -27,7 +27,7 @@ Future<List<ImdbTitle>> fetchImdbTitles(String query) async {
 }
 
 Future<List<ImdbEpisode>?> fetchImdbEpisodes(String imdbId) async {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   try {
     final url = "https://api.imdbapi.dev/titles/$imdbId/episodes";
     final res = await http.get(
@@ -48,7 +48,7 @@ Future<List<ImdbEpisode>?> fetchImdbEpisodes(String imdbId) async {
 }
 
 Future<List<ImdbSubtitle>?> fetchImdbSubtitles(String imdbId) async {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+  final http = MClient.init();
   try {
     final url = "https://wyzie.mangayomi.workers.dev/search?id=$imdbId";
     final res = await http.get(
