@@ -132,6 +132,13 @@ class TrackRepository {
       .mangaIdEqualTo(mangaId)
       .findFirstSync();
 
+  Future<Track?> findBySyncIdAndMangaIdAsync(int syncId, int mangaId) => isar
+      .tracks
+      .filter()
+      .syncIdEqualTo(syncId)
+      .mangaIdEqualTo(mangaId)
+      .findFirst();
+
   // Async twin, for callers already inside an async writeTxn/writeTransactionAsync
   // — Isar rejects a sync findAllSync() call from inside an async transaction.
   Future<List<Track>> getAllAsync() =>

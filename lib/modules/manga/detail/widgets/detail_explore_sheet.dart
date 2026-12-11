@@ -1,3 +1,4 @@
+import 'package:isar_community/isar.dart';
 import 'package:mangayomi/modules/webview/comments.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:mangayomi/modules/more/providers/algorithm_weights_state_provide
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
+import 'package:mangayomi/services/trackers/bangumi.dart';
 import 'package:shiori/shiori.dart';
 
 /// A place a title leads to from its detail page.
@@ -96,28 +98,43 @@ class DetailExplorePlaces extends ConsumerWidget {
                 )?.baseUrl,
                 isLocalArchive: local,
               ));
-    final comments = commentsUrl == null
-        ? null
-        : DetailExploreAction(
-            icon: Icons.chat_bubble_outline,
-            label: l10n.comments,
-            description: '',
-            onPressed: () => router.push(
-              '/mangawebview',
-              extra: {
-                'url': commentsUrl,
-                'title': '${manga.name ?? ''} · ${l10n.comments}',
-                'focusComments': true,
-              },
-            ),
-          );
+    // The source's own page when it has one; Bangumi's comments when it has
+    // none, or when that page turns out to show no comment section.
+    final comments = DetailExploreAction(
+      icon: Icons.chat_bubble_outline,
+      label: l10n.comments,
+      description: '',
+      onPressed: () async {
+        final mangaId = manga.id;
+        final bangumi = bangumiCommentsUrl(
+          // An unsaved title has no trackers to look up.
+          subjectId: mangaId == null || mangaId == Isar.autoIncrement
+              ? null
+              : (await trackRepository.findBySyncIdAndMangaIdAsync(
+                  TrackerProviders.bangumi.syncId,
+                  mangaId,
+                ))?.mediaId,
+          title: manga.name ?? '',
+          isBook: manga.itemType != ItemType.anime,
+        );
+        router.push(
+          '/mangawebview',
+          extra: {
+            'url': commentsUrl ?? bangumi,
+            'title': '${manga.name ?? ''} · ${l10n.comments}',
+            'focusComments': commentsUrl != null,
+            'commentsFallbackUrl': bangumi,
+          },
+        );
+      },
+    );
 
     if (manga.itemType != ItemType.anime) {
       return DetailExploreList(
         actions: [
           recommendations(MediaLookupContext.fromManga(manga)),
           related,
-          ?comments,
+          comments,
         ],
       );
     }
@@ -140,7 +157,7 @@ class DetailExplorePlaces extends ConsumerWidget {
           actions: [
             recommendations(media),
             related,
-            ?comments,
+            comments,
             DetailExploreAction(
               icon: Symbols.format_list_numbered_rounded,
               label: l10n.watch_order,

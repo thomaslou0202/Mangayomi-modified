@@ -96,6 +96,18 @@ Track applyBangumiCollection(
   );
 }
 
+/// Where Bangumi's comments on a title are: the subject's comment box when
+/// it is tracked there, otherwise a Bangumi search for [title] in the right
+/// category (`1` books, `2` anime) so the reader picks the subject.
+String bangumiCommentsUrl({
+  int? subjectId,
+  required String title,
+  required bool isBook,
+}) => subjectId != null && subjectId > 0
+    ? 'https://bgm.tv/subject/$subjectId/comments'
+    : 'https://bgm.tv/subject_search/${Uri.encodeComponent(title)}'
+          '?cat=${bangumiSubjectType(isBook)}';
+
 @riverpod
 class Bangumi extends _$Bangumi
     with ExpiringOAuthTracker

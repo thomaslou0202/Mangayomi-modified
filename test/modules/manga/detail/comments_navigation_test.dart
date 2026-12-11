@@ -73,50 +73,65 @@ void main() {
       expect(opened?['url'], 'https://example.com/comic/12/');
       expect(opened?['focusComments'], isTrue);
       expect(opened?['title'], contains('評論'));
+      expect(
+        opened?['commentsFallbackUrl'],
+        'https://bgm.tv/subject_search/Example%20title?cat=1',
+      );
       await tester.pumpWidget(const SizedBox());
       router.dispose();
     }
   });
 
-  testWidgets(
-    'local archive retains discovery without a website comments button',
-    (tester) async {
-      final router = GoRouter(
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, _) => Scaffold(
-              body: DetailExploreButton(
-                manga: fixture()..isLocalArchive = true,
-              ),
-            ),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp.router(
-            routerConfig: router,
-            theme: buildShioriTheme(
-              brightness: Brightness.dark,
-              colors: shioriPalettes[2].dark,
-              tintSurfaces: false,
-              blendLevel: 10,
-              density: ShioriDensity.phone,
-            ),
-            locale: const Locale('zh', 'TW'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+  testWidgets('local archive has no website, so comments go to Bangumi', (
+    tester,
+  ) async {
+    Map<String, dynamic>? opened;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => Scaffold(
+            body: DetailExploreButton(manga: fixture()..isLocalArchive = true),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Symbols.explore_rounded));
-      await tester.pumpAndSettle();
-      expect(find.text('相關作品'), findsOneWidget);
-      expect(find.text('評論'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+        GoRoute(
+          path: '/mangawebview',
+          builder: (_, state) {
+            opened = state.extra as Map<String, dynamic>;
+            return const Scaffold(body: Text('Website'));
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: buildShioriTheme(
+            brightness: Brightness.dark,
+            colors: shioriPalettes[2].dark,
+            tintSurfaces: false,
+            blendLevel: 10,
+            density: ShioriDensity.phone,
+          ),
+          locale: const Locale('zh', 'TW'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Symbols.explore_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('相關作品'), findsOneWidget);
+    await tester.tap(find.text('評論'));
+    await tester.pumpAndSettle();
+    expect(
+      opened?['url'],
+      'https://bgm.tv/subject_search/Example%20title?cat=1',
+    );
+    expect(opened?['focusComments'], isFalse);
+    expect(tester.takeException(), isNull);
+  });
 }

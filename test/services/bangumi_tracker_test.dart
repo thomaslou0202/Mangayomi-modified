@@ -121,4 +121,23 @@ void main() {
       expect(changes(ids, 0, 9), [ids, <int>[]]);
     });
   });
+
+  group('Bangumi comments link', () {
+    test('a tracked title goes to its comment box', () {
+      expect(
+        bangumiCommentsUrl(subjectId: 400602, title: 'x', isBook: false),
+        'https://bgm.tv/subject/400602/comments',
+      );
+    });
+    test('an untracked title searches the right category', () {
+      expect(
+        bangumiCommentsUrl(title: '葬送的芙莉莲', isBook: false),
+        'https://bgm.tv/subject_search/%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%8E%B2?cat=2',
+      );
+      expect(
+        bangumiCommentsUrl(subjectId: 0, title: 'a b', isBook: true),
+        'https://bgm.tv/subject_search/a%20b?cat=1',
+      );
+    });
+  });
 }
