@@ -22,15 +22,11 @@ class MangaWebView extends ConsumerStatefulWidget {
   final String url;
   final String title;
   final bool focusComments;
-
-  /// Opened in place of [url] when that page shows no comment section.
-  final String? commentsFallbackUrl;
   const MangaWebView({
     super.key,
     required this.url,
     required this.title,
     this.focusComments = false,
-    this.commentsFallbackUrl,
   });
 
   @override
@@ -134,36 +130,6 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
       );
     } catch (_) {
       // A navigating/closed page can reject JavaScript; keep the website usable.
-    }
-    unawaited(_fallBackWithoutComments(controller));
-  }
-
-  bool _fallbackChecked = false;
-
-  /// The source's page had no comment section: go to [commentsFallbackUrl]
-  /// instead. Checked once, on the source page itself, and only if the reader
-  /// has not started using that page.
-  Future<void> _fallBackWithoutComments(
-    InAppWebViewController controller,
-  ) async {
-    final fallback = widget.commentsFallbackUrl;
-    if (fallback == null || _fallbackChecked) return;
-    _fallbackChecked = true;
-    await Future.delayed(const Duration(seconds: 8));
-    if (!mounted) return;
-    try {
-      String page(Uri? u) =>
-          '${u?.host}${u?.path.replaceAll(RegExp(r'/+$'), '')}';
-      if (page(await controller.getUrl()) != page(Uri.tryParse(widget.url))) {
-        return;
-      }
-      final state = await controller.evaluateJavascript(
-        source: commentsStateScript,
-      );
-      if ((state ?? '').toString().isNotEmpty || !mounted) return;
-      await controller.loadUrl(urlRequest: URLRequest(url: WebUri(fallback)));
-    } catch (_) {
-      // The page went away while waiting; there is nothing to replace.
     }
   }
 
@@ -351,7 +317,6 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                             _url = url.toString();
                           });
                         }
-                        await _focusComments(controller);
                       },
                       onProgressChanged: (controller, progress) async {
                         if (mounted) {

@@ -1,5 +1,30 @@
 import 'dart:convert';
 
+import 'package:mangayomi/models/settings.dart';
+
+/// Where the Comments action goes for one title.
+enum CommentsTarget { extensionPage, bangumi }
+
+/// Picks the comments to open: the [source] the reader set first, the other
+/// one when that cannot be used. The extension's page is unusable when it has
+/// no web link (a local archive, or a source without one), and Bangumi when
+/// there is no [title] to look up. Null when neither is possible.
+CommentsTarget? pickCommentsTarget({
+  required CommentsSource source,
+  required String? extensionUrl,
+  required String? title,
+}) {
+  final hasPage = extensionUrl != null;
+  final hasTitle = title != null && title.trim().isNotEmpty;
+  return switch (source) {
+    CommentsSource.extension when hasPage => CommentsTarget.extensionPage,
+    CommentsSource.bangumi when hasTitle => CommentsTarget.bangumi,
+    _ when hasTitle => CommentsTarget.bangumi,
+    _ when hasPage => CommentsTarget.extensionPage,
+    _ => null,
+  };
+}
+
 /// Resolve only normal website links; local archives never have web comments.
 String? resolveCommentsPageUrl({
   required String? link,
@@ -31,12 +56,6 @@ String? resolveCommentsPageUrl({
 
 /// A read-only DOM locator: no requests, form input or clicks on the website.
 /// It waits briefly for lazy comment widgets, and stops when the reader scrolls.
-/// It leaves [commentsStateScript]'s answer behind: `found` once it saw a
-/// comment section, `user` if the reader took over first.
-/// Read after the locator has had its chance; empty means the page showed no
-/// comment section and the reader did not touch it.
-const commentsStateScript = "window.__mangayomiComments || ''";
-
 String commentsFocusScript(String pageUrl) => _commentsFocusTemplate
     .replaceFirst('__MANGAYOMI_PAGE_URL__', jsonEncode(pageUrl));
 
@@ -53,9 +72,7 @@ const _commentsFocusTemplate = r'''
   const start = () => {
     let timer, deadline, observer, stopped = false, lastTarget;
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
-    const mark = state => { if (!window.__mangayomiComments) window.__mangayomiComments = state; };
-    const stop = event => {
-      if (event && event.type !== 'pagehide') mark('user');
+    const stop = () => {
       stopped = true;
       clearTimeout(timer); clearTimeout(deadline);
       if (observer) observer.disconnect();
@@ -97,7 +114,6 @@ const _commentsFocusTemplate = r'''
       if (stopped) return;
       const target = find();
       if (!target) return;
-      mark('found');
       const ready = target.childElementCount > 0 || target.textContent.trim().length > 0 ||
         target.tagName === 'IFRAME';
       if (target !== lastTarget || ready) {
@@ -115,7 +131,7 @@ const _commentsFocusTemplate = r'''
     observer = new MutationObserver(schedule);
     observer.observe(document.documentElement, {childList: true, subtree: true,
       attributes: true, attributeFilter: ['class', 'style', 'hidden']});
-    deadline = setTimeout(() => stop(), 20000);
+    deadline = setTimeout(stop, 20000);
     locate();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});

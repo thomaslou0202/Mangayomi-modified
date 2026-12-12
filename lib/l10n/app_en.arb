@@ -2198,5 +2198,13 @@
   "hide_action": "Hide",
   "source_runtime_retired": "{name} used the {runtime} runtime, which is no longer supported. Migrate its entries to another source.",
   "@source_runtime_retired": {"placeholders": {"name": {"type": "String"}, "runtime": {"type": "String"}}},
-  "lnreader_repo_retired": "This is an LNReader plugin repository. LNReader plugins are no longer supported."
+  "lnreader_repo_retired": "This is an LNReader plugin repository. LNReader plugins are no longer supported.",
+  "comments_source": "Comments source",
+  "comments_source_extension": "Extension",
+  "comments_source_extension_subtitle": "The title's page on its source, or Bangumi when there is none",
+  "comments_source_bangumi": "Bangumi",
+  "comments_source_bangumi_subtitle": "Look the title up on bgm.tv and open its comments",
+  "comments_bangumi_searching": "Looking for comments on Bangumi…",
+  "comments_bangumi_not_found": "Bangumi has no matching title",
+  "comments_bangumi_failed": "Couldn't reach Bangumi"
 }

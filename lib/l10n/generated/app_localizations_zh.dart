@@ -4711,6 +4711,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lnreader_repo_retired => '这是 LNReader 插件库，LNReader 插件已不再支持。';
+
+  @override
+  String get comments_source => 'Comments source';
+
+  @override
+  String get comments_source_extension => 'Extension';
+
+  @override
+  String get comments_source_extension_subtitle =>
+      'The title\'s page on its source, or Bangumi when there is none';
+
+  @override
+  String get comments_source_bangumi => 'Bangumi';
+
+  @override
+  String get comments_source_bangumi_subtitle =>
+      'Look the title up on bgm.tv and open its comments';
+
+  @override
+  String get comments_bangumi_searching => 'Looking for comments on Bangumi…';
+
+  @override
+  String get comments_bangumi_not_found => 'Bangumi has no matching title';
+
+  @override
+  String get comments_bangumi_failed => 'Couldn\'t reach Bangumi';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -9411,4 +9437,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get lnreader_repo_retired => '這是 LNReader 外掛庫，LNReader 外掛已不再支援。';
+
+  @override
+  String get comments_source => '評論來源';
+
+  @override
+  String get comments_source_extension => '擴充元件';
+
+  @override
+  String get comments_source_extension_subtitle =>
+      '開啟作品在來源網站的頁面，沒有時改到 Bangumi 找';
+
+  @override
+  String get comments_source_bangumi => 'Bangumi';
+
+  @override
+  String get comments_source_bangumi_subtitle => '直接在 bgm.tv 搜尋作品並開啟評論';
+
+  @override
+  String get comments_bangumi_searching => '正在 Bangumi 尋找評論…';
+
+  @override
+  String get comments_bangumi_not_found => 'Bangumi 找不到這部作品';
+
+  @override
+  String get comments_bangumi_failed => '無法連線到 Bangumi';
 }

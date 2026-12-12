@@ -1081,6 +1081,12 @@ final settingsIndex = <SettingsEntry>[
     route: '/browseS',
   ),
   SettingsEntry(
+    title: (l) => l.comments_source,
+    subtitle: (l) => l.comments_source_bangumi_subtitle,
+    section: (l) => l.browse,
+    route: '/browseS',
+  ),
+  SettingsEntry(
     title: (l) => l.nsfw_sources_show,
     subtitle: null,
     section: (l) => l.browse,

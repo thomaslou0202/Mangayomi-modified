@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/webview/comments.dart';
 
 void main() {
@@ -73,5 +74,57 @@ void main() {
     );
     expect(script, isNot(contains('__MANGAYOMI_PAGE_URL__')));
     expect(script, contains("'#Comment'"));
+  });
+
+  group('pickCommentsTarget', () {
+    const page = 'https://example.com/comic/12/';
+    test('the extension setting opens its page when there is one', () {
+      expect(
+        pickCommentsTarget(
+          source: CommentsSource.extension,
+          extensionUrl: page,
+          title: 'Title',
+        ),
+        CommentsTarget.extensionPage,
+      );
+    });
+    test('the extension setting falls back to Bangumi without a page', () {
+      expect(
+        pickCommentsTarget(
+          source: CommentsSource.extension,
+          extensionUrl: null,
+          title: 'Title',
+        ),
+        CommentsTarget.bangumi,
+      );
+    });
+    test('the Bangumi setting looks up Bangumi even with a page', () {
+      expect(
+        pickCommentsTarget(
+          source: CommentsSource.bangumi,
+          extensionUrl: page,
+          title: 'Title',
+        ),
+        CommentsTarget.bangumi,
+      );
+    });
+    test('the Bangumi setting falls back to the page without a title', () {
+      expect(
+        pickCommentsTarget(
+          source: CommentsSource.bangumi,
+          extensionUrl: page,
+          title: '  ',
+        ),
+        CommentsTarget.extensionPage,
+      );
+    });
+    test('nothing to open hides the action', () {
+      for (final source in CommentsSource.values) {
+        expect(
+          pickCommentsTarget(source: source, extensionUrl: null, title: null),
+          isNull,
+        );
+      }
+    });
   });
 }

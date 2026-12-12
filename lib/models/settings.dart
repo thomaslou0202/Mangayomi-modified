@@ -23,6 +23,7 @@ part 'settings.g.dart';
     _AudioChannelIndex(),
     _BackgroundColorIndex(),
     _ColorFilterBlendModeIndex(),
+    _CommentsSourceIndex(),
     _DebandingTypeIndex(),
     _DisplayTypeIndex(),
     _NovelTextAlignIndex(),
@@ -323,6 +324,11 @@ class Settings {
   @enumerated
   @JsonKey(defaultValue: SectionType.all)
   SectionType disableSectionType = SectionType.all;
+
+  /// Where the Comments action in a title's Explore sheet looks first.
+  @enumerated
+  @JsonKey(defaultValue: CommentsSource.extension)
+  CommentsSource commentsSource = CommentsSource.extension;
 
   bool? useLibass = true;
 
@@ -681,6 +687,12 @@ class _ColorFilterBlendModeIndex
   List<ColorFilterBlendMode> get values => ColorFilterBlendMode.values;
 }
 
+class _CommentsSourceIndex extends _EnumIndexConverter<CommentsSource> {
+  const _CommentsSourceIndex();
+  @override
+  List<CommentsSource> get values => CommentsSource.values;
+}
+
 class _DebandingTypeIndex extends _EnumIndexConverter<DebandingType> {
   const _DebandingTypeIndex();
   @override
@@ -745,6 +757,11 @@ enum AudioChannel {
 }
 
 enum SectionType { all, anime, manga }
+
+/// Where title comments come from: the extension's own web page (falling back
+/// to Bangumi when it has none), or Bangumi directly. Stored by index, so
+/// only append.
+enum CommentsSource { extension, bangumi }
 
 enum DisplayType { compactGrid, comfortableGrid, coverOnlyGrid, list }
 
