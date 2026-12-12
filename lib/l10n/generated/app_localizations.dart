@@ -8666,6 +8666,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is an LNReader plugin repository. LNReader plugins are no longer supported.'**
   String get lnreader_repo_retired;
+
+  /// No description provided for @comments_source.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments source'**
+  String get comments_source;
+
+  /// No description provided for @comments_source_extension.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension'**
+  String get comments_source_extension;
+
+  /// No description provided for @comments_source_extension_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The title\'s page on its source, or Bangumi when there is none'**
+  String get comments_source_extension_subtitle;
+
+  /// No description provided for @comments_source_bangumi.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi'**
+  String get comments_source_bangumi;
+
+  /// No description provided for @comments_source_bangumi_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look the title up on bgm.tv and open its comments'**
+  String get comments_source_bangumi_subtitle;
+
+  /// No description provided for @comments_bangumi_searching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for comments on Bangumi…'**
+  String get comments_bangumi_searching;
+
+  /// No description provided for @comments_bangumi_not_found.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi has no matching title'**
+  String get comments_bangumi_not_found;
+
+  /// No description provided for @comments_bangumi_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach Bangumi'**
+  String get comments_bangumi_failed;
 }
 
 class _AppLocalizationsDelegate

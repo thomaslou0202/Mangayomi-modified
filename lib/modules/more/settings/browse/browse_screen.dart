@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
 import 'package:mangayomi/modules/browse/widgets/extension_server_warning_banner.dart';
@@ -23,6 +24,7 @@ class BrowseSScreen extends ConsumerWidget {
       onlyIncludePinnedSourceStateProvider,
     );
     final showNSFW = ref.watch(showNSFWStateProvider);
+    final commentsSource = ref.watch(commentsSourceStateProvider);
     final massMigrationDelay = ref.watch(massMigrationDelayStateProvider);
     final checkForExtensionUpdates = ref.watch(
       checkForExtensionsUpdateStateProvider,
@@ -127,6 +129,40 @@ class BrowseSScreen extends ConsumerWidget {
                 onChanged: (v) => ref
                     .read(onlyIncludePinnedSourceStateProvider.notifier)
                     .set(v),
+              ),
+            ],
+          ),
+          ShioriSettingsGroup(
+            title: l10n.comments,
+            children: [
+              ShioriSettingRow(
+                title: l10n.comments_source,
+                subtitle: switch (commentsSource) {
+                  CommentsSource.extension => l10n.comments_source_extension,
+                  CommentsSource.bangumi => l10n.comments_source_bangumi,
+                },
+                trailing: const Icon(Symbols.chevron_forward_rounded),
+                onTap: () async {
+                  final picked = await showShioriChoice<CommentsSource>(
+                    context,
+                    title: l10n.comments_source,
+                    selected: commentsSource,
+                    options: [
+                      ShioriChoice(
+                        CommentsSource.extension,
+                        l10n.comments_source_extension,
+                        subtitle: l10n.comments_source_extension_subtitle,
+                      ),
+                      ShioriChoice(
+                        CommentsSource.bangumi,
+                        l10n.comments_source_bangumi,
+                        subtitle: l10n.comments_source_bangumi_subtitle,
+                      ),
+                    ],
+                  );
+                  if (picked == null) return;
+                  ref.read(commentsSourceStateProvider.notifier).set(picked);
+                },
               ),
             ],
           ),

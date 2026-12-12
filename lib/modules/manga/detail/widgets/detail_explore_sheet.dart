@@ -9,7 +9,11 @@ import 'package:mangayomi/modules/manga/detail/widgets/detail_header_action.dart
 import 'package:mangayomi/modules/more/providers/algorithm_weights_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/services/discovery/bangumi_comments.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:shiori/shiori.dart';
 
 /// A place a title leads to from its detail page.
@@ -96,20 +100,32 @@ class DetailExplorePlaces extends ConsumerWidget {
                 )?.baseUrl,
                 isLocalArchive: local,
               ));
-    final comments = commentsUrl == null
+    final commentsTarget = pickCommentsTarget(
+      source: ref.watch(commentsSourceStateProvider),
+      extensionUrl: commentsUrl,
+      title: manga.name,
+    );
+    final commentsTitle = '${manga.name ?? ''} · ${l10n.comments}';
+    void openComments(String url) => router.push(
+      '/mangawebview',
+      extra: {'url': url, 'title': commentsTitle, 'focusComments': true},
+    );
+    final comments = commentsTarget == null
         ? null
         : DetailExploreAction(
             icon: Icons.chat_bubble_outline,
             label: l10n.comments,
-            description: '',
-            onPressed: () => router.push(
-              '/mangawebview',
-              extra: {
-                'url': commentsUrl,
-                'title': '${manga.name ?? ''} · ${l10n.comments}',
-                'focusComments': true,
-              },
-            ),
+            description: commentsTarget == CommentsTarget.bangumi
+                ? l10n.comments_source_bangumi
+                : '',
+            onPressed: () => switch (commentsTarget) {
+              CommentsTarget.extensionPage => openComments(commentsUrl!),
+              CommentsTarget.bangumi => _openBangumiComments(
+                manga,
+                l10n,
+                openComments,
+              ),
+            },
           );
 
     if (manga.itemType != ItemType.anime) {
@@ -159,6 +175,34 @@ class DetailExplorePlaces extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Looks [manga] up on Bangumi, then opens its comments page. The sheet has
+/// already closed by now, so progress and failure are told by toast.
+Future<void> _openBangumiComments(
+  Manga manga,
+  AppLocalizations l10n,
+  void Function(String url) open,
+) async {
+  final dismiss = botToast(l10n.comments_bangumi_searching, second: 15);
+  try {
+    final url = await findBangumiCommentsUrl(
+      title: manga.name ?? '',
+      itemType: manga.itemType,
+    );
+    dismiss();
+    if (url == null) {
+      botToast(l10n.comments_bangumi_not_found, tone: ShioriToastTone.warning);
+      return;
+    }
+    open(url);
+  } catch (e) {
+    dismiss();
+    botToast(
+      '${l10n.comments_bangumi_failed}\n$e',
+      tone: ShioriToastTone.error,
     );
   }
 }
