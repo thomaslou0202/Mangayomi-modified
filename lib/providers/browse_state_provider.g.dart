@@ -225,6 +225,59 @@ abstract class _$MassMigrationDelayState extends $Notifier<int> {
   }
 }
 
+@ProviderFor(CommentsSourceState)
+final commentsSourceStateProvider = CommentsSourceStateProvider._();
+
+final class CommentsSourceStateProvider
+    extends $NotifierProvider<CommentsSourceState, CommentsSource> {
+  CommentsSourceStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'commentsSourceStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$commentsSourceStateHash();
+
+  @$internal
+  @override
+  CommentsSourceState create() => CommentsSourceState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CommentsSource value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CommentsSource>(value),
+    );
+  }
+}
+
+String _$commentsSourceStateHash() =>
+    r'9f19baf3031290c0c5ef6ab01ca09aad20f293e9';
+
+abstract class _$CommentsSourceState extends $Notifier<CommentsSource> {
+  CommentsSource build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<CommentsSource, CommentsSource>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<CommentsSource, CommentsSource>,
+              CommentsSource,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(ShowNSFWState)
 final showNSFWStateProvider = ShowNSFWStateProvider._();
 
@@ -585,7 +638,7 @@ final class GetRepoInfosProvider
   }
 }
 
-String _$getRepoInfosHash() => r'3bb175fd2be99ad6c0764de12caf1ff2f200f82a';
+String _$getRepoInfosHash() => r'221bf8708d26f26b5e5cfb59d39c1eb30c856fae';
 
 final class GetRepoInfosFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Repo?>, String> {

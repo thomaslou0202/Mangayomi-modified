@@ -2190,5 +2190,13 @@
   "update_all_foreign_msg": "更新後，這些擴充套件將從新儲存庫獲取更新。請僅在信任它時才包含。",
   "update_all_skip_foreign": "僅來自其原有儲存庫",
   "source_runtime_retired": "「{name}」使用的 {runtime} 執行環境已不再支援，請把作品遷移到其他來源。",
-  "lnreader_repo_retired": "這是 LNReader 外掛庫，LNReader 外掛已不再支援。"
+  "lnreader_repo_retired": "這是 LNReader 外掛庫，LNReader 外掛已不再支援。",
+  "comments_source": "評論來源",
+  "comments_source_extension": "擴充元件",
+  "comments_source_extension_subtitle": "開啟作品在來源網站的頁面，沒有時改到 Bangumi 找",
+  "comments_source_bangumi": "Bangumi",
+  "comments_source_bangumi_subtitle": "直接在 bgm.tv 搜尋作品並開啟評論",
+  "comments_bangumi_searching": "正在 Bangumi 尋找評論…",
+  "comments_bangumi_not_found": "Bangumi 找不到這部作品",
+  "comments_bangumi_failed": "無法連線到 Bangumi"
 }

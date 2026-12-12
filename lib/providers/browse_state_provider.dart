@@ -103,6 +103,20 @@ class MassMigrationDelayState extends _$MassMigrationDelayState {
 }
 
 @riverpod
+class CommentsSourceState extends _$CommentsSourceState {
+  @override
+  CommentsSource build() {
+    return settingsRepository.currentOrNull?.commentsSource ??
+        CommentsSource.extension;
+  }
+
+  void set(CommentsSource value) {
+    state = value;
+    settingsRepository.update((s) => s.commentsSource = value);
+  }
+}
+
+@riverpod
 class ShowNSFWState extends _$ShowNSFWState {
   @override
   bool build() {

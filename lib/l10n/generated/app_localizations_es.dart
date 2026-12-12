@@ -4942,6 +4942,32 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get lnreader_repo_retired =>
       'This is an LNReader plugin repository. LNReader plugins are no longer supported.';
+
+  @override
+  String get comments_source => 'Comments source';
+
+  @override
+  String get comments_source_extension => 'Extension';
+
+  @override
+  String get comments_source_extension_subtitle =>
+      'The title\'s page on its source, or Bangumi when there is none';
+
+  @override
+  String get comments_source_bangumi => 'Bangumi';
+
+  @override
+  String get comments_source_bangumi_subtitle =>
+      'Look the title up on bgm.tv and open its comments';
+
+  @override
+  String get comments_bangumi_searching => 'Looking for comments on Bangumi…';
+
+  @override
+  String get comments_bangumi_not_found => 'Bangumi has no matching title';
+
+  @override
+  String get comments_bangumi_failed => 'Couldn\'t reach Bangumi';
 }
 
 /// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).

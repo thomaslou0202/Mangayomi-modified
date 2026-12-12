@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/detail_explore_sheet.dart';
 
 Manga fixture({ItemType itemType = ItemType.manga}) => Manga(
@@ -79,7 +81,7 @@ void main() {
   });
 
   testWidgets(
-    'local archive retains discovery without a website comments button',
+    'local archive has no website, so its comments fall back to Bangumi',
     (tester) async {
       final router = GoRouter(
         routes: [
@@ -115,8 +117,55 @@ void main() {
       await tester.tap(find.byIcon(Symbols.explore_rounded));
       await tester.pumpAndSettle();
       expect(find.text('相關作品'), findsOneWidget);
-      expect(find.text('評論'), findsNothing);
+      expect(find.text('評論'), findsOneWidget);
+      expect(find.text('Bangumi'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('the Bangumi setting labels the comments action with Bangumi', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) =>
+              Scaffold(body: DetailExploreButton(manga: fixture())),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          commentsSourceStateProvider.overrideWith(_BangumiCommentsSource.new),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: buildShioriTheme(
+            brightness: Brightness.dark,
+            colors: shioriPalettes[2].dark,
+            tintSurfaces: false,
+            blendLevel: 10,
+            density: ShioriDensity.phone,
+          ),
+          locale: const Locale('zh', 'TW'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Symbols.explore_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('評論'), findsOneWidget);
+    expect(find.text('Bangumi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _BangumiCommentsSource extends CommentsSourceState {
+  @override
+  CommentsSource build() => CommentsSource.bangumi;
 }
