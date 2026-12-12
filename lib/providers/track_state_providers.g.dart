@@ -126,7 +126,7 @@ final class TrackStateProvider extends $NotifierProvider<TrackState, Track> {
   }
 }
 
-String _$trackStateHash() => r'dc1855833de899f805d7df2537fe71a115c9bc25';
+String _$trackStateHash() => r'e65a732eb7dc2243efc2f5763c5e42d07fe6b22f';
 
 final class TrackStateFamily extends $Family
     with

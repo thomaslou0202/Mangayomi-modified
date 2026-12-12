@@ -68,6 +68,17 @@ TrackerAccount kitsuAccount(Map<String, dynamic> data) {
   );
 }
 
+/// `/v0/me` from Bangumi. `username` is what the collection endpoints take
+/// in their path; once a user sets one, the numeric id no longer works there.
+TrackerAccount bangumiAccount(Map<String, dynamic> me) {
+  final username = _text(me['username']) ?? me['id'].toString();
+  return TrackerAccount(
+    id: username,
+    name: _text(me['nickname']) ?? username,
+    avatarUrl: _text((me['avatar'] as Map<String, dynamic>?)?['large']),
+  );
+}
+
 /// A non-empty string, or null. Services return `""` and `null` for the same
 /// thing and an empty avatar URL would draw a broken image.
 String? _text(Object? value) {

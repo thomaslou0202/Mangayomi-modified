@@ -59,3 +59,4 @@ libisar.dll
 
 # Release verification dependencies
 /node_modules/
+graphify-out/

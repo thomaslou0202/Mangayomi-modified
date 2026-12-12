@@ -1,0 +1,13 @@
+# Generated code drowns the real structure in graphify's graph (l10n, codegen, FFI bindings).
+lib/l10n/generated/
+*.g.dart
+*.freezed.dart
+*.pb.dart
+*.pbenum.dart
+*.pbjson.dart
+*.pbserver.dart
+lib/src/rust/frb_generated*.dart
+lib/ffi/generated_bindings.dart
+# Vendored rhttp, also skipped by dart analyze.
+lib/services/http/rhttp/
+graphify-out/
