@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:mangayomi/modules/webview/comments.dart';
+import 'package:mangayomi/modules/webview/comments_focus_script.dart';
 
 /// Exports the actual app script for DOM tests in the release pipeline.
 void main(List<String> arguments) {
