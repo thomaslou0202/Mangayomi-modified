@@ -4,6 +4,14 @@ const appReleaseRepositoryUrl = 'https://github.com/$appReleaseRepository';
 const appReleaseApiUrl =
     'https://api.github.com/repos/$appReleaseRepository/releases/latest';
 
+/// GitHub's API answers 403 to requests without a User-Agent. The Dart client
+/// used to send one on its own; rhttp sends none, so the update check quietly
+/// found nothing after moving to it.
+const appReleaseApiHeaders = {
+  'Accept': 'application/vnd.github+json',
+  'User-Agent': 'Mangayomi-modified ($appReleaseRepositoryUrl)',
+};
+
 String appVersionLabel(String version, String buildNumber) {
   final build = buildNumber.trim();
   return build.isEmpty || version.contains('+') ? version : '$version+$build';
