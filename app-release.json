@@ -1,9 +1,9 @@
 {
   "sourceBranch": "main",
   "version": "0.9.95",
-  "tag": "v0.9.95+160",
+  "tag": "v0.9.95+161",
   "androidAsset": "Mangayomi-android.apk",
-  "source": "d4d94f4d1fb6a62660dcf82d0550690c23432e86",
+  "source": "73162a428ebab44f5404bd103adf8dc2448e4150",
   "windowsAsset": "Mangayomi-windows.zip",
-  "build": 160
+  "build": 161
 }
