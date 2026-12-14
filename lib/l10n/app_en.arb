@@ -2206,5 +2206,8 @@
   "comments_source_bangumi_subtitle": "Look the title up on bgm.tv and open its comments",
   "comments_bangumi_searching": "Looking for comments on Bangumi…",
   "comments_bangumi_not_found": "Bangumi has no matching title",
-  "comments_bangumi_failed": "Couldn't reach Bangumi"
+  "comments_bangumi_failed": "Couldn't reach Bangumi",
+  "bangumi_app_id": "Bangumi App ID",
+  "bangumi_app_secret": "Bangumi App Secret",
+  "bangumi_app_info": "Create an app at https://bgm.tv/dev/app with the callback URL mangayomi://bangumi, then enter its App ID and App Secret."
 }

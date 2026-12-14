@@ -13,6 +13,7 @@ import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'bangumi_app_credentials.dart';
 import 'base_tracker.dart';
 import 'expiring_oauth_tracker.dart';
 import 'tracker_account.dart';
@@ -104,11 +105,7 @@ class Bangumi extends _$Bangumi
   static const _oAuthUrl = 'https://bgm.tv/oauth';
   static const _apiUrl = 'https://api.bgm.tv/v0';
 
-  // Register the app at https://bgm.tv/dev/app with this callback URL, then
-  // fill in its App ID and App Secret.
-  static const _redirectUri = 'mangayomi://bangumi';
-  static const _clientId = 'BANGUMI_APP_ID';
-  static const _clientSecret = 'BANGUMI_APP_SECRET';
+  static const _redirectUri = bangumiRedirectUri;
 
   /// Bangumi rejects API calls without a descriptive User-Agent.
   static const _userAgent =
@@ -124,10 +121,14 @@ class Bangumi extends _$Bangumi
   /// Manga and novels are both Bangumi books.
   bool _isBook(bool isManga) => isManga || itemType == ItemType.novel;
 
+  /// False without the reader's own app credentials; the settings screen
+  /// asks for them first.
   Future<bool?> login() async {
+    final app = await BangumiAppCredentials.read();
+    if (app == null) return false;
     final loginUrl = Uri.parse('$_oAuthUrl/authorize').replace(
       queryParameters: {
-        'client_id': _clientId,
+        'client_id': app.id,
         'response_type': 'code',
         'redirect_uri': _redirectUri,
       },
@@ -153,20 +154,22 @@ class Bangumi extends _$Bangumi
   }
 
   Future<OAuth?> _token(Map<String, String> grant) async {
+    final app = await BangumiAppCredentials.read();
+    if (app == null) return null;
     final response = await http.post(
       Uri.parse('$_oAuthUrl/access_token'),
       headers: {'User-Agent': _userAgent},
       body: {
         ...grant,
-        'client_id': _clientId,
-        'client_secret': _clientSecret,
+        'client_id': app.id,
+        'client_secret': app.secret,
         'redirect_uri': _redirectUri,
       },
     );
     if (response.statusCode != 200) return null;
     return buildExpiringOAuth(
       jsonDecode(response.body) as Map<String, dynamic>,
-      _clientId,
+      app.id,
     );
   }
 

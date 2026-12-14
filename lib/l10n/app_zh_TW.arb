@@ -2198,5 +2198,8 @@
   "comments_source_bangumi_subtitle": "直接在 bgm.tv 搜尋作品並開啟評論",
   "comments_bangumi_searching": "正在 Bangumi 尋找評論…",
   "comments_bangumi_not_found": "Bangumi 找不到這部作品",
-  "comments_bangumi_failed": "無法連線到 Bangumi"
+  "comments_bangumi_failed": "無法連線到 Bangumi",
+  "bangumi_app_id": "Bangumi App ID",
+  "bangumi_app_secret": "Bangumi App Secret",
+  "bangumi_app_info": "到 https://bgm.tv/dev/app 建立應用，回呼網址填 mangayomi://bangumi，再填入它的 App ID 與 App Secret。"
 }

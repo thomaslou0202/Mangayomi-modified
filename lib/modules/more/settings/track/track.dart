@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/trackers/anilist.dart';
 import 'package:mangayomi/services/trackers/bangumi.dart';
+import 'package:mangayomi/services/trackers/bangumi_app_credentials.dart';
 import 'package:mangayomi/services/trackers/kitsu.dart';
 import 'package:mangayomi/services/trackers/local_tracker.dart';
 import 'package:mangayomi/services/trackers/myanimelist.dart';
@@ -122,17 +123,7 @@ class TrackScreen extends ConsumerWidget {
                       entries: entries,
                     ),
                     TrackListile(
-                      onTap: () async {
-                        await ref
-                            .read(
-                              bangumiProvider(
-                                syncId: TrackerProviders.bangumi.syncId,
-                                itemType: null,
-                                widgetRef: ref,
-                              ).notifier,
-                            )
-                            .login();
-                      },
+                      onTap: () => _loginBangumi(context, ref),
                       id: TrackerProviders.bangumi.syncId,
                       entries: entries,
                     ),
@@ -307,4 +298,38 @@ Future<void> _showDialogLogin(BuildContext context, WidgetRef ref) async {
   passwordController.dispose();
   emailFocusNode.dispose();
   passwordFocusNode.dispose();
+}
+
+/// Asks for the reader's own Bangumi app before the OAuth login, prefilled
+/// with what was saved so a typo can be fixed by logging in again.
+Future<void> _loginBangumi(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  final saved = await BangumiAppCredentials.read();
+  if (!context.mounted) return;
+  final id = await showShioriPrompt(
+    context,
+    title: l10n.bangumi_app_id,
+    message: l10n.bangumi_app_info,
+    confirmLabel: l10n.dialog_confirm,
+    initialValue: saved?.id ?? '',
+  );
+  if (id == null || !context.mounted) return;
+  final secret = await showShioriPrompt(
+    context,
+    title: l10n.bangumi_app_secret,
+    confirmLabel: l10n.login,
+    initialValue: saved?.secret ?? '',
+    obscure: true,
+  );
+  if (secret == null) return;
+  await BangumiAppCredentials.save(id, secret);
+  await ref
+      .read(
+        bangumiProvider(
+          syncId: TrackerProviders.bangumi.syncId,
+          itemType: null,
+          widgetRef: ref,
+        ).notifier,
+      )
+      .login();
 }

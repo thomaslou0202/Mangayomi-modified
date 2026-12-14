@@ -4913,4 +4913,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comments_bangumi_failed => 'Couldn\'t reach Bangumi';
+
+  @override
+  String get bangumi_app_id => 'Bangumi App ID';
+
+  @override
+  String get bangumi_app_secret => 'Bangumi App Secret';
+
+  @override
+  String get bangumi_app_info =>
+      'Create an app at https://bgm.tv/dev/app with the callback URL mangayomi://bangumi, then enter its App ID and App Secret.';
 }
