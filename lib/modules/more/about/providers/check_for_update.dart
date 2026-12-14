@@ -165,10 +165,7 @@ Future<UpdateInfo?> _fetchLatestRelease() async {
   try {
     final http = MClient.init();
     final res = await http
-        .get(
-          Uri.parse(appReleaseApiUrl),
-          headers: {'Accept': 'application/vnd.github+json'},
-        )
+        .get(Uri.parse(appReleaseApiUrl), headers: appReleaseApiHeaders)
         .timeout(const Duration(seconds: 20));
     if (res.statusCode != 200) {
       if (kDebugMode) {

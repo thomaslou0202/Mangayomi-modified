@@ -42,6 +42,10 @@ void main() {
       'https://api.github.com/repos/thomaslou0202/Mangayomi-modified/releases/latest',
     );
   });
+  test('GitHub API requests carry a User-Agent', () {
+    // Without one api.github.com answers 403 and no update is ever found.
+    expect(appReleaseApiHeaders['User-Agent'], isNotEmpty);
+  });
   test('upgrade from prior custom versions', () {
     expect(isNewerAppRelease('0.9.9', '131', '0.9.10+132'), isTrue);
   });
