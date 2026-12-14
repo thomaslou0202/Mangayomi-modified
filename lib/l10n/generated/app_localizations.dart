@@ -8714,6 +8714,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t reach Bangumi'**
   String get comments_bangumi_failed;
+
+  /// No description provided for @bangumi_app_id.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi App ID'**
+  String get bangumi_app_id;
+
+  /// No description provided for @bangumi_app_secret.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi App Secret'**
+  String get bangumi_app_secret;
+
+  /// No description provided for @bangumi_app_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an app at https://bgm.tv/dev/app with the callback URL mangayomi://bangumi, then enter its App ID and App Secret.'**
+  String get bangumi_app_info;
 }
 
 class _AppLocalizationsDelegate

@@ -4737,6 +4737,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get comments_bangumi_failed => 'Couldn\'t reach Bangumi';
+
+  @override
+  String get bangumi_app_id => 'Bangumi App ID';
+
+  @override
+  String get bangumi_app_secret => 'Bangumi App Secret';
+
+  @override
+  String get bangumi_app_info =>
+      'Create an app at https://bgm.tv/dev/app with the callback URL mangayomi://bangumi, then enter its App ID and App Secret.';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -9462,4 +9472,14 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get comments_bangumi_failed => '無法連線到 Bangumi';
+
+  @override
+  String get bangumi_app_id => 'Bangumi App ID';
+
+  @override
+  String get bangumi_app_secret => 'Bangumi App Secret';
+
+  @override
+  String get bangumi_app_info =>
+      '到 https://bgm.tv/dev/app 建立應用，回呼網址填 mangayomi://bangumi，再填入它的 App ID 與 App Secret。';
 }
